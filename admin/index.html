@@ -802,7 +802,7 @@ function showCodeStep(on){ $id("stepEmail").style.display=on?"none":""; $id("ste
 function friendlyAuthError(e){
   const m=(e&&e.message)||String(e);
   if(/signups? not allowed|user not found/i.test(m)) return "這個信箱沒有權限登入。";
-  if(/rate limit|too many|seconds/i.test(m)) return "寄太多次了，請過幾分鐘再試。";
+  if(/rate limit|too many|seconds/i.test(m)) return "登入信寄太多次了（每小時只能寄少量幾封），請等一段時間（最多一小時）再按一次。";
   if(/expired|invalid/i.test(m)) return "代碼錯誤或已過期，請重寄一次。";
   return "錯誤："+m;
 }
