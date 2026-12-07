@@ -185,6 +185,20 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:10px;font-weight:700;font-size:.9rem;opacity:0;pointer-events:none;transition:.2s;z-index:60}
 .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 .loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--paper);z-index:80;font-weight:700;color:var(--ink-soft);padding:20px;text-align:center}
+.login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--paper);z-index:90;padding:20px}
+.login-card{width:min(100%,380px);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px 22px}
+.login-card h2{margin:0 0 4px;font-size:1.4rem;font-weight:800}
+.login-card .hint{margin:0 0 18px;color:var(--ink-soft);font-size:.88rem;line-height:1.6}
+.login-card label{display:block;font-size:.78rem;font-weight:800;color:var(--ink-soft);margin-bottom:6px}
+.login-card input{width:100%;font:inherit;font-size:1rem;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:10px;padding:11px 12px;margin-bottom:12px}
+.login-card input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.login-card input.code{letter-spacing:.3em;font-variant-numeric:tabular-nums;text-align:center;font-size:1.25rem;font-weight:700}
+.login-card button{width:100%;font:inherit;font-weight:800;font-size:.95rem;border-radius:10px;padding:12px;cursor:pointer;border:none;background:var(--accent);color:#fff}
+.login-card button:disabled{opacity:.6;cursor:default}
+.login-card button.link{background:none;color:var(--ink-soft);font-weight:700;padding:10px 0 0;font-size:.85rem}
+.login-card .msg{min-height:1.2em;margin-top:12px;font-size:.85rem;color:var(--ink-soft);line-height:1.6}
+.login-card .msg.err{color:var(--crit)}
+.signout{font:inherit;font-size:.76rem;color:var(--ink-faint);background:none;border:none;padding:0;cursor:pointer;text-decoration:underline}
 footer{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);color:var(--ink-faint);font-size:.76rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
 
 /* ===== 手機版（iPhone 直式 ~393px）===== */
@@ -246,6 +260,25 @@ footer{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);color:v
 <body>
 <div id="loading" class="loading">載入中…</div>
 
+<div id="login" class="login" style="display:none">
+  <form class="login-card" id="loginForm" autocomplete="on">
+    <h2>江璿物理</h2>
+    <p class="hint">每台裝置只要登入一次，之後打開就直接進來。</p>
+    <div id="stepEmail">
+      <label for="loginEmail">你的信箱</label>
+      <input id="loginEmail" type="email" inputmode="email" autocomplete="email" required>
+      <button type="submit" id="sendBtn">寄登入信給我</button>
+    </div>
+    <div id="stepCode" style="display:none">
+      <label for="loginCode">信裡的數字代碼</label>
+      <input id="loginCode" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]*">
+      <button type="button" id="verifyBtn">登入</button>
+      <button type="button" class="link" id="backBtn">換一個信箱／重寄</button>
+    </div>
+    <div class="msg" id="loginMsg" role="status"></div>
+  </form>
+</div>
+
 <div class="wrap" id="app" style="display:none">
   <header class="head">
     <div class="brand">
@@ -306,7 +339,7 @@ footer{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);color:v
     <div id="recBody"></div>
   </section>
 
-  <footer><span>江璿物理 · 資料存於 Supabase</span><span id="updated"></span></footer>
+  <footer><span>江璿物理 · 資料存於 Supabase · <button type="button" class="signout" id="signOut">登出這台裝置</button></span><span id="updated"></span></footer>
 </div>
 
 <div class="backdrop" id="backdrop"></div>
@@ -317,7 +350,11 @@ footer{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);color:v
 /* ===== 設定 ===== */
 const SB_URL = "https://pytmyuuoerhrsytwjtbq.supabase.co";
 const SB_KEY = "sb_publishable_l4cGpyjxQua5ICikOiGqqw_s-_gYVnB";
-const sb = window.supabase.createClient(SB_URL, SB_KEY);
+// 登入狀態存在這台裝置的瀏覽器裡並自動續期，所以每台裝置只要登入一次。
+// implicit flow：在電腦按寄信、在手機點信裡的連結也能登入（PKCE 必須同一個瀏覽器）。
+const sb = window.supabase.createClient(SB_URL, SB_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "implicit" }
+});
 
 /* ===== 狀態 / 工具 ===== */
 const DB = {};
@@ -756,9 +793,59 @@ async function delRecording(id){
 document.getElementById("recUpload").onclick=uploadRecording;
 
 function renderAll(){ renderCalendar(); renderSalary(); renderProgress(); renderSched(); renderNotes(); renderRecordings(); renderLegend(document.getElementById("legend"),DB.schools.map(s=>s.name)); }
-(async()=>{
+/* ===== 登入 ===== */
+const $id = id => document.getElementById(id);
+const EMAIL_KEY = "th_login_email";
+let started = false;
+function loginMsg(text, isErr){ const m=$id("loginMsg"); m.textContent=text||""; m.classList.toggle("err",!!isErr); }
+function showCodeStep(on){ $id("stepEmail").style.display=on?"none":""; $id("stepCode").style.display=on?"":"none"; if(on) $id("loginCode").focus(); }
+function friendlyAuthError(e){
+  const m=(e&&e.message)||String(e);
+  if(/signups? not allowed|user not found/i.test(m)) return "這個信箱沒有權限登入。";
+  if(/rate limit|too many|seconds/i.test(m)) return "寄太多次了，請過幾分鐘再試。";
+  if(/expired|invalid/i.test(m)) return "代碼錯誤或已過期，請重寄一次。";
+  return "錯誤："+m;
+}
+function showLogin(){
+  $id("loading").style.display="none";
+  $id("app").style.display="none";
+  $id("login").style.display="flex";
+  const saved=localStorage.getItem(EMAIL_KEY); if(saved) $id("loginEmail").value=saved;
+}
+$id("loginForm").onsubmit=async ev=>{
+  ev.preventDefault();
+  const email=$id("loginEmail").value.trim(); if(!email) return;
+  const btn=$id("sendBtn"); btn.disabled=true; loginMsg("寄送中…可能要等十幾秒。");
+  const {error}=await sb.auth.signInWithOtp({ email, options:{ shouldCreateUser:false, emailRedirectTo: location.origin+location.pathname } });
+  btn.disabled=false;
+  if(error) return loginMsg(friendlyAuthError(error), true);
+  localStorage.setItem(EMAIL_KEY, email);
+  showCodeStep(true);
+  loginMsg("登入信已寄出。點信裡的連結，或把信裡的數字代碼輸入在上面。");
+};
+$id("verifyBtn").onclick=async()=>{
+  const email=$id("loginEmail").value.trim(), token=$id("loginCode").value.replace(/\D/g,"");
+  if(token.length<6) return loginMsg("請輸入信裡的數字代碼。", true);
+  const btn=$id("verifyBtn"); btn.disabled=true; loginMsg("登入中…");
+  const {error}=await sb.auth.verifyOtp({ email, token, type:"email" });
+  btn.disabled=false;
+  if(error) return loginMsg(friendlyAuthError(error), true);
+};
+$id("loginCode").addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $id("verifyBtn").click(); } });
+$id("backBtn").onclick=()=>{ showCodeStep(false); loginMsg(""); };
+$id("signOut").onclick=async()=>{ if(!confirm("登出這台裝置？下次打開要重新登入。"))return; await sb.auth.signOut(); location.reload(); };
+
+/* ===== 啟動 ===== */
+async function start(){
+  if(started) return; started=true;
+  $id("login").style.display="none";
+  $id("loading").style.display="flex";
   try{
     await loadAll();
+    if(!DB.semesters.length){
+      $id("loading").innerHTML=`<div style="max-width:420px">這個帳號登入成功，但沒有讀取資料的權限。<br><br><button class="signout" onclick="sb.auth.signOut().then(()=>location.reload())">登出，換一個帳號</button></div>`;
+      return;
+    }
     curSem=DB.semesters[0];
     semSel.innerHTML=DB.semesters.map(s=>`<option value="${s.code}">${s.label}</option>`).join("");
     const now=new Date(); if(now.getFullYear()===2026&&now.getMonth()+1>=7){viewY=2026;viewM=now.getMonth()+1;}
@@ -769,6 +856,14 @@ function renderAll(){ renderCalendar(); renderSalary(); renderProgress(); render
     document.getElementById("loading").innerHTML=`<div style="max-width:420px"><b>載入失敗</b><br><br>${e.message}<br><br>把這段截圖給 Claude。</div>`;
     console.error(e);
   }
+}
+sb.auth.onAuthStateChange((event, session)=>{
+  // 點登入信連結或輸入代碼後會觸發 SIGNED_IN；在 callback 外啟動，避免卡住 auth 鎖
+  if(session && (event==="SIGNED_IN" || event==="INITIAL_SESSION")) setTimeout(start, 0);
+});
+(async()=>{
+  const {data:{session}}=await sb.auth.getSession();
+  if(session) start(); else showLogin();
 })();
 </script>
 </body>

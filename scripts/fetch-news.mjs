@@ -6,6 +6,12 @@ const SUPABASE_NEWS_URL =
 const SUPABASE_PUBLISHABLE_KEY =
   process.env.SUPABASE_PUBLISHABLE_KEY ??
   "sb_publishable_l4cGpyjxQua5ICikOiGqqw_s-_gYVnB";
+// 寫入 news 需要 secret key（資料庫權限鎖定後，公開金鑰只能讀）。
+// 存在 GitHub Secrets 的 SUPABASE_SECRET_KEY，不要寫進程式碼。
+const SUPABASE_KEY = process.env.SUPABASE_SECRET_KEY || SUPABASE_PUBLISHABLE_KEY;
+if (!process.env.SUPABASE_SECRET_KEY) {
+  console.warn("SUPABASE_SECRET_KEY is not set; falling back to the publishable key (writes fail once RLS is locked down).");
+}
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 // 依序嘗試，第一個能用的就採用（Google 換版也不會壞）
 const GEMINI_MODELS = (
@@ -1791,8 +1797,8 @@ async function supabaseJson(url, options, action) {
 
 async function supabaseText(url, options, action) {
   const headers = {
-    apikey: SUPABASE_PUBLISHABLE_KEY,
-    authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+    apikey: SUPABASE_KEY,
+    authorization: `Bearer ${SUPABASE_KEY}`,
     ...(options.headers ?? {}),
   };
   const response = await fetch(url, {
