@@ -983,7 +983,7 @@ async function geminiComplete(systemText, userPayload) {
     },
   });
   const RETRYABLE = [404, 429, 500, 502, 503, 504];
-  const ROUND_WAIT_SECONDS = [0, 30, 90]; // 全部型號都忙線時，等一下再整輪重試
+  const ROUND_WAIT_SECONDS = [0, 30, 90, 300]; // 全部型號都忙線時，等一下再整輪重試
   const failures = [];
   let lastError = null;
   for (const [round, waitSeconds] of ROUND_WAIT_SECONDS.entries()) {
