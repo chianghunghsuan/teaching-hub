@@ -1,0 +1,1612 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>科學現象實驗室</title>
+  <link rel="stylesheet" href="vendor/katex.min.css">
+  <link rel="stylesheet" href="sim.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>科學現象實驗室</h1>
+      <nav class="site-nav" aria-label="網站主導覽">
+        <button type="button" data-site-view="catalog" class="active" aria-current="page">總覽</button>
+        <button type="button" data-site-view="physics">物理</button>
+        <button type="button" data-site-view="chemistry">化學</button>
+      </nav>
+    </header>
+
+    <div class="content">
+      <section id="catalog" aria-label="物理實驗總覽">
+        <div class="directory-title">
+          <h2>互動實驗</h2>
+          <input id="directory-search" class="directory-search" type="search" placeholder="搜尋現象或實驗" aria-label="搜尋實驗">
+        </div>
+        <div id="directory-groups"></div>
+        <p id="directory-empty" class="directory-empty" hidden>找不到符合的實驗。</p>
+      </section>
+      <section id="chemistry-view" hidden aria-label="化學實驗">
+        <h2>化學</h2>
+        <p class="chemistry-note">化學互動實驗尚在規劃中。</p>
+        <div class="chemistry-list" aria-label="預定主題"><span>電解反應</span><span>氣體製備</span></div>
+      </section>
+      <div class="topbar" hidden>
+        <div class="tabs" role="tablist" aria-label="物理主題">
+          <button type="button" class="tab active" data-category="wave" role="tab" aria-selected="true">波動</button>
+          <button type="button" class="tab" data-category="refraction" role="tab" aria-selected="false">折射</button>
+          <button type="button" class="tab" data-category="physical" role="tab" aria-selected="false">物理光學</button>
+          <button type="button" class="tab" data-category="imaging" role="tab" aria-selected="false">成像</button>
+          <button type="button" class="tab" data-category="mechanics" role="tab" aria-selected="false">力學</button>
+          <button type="button" class="tab" data-category="electromagnetism" role="tab" aria-selected="false">電磁</button>
+          <button type="button" class="tab" data-category="astronomy" role="tab" aria-selected="false">天文</button>
+        </div>
+        <div class="navigation-row">
+          <div class="lab-picker">
+            <label for="lab-select">選擇實驗</label>
+            <select id="lab-select" aria-label="目前分類的實驗"><option value="standing">駐波疊加</option></select>
+          </div>
+          <div class="actions">
+            <button type="button" id="global-play">暫停</button>
+            <button type="button" class="secondary" id="global-reset">重設時間</button>
+          </div>
+        </div>
+      </div>
+
+      <section id="panel-standing" class="panel" role="tabpanel">
+        <div class="module-head">
+          <div>
+            <h2>駐波疊加</h2>
+            <p class="module-copy">先選左右兩端是固定或自由，再逐步打開入射波、反射波與疊加結果。追蹤點會跟著同一個相位前進，直接看波速與固定端反相。</p>
+          </div>
+          <div class="legend" aria-label="駐波圖例">
+            <span class="blue"><i class="dot"></i>向右行進波</span>
+            <span class="orange"><i class="dot"></i>向左行進波</span>
+            <span class="green"><i class="dot"></i>疊加結果</span>
+            <span class="red"><i class="dot"></i>節點參考</span>
+            <span class="yellow"><i class="dot"></i>相位追蹤點</span>
+          </div>
+        </div>
+        <div class="values" aria-live="polite">
+          <div class="badge" id="stand-lambda"><span data-latex="\lambda_R"></span> = 1.00 m<small><span data-latex="\lambda=v/f"></span></small></div>
+          <div class="badge" id="stand-delta"><span data-latex="\Delta f"></span> = 0.00 Hz<small>同頻時圖形穩定</small></div>
+          <div class="badge" id="stand-amp">振幅比 = 1.00<small>等振幅才有真正節點</small></div>
+          <div class="badge" id="stand-status">固定-固定正常模態<small><span data-latex="L=n\lambda/2"></span></small></div>
+        </div>
+        <div class="plot-wrap">
+          <canvas id="standing-canvas" role="img" aria-label="左右行進波疊加成駐波的動態圖。"></canvas>
+        </div>
+        <div class="boundary-setup">
+          <div class="boundary-summary">
+            <strong id="stand-boundary-summary">固定－固定</strong>
+            <small id="stand-boundary-formula">兩端都是節點；<span data-latex="f_n=nv/(2L)"></span></small>
+          </div>
+          <div class="boundary-choice">
+            <label for="stand-left-boundary">左端邊界</label>
+            <select id="stand-left-boundary">
+              <option value="fixed" selected>固定端：節點</option>
+              <option value="free">自由端：腹點</option>
+            </select>
+          </div>
+          <div class="boundary-choice">
+            <label for="stand-boundary">右端邊界</label>
+            <select id="stand-boundary">
+              <option value="fixed" selected>固定端：反相、節點</option>
+              <option value="free">自由端：不反相、腹點</option>
+            </select>
+          </div>
+        </div>
+        <div class="controls">
+          <div class="control">
+            <label for="stand-v">波速 <span data-latex="v"></span>：<span id="stand-v-out">10.0 m/s</span></label>
+            <input id="stand-v" type="range" min="1" max="25" step="0.1" value="10">
+          </div>
+          <div class="control">
+            <label for="stand-L">視窗長度 <span data-latex="L"></span>：<span id="stand-L-out">1.00 m</span></label>
+            <input id="stand-L" type="range" min="0.5" max="3" step="0.05" value="1">
+          </div>
+          <div class="control">
+            <label for="stand-fR">右行頻率 <span data-latex="f_R"></span>：<span id="stand-fR-out">10.00 Hz</span></label>
+            <input id="stand-fR" type="range" min="0.5" max="40" step="0.05" value="10">
+          </div>
+          <div class="control">
+            <label for="stand-fL">左行頻率 <span data-latex="f_L"></span>：<span id="stand-fL-out">10.00 Hz</span></label>
+            <input id="stand-fL" type="range" min="0.5" max="40" step="0.05" value="10">
+          </div>
+          <div class="control">
+            <label for="stand-AR">右行振幅 <span data-latex="A_R"></span>：<span id="stand-AR-out">1.0</span></label>
+            <input id="stand-AR" type="range" min="0" max="1.2" step="0.1" value="1">
+          </div>
+          <div class="control">
+            <label for="stand-AL">左行振幅 <span data-latex="A_L"></span>：<span id="stand-AL-out">1.0</span></label>
+            <input id="stand-AL" type="range" min="0" max="1.2" step="0.1" value="1">
+          </div>
+          <div class="control">
+            <label for="stand-speed">播放速度：<span id="stand-speed-out">0.25x</span></label>
+            <input id="stand-speed" type="range" min="0.1" max="2" step="0.05" value="0.25">
+          </div>
+        </div>
+        <div class="mode-presets" id="stand-mode-presets">
+          <div class="mode-presets-head">
+            <strong id="stand-mode-title">固定－固定的完美駐波</strong>
+            <span id="stand-mode-formula" data-latex="f_n=nv/(2L)"></span>
+          </div>
+          <div class="mode-buttons" id="stand-mode-buttons"></div>
+        </div>
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="stand-lock" checked>鎖定左右波同頻等振幅</label>
+          <label class="check"><input type="checkbox" id="stand-show-right" checked>顯示向右行進波</label>
+          <label class="check"><input type="checkbox" id="stand-show-left">顯示向左行進波</label>
+          <label class="check"><input type="checkbox" id="stand-show-sum">顯示疊加結果</label>
+          <label class="check"><input type="checkbox" id="stand-show-tracker" checked>顯示相位追蹤點</label>
+          <label class="check"><input type="checkbox" id="stand-show-nodes">顯示節點參考</label>
+          <label class="check"><input type="checkbox" id="stand-show-envelope">顯示包絡</label>
+        </div>
+        <section class="teacher-note">
+          <p><strong>講法：</strong>先讓學生只看藍色向右波，確認「波形在移動、質點上下振動」。再打開橘色反射波，最後打開綠色疊加，讓節點從相消而來，不是憑空出現。</p>
+          <p><strong>強調：</strong>同頻、等振幅只保證干涉圖形穩定；還要同時符合左右兩端的節點或腹點條件，才是這段弦的正常模態。</p>
+        </section>
+      </section>
+
+      <section id="panel-drive" class="panel" role="tabpanel">
+        <div class="module-head"><div><h2>同一偏心輪：橫波與縱波</h2><p class="module-copy">同一轉軸同時驅動繩子的橫向振動與彈簧的縱向振動；固定介質波速後，提高頻率會縮短兩者的波長。紅色追蹤點是介質質點，不跟著波峰一路前進。</p></div></div>
+        <div class="values"><div class="badge" id="drive-period">週期 <span data-latex="T"></span></div><div class="badge" id="drive-wavelength">波長 <span data-latex="\lambda"></span></div><div class="badge" id="drive-speed-badge">波速 <span data-latex="v"></span></div></div>
+        <div class="plot-wrap"><canvas id="drive-canvas" role="img" aria-label="同一偏心輪驅動繩子橫波與彈簧縱波，標記介質質點與傳播方向。"></canvas></div>
+        <div class="controls"><div class="control"><label for="drive-frequency">驅動頻率：<span id="drive-frequency-out">1.5 Hz</span></label><input id="drive-frequency" type="range" min="0.4" max="3" step="0.1" value="1.5"></div><div class="control"><label for="drive-speed">波速：<span id="drive-speed-out">0.80 m/s</span></label><input id="drive-speed" type="range" min="0.4" max="1.6" step="0.05" value="0.8"></div><div class="control"><label for="drive-amplitude">振幅：<span id="drive-amplitude-out">1.0x</span></label><input id="drive-amplitude" type="range" min="0.2" max="1.5" step="0.05" value="1"></div></div>
+        <div class="checks"><label class="check"><input id="drive-show-particles" type="checkbox" checked>追蹤介質質點</label><label class="check"><input id="drive-show-front" type="checkbox" checked>顯示波峰與密部</label></div>
+      </section>
+
+      <section id="panel-sound" class="panel" role="tabpanel">
+        <div class="module-head"><div><h2>揚聲器、空氣與麥克風</h2><p class="module-copy">交流電讓揚聲器線圈與振膜往復運動；空氣質點只在原位附近振動，疏密波傳到另一端，推動動圈式麥克風振膜並產生電壓。這是聲音傳送與接收的聲學鏈，不含電話網路。</p></div></div>
+        <div class="values"><div class="badge" id="sound-frequency-badge">頻率</div><div class="badge" id="sound-wavelength-badge">波長</div><div class="badge" id="sound-delay-badge">傳播延遲</div><div class="badge" id="sound-voltage-badge">麥克風訊號</div></div>
+        <div class="plot-wrap"><canvas id="sound-canvas" role="img" aria-label="揚聲器振膜推動空氣形成縱波，麥克風振膜隨到達的聲壓振動，下方示波器顯示輸入與輸出。"></canvas></div>
+        <div class="controls"><div class="control"><label for="sound-frequency">音調／頻率：<span id="sound-frequency-out">440 Hz</span></label><input id="sound-frequency" type="range" min="180" max="900" step="10" value="440"></div><div class="control"><label for="sound-current">驅動電流振幅：<span id="sound-current-out">0.60 A</span></label><input id="sound-current" type="range" min="0" max="1.2" step="0.05" value="0.6"></div><div class="control"><label for="sound-distance">揚聲器到麥克風：<span id="sound-distance-out">1.0 m</span></label><input id="sound-distance" type="range" min="0.3" max="3" step="0.1" value="1"></div></div>
+        <div class="checks"><label class="check"><input id="sound-show-air" type="checkbox" checked>顯示空氣質點</label><label class="check"><input id="sound-show-pressure" type="checkbox" checked>顯示壓縮區</label></div>
+      </section>
+
+      <section id="panel-doppler" class="panel" role="tabpanel">
+        <div class="module-head">
+          <div>
+            <h2>都卜勒效應</h2>
+            <p class="module-copy">切換波源移動或觀察者移動。波源模式會逐次留下「發波位置」：波源先在某處發出一圈波，移動到下一個位置後再發下一圈，因此前方波面自然被壓縮、後方波面自然被拉開。</p>
+          </div>
+          <div class="legend" aria-label="都卜勒圖例">
+            <span class="blue"><i class="dot"></i>波面</span>
+            <span class="orange"><i class="dot"></i>波源</span>
+            <span class="green"><i class="dot"></i>觀察者</span>
+            <span class="red"><i class="dot"></i>震波錐</span>
+          </div>
+        </div>
+        <div class="values" aria-live="polite">
+          <div class="badge" id="dop-lambda">原波長 = 10.00 m<small><span data-latex="\lambda=v/f"></span></small></div>
+          <div class="badge" id="dop-observed">觀察頻率 = 1.40 Hz<small>接近時變高</small></div>
+          <div class="badge" id="dop-ratio">f'/f = 1.00<small>比較音調高低</small></div>
+          <div class="badge" id="dop-status">波源靜止或等效靜止<small>波面間距左右相同</small></div>
+        </div>
+        <div class="plot-wrap">
+          <canvas id="doppler-canvas" role="img" aria-label="都卜勒效應中波源、觀察者與波面的動態圖。"></canvas>
+        </div>
+        <div class="controls">
+          <div class="control">
+            <label for="dop-mode">示範模式</label>
+            <select id="dop-mode">
+              <option value="source" selected>波源移動</option>
+              <option value="observer">觀察者移動</option>
+              <option value="both">波源與觀察者都動</option>
+            </select>
+          </div>
+          <div class="control">
+            <label for="dop-direction">相對方向</label>
+            <select id="dop-direction">
+              <option value="approach" selected>互相接近</option>
+              <option value="recede">互相遠離</option>
+            </select>
+          </div>
+          <div class="control">
+            <label for="dop-c">波速 v：<span id="dop-c-out">16.0 m/s</span></label>
+            <input id="dop-c" type="range" min="8" max="30" step="0.5" value="16">
+          </div>
+          <div class="control">
+            <label for="dop-f">波源頻率 f：<span id="dop-f-out">1.40 Hz</span></label>
+            <input id="dop-f" type="range" min="0.5" max="4" step="0.05" value="1.4">
+          </div>
+          <div class="control">
+            <label for="dop-vs">波源速率 vs：<span id="dop-vs-out">8.0 m/s</span></label>
+            <input id="dop-vs" type="range" min="0" max="18" step="0.5" value="8">
+          </div>
+          <div class="control">
+            <label for="dop-vo">觀察者速率 vo：<span id="dop-vo-out">4.0 m/s</span></label>
+            <input id="dop-vo" type="range" min="0" max="18" step="0.5" value="4">
+          </div>
+          <div class="control">
+            <label for="dop-speed">播放速度：<span id="dop-speed-out">0.50x</span></label>
+            <input id="dop-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.5">
+          </div>
+        </div>
+        <section class="teacher-note">
+          <p><strong>講法：</strong>先選「波源移動」，指著橘色小點說明每一圈波面都是從過去的位置發出的；再看現在的波源已經往前走，所以前方波面中心彼此更近。接著改成「觀察者移動」，比較波面沒有被壓縮時，觀察者仍會因為穿越波峰速率改變而聽到頻率不同。</p>
+          <p><strong>強調：</strong>介質中的波速由介質決定。都卜勒效應改變的是觀察到的頻率與波長，不是聲波在空氣中的速率。</p>
+        </section>
+      </section>
+
+      <section id="panel-ripple" class="panel" role="tabpanel">
+        <div class="module-head">
+          <div>
+            <h2>水波槽雙源干涉</h2>
+            <p class="module-copy">兩個同調點波源連續發波。水波槽的亮暗直接表示水面狀態：波峰亮、波谷暗，固定腹線標成淺藍色、固定節線標成灰色。</p>
+          </div>
+          <div class="legend" aria-label="水波槽圖例">
+            <span class="crest-key"><i class="dot"></i>波峰（亮）</span>
+            <span class="trough-key"><i class="dot"></i>波谷（暗）</span>
+            <span class="neutral-key"><i class="dot"></i>節線（灰）</span>
+            <span class="antinode-key"><i class="dot"></i>腹線（淺藍）／同相交點</span>
+          </div>
+        </div>
+        <div class="values" aria-live="polite">
+          <div class="badge" id="rip-lambda">波長 = 54 px<small>波面間距</small></div>
+          <div class="badge" id="rip-ratio"><span data-latex="d/\lambda"></span> = 2.96<small>源距越大，節線越多</small></div>
+          <div class="badge" id="rip-phase">相位差 = 0°<small>同相時中央為腹線</small></div>
+          <div class="badge" id="rip-status">同相雙源<small>中央線建設性干涉</small></div>
+        </div>
+        <div class="plot-wrap wave-lab">
+          <canvas id="ripple-canvas" role="img" aria-label="水波槽雙源干涉的動態圖。"></canvas>
+        </div>
+        <div class="controls">
+          <div class="control">
+            <label for="rip-lambda-in">波長 <span data-latex="\lambda"></span>：<span id="rip-lambda-out">54 px</span></label>
+            <input id="rip-lambda-in" type="range" min="28" max="90" step="1" value="54">
+          </div>
+          <div class="control">
+            <label for="rip-d">波源距離 d：<span id="rip-d-out">160 px</span></label>
+            <input id="rip-d" type="range" min="50" max="260" step="2" value="160">
+          </div>
+          <div class="control">
+            <label for="rip-phase-in">相位差：<span id="rip-phase-out">0°</span></label>
+            <input id="rip-phase-in" type="range" min="0" max="360" step="5" value="0">
+          </div>
+          <div class="control">
+            <label for="rip-speed">播放速度：<span id="rip-speed-out">0.35x</span></label>
+            <input id="rip-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.35">
+          </div>
+        </div>
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="rip-show-field" checked>顯示瞬時水面</label>
+          <label class="check"><input type="checkbox" id="rip-show-nodes" checked>標示穩定節線（灰）</label>
+          <label class="check"><input type="checkbox" id="rip-show-antinodes" checked>標示穩定腹線（淺藍）</label>
+          <label class="check"><input type="checkbox" id="rip-show-fronts" checked>顯示圓形波面</label>
+          <label class="check"><input type="checkbox" id="rip-show-meetings" checked>顯示同相交點</label>
+        </div>
+        <section class="teacher-note">
+          <p><strong>講法：</strong>先只看瞬時水面，確認亮帶與暗帶都會向外移動；再依序打開淺藍腹線與灰色節線，區分「水面正在亮或暗」和「振幅長期最大或為零」。</p>
+          <p><strong>強調：</strong>調大波源距離或調短波長，會讓路徑差容納更多半波長，因此腹線、節線都會增加。若 <span data-latex="d/\lambda"></span> 只接近整數，沿波源連線方向是近腹區，不一定有精確腹線。</p>
+        </section>
+      </section>
+
+      <section id="panel-double" class="panel" role="tabpanel">
+        <div class="module-head">
+          <div>
+            <h2>雙狹縫干涉</h2>
+            <p class="module-copy">預設採高中課程的理想雙狹縫模型：兩縫等寬、振幅相同且忽略單縫繞射，因此亮紋等距、等寬、等亮。需要比較真實情況時，再開啟進階包絡。</p>
+          </div>
+          <div class="legend" aria-label="雙狹縫圖例">
+            <span class="blue"><i class="dot"></i>連續波面</span>
+            <span class="yellow"><i class="dot"></i>同相交點</span>
+            <span class="green"><i class="dot"></i>屏幕亮紋</span>
+            <span class="purple"><i class="dot"></i>進階繞射包絡</span>
+          </div>
+        </div>
+        <div class="values" aria-live="polite">
+          <div class="badge" id="dbl-lambda"><span data-latex="\lambda"></span> = 550 nm<small>紅光較長、藍光較短</small></div>
+          <div class="badge" id="dbl-spacing">條紋間距 = 3.14 mm<small><span data-latex="\Delta y=\lambda D/d"></span></small></div>
+          <div class="badge" id="dbl-ratio"><span data-latex="d/\lambda"></span> = 636<small>縫距越大，條紋越密</small></div>
+          <div class="badge" id="dbl-status">理想雙狹縫<small>亮紋等距、等寬、等亮</small></div>
+        </div>
+        <div class="plot-wrap wave-lab">
+          <canvas id="double-canvas" role="img" aria-label="雙狹縫干涉的波面與屏幕亮暗紋。"></canvas>
+        </div>
+        <div class="controls">
+          <div class="control">
+            <label for="dbl-lambda-in">波長 <span data-latex="\lambda"></span>：<span id="dbl-lambda-out">550 nm</span></label>
+            <input id="dbl-lambda-in" type="range" min="420" max="680" step="5" value="550">
+          </div>
+          <div class="control">
+            <label for="dbl-d">狹縫距離 d：<span id="dbl-d-out">0.35 mm</span></label>
+            <input id="dbl-d" type="range" min="0.15" max="0.8" step="0.01" value="0.35">
+          </div>
+          <div class="control">
+            <label for="dbl-D">屏幕距離 D：<span id="dbl-D-out">2.00 m</span></label>
+            <input id="dbl-D" type="range" min="1" max="4" step="0.05" value="2">
+          </div>
+          <div class="control">
+            <label for="dbl-a">單縫寬 a：<span id="dbl-a-out">0.08 mm</span></label>
+            <input id="dbl-a" type="range" min="0.02" max="0.25" step="0.01" value="0.08">
+          </div>
+          <div class="control">
+            <label for="dbl-speed">播放速度：<span id="dbl-speed-out">0.35x</span></label>
+            <input id="dbl-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.35">
+          </div>
+        </div>
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="dbl-show-source" checked>顯示完整發波流程</label>
+          <label class="check"><input type="checkbox" id="dbl-show-waves" checked>顯示雙狹縫次波</label>
+          <label class="check"><input type="checkbox" id="dbl-show-meetings" checked>顯示同相交點</label>
+          <label class="check"><input type="checkbox" id="dbl-show-envelope">進階：加入單縫繞射包絡</label>
+        </div>
+        <section class="teacher-note">
+          <p><strong>講法：</strong>先維持理想模型，確認所有亮紋的中心等距、寬度相同、最大亮度相同；再調整波長、縫距或屏幕距離，看條紋只改變間距，不會由中央向外逐漸變暗。</p>
+          <p><strong>強調：</strong>只有另外開啟單縫繞射包絡時，外側亮紋才會逐漸變暗；這是進階的有限縫寬模型，不是高中題目預設的理想雙狹縫。</p>
+        </section>
+      </section>
+
+      <section id="panel-single" class="panel" role="tabpanel">
+        <div class="module-head">
+          <div>
+            <h2>單狹縫繞射</h2>
+            <p class="module-copy">平面波只從一條有限寬度的狹縫通過。狹縫內各點依惠更斯原理發出次波，屏幕上的光強由這些次波的相位疊加形成。</p>
+          </div>
+          <div class="legend" aria-label="單狹縫繞射圖例">
+            <span class="blue"><i class="dot"></i>入射平面波</span>
+            <span class="orange"><i class="dot"></i>狹縫次波源</span>
+            <span class="green"><i class="dot"></i>繞射波</span>
+            <span class="purple"><i class="dot"></i>屏幕光強</span>
+          </div>
+        </div>
+        <div class="values" aria-live="polite">
+          <div class="badge" id="sgl-lambda"><span data-latex="\lambda"></span> = 550 nm<small>波長越長，繞射越明顯</small></div>
+          <div class="badge" id="sgl-ratio"><span data-latex="a/\lambda"></span> = 182<small>縫越窄，中央亮紋越寬</small></div>
+          <div class="badge" id="sgl-angle">第一暗紋 <span data-latex="\theta_1"></span> = 0.32°<small><span data-latex="\sin\theta_1=\lambda/a"></span></small></div>
+          <div class="badge" id="sgl-width">中央亮紋寬 = 22.0 mm<small>約為兩側亮紋寬的 2 倍</small></div>
+        </div>
+        <div class="plot-wrap wave-lab">
+          <canvas id="single-canvas" role="img" aria-label="單狹縫內多個次波源形成繞射圖樣與中央寬亮紋。"></canvas>
+        </div>
+        <div class="controls">
+          <div class="control">
+            <label for="sgl-lambda-in">波長 <span data-latex="\lambda"></span>：<span id="sgl-lambda-out">550 nm</span></label>
+            <input id="sgl-lambda-in" type="range" min="420" max="680" step="5" value="550">
+          </div>
+          <div class="control">
+            <label for="sgl-a">狹縫寬 a：<span id="sgl-a-out">0.10 mm</span></label>
+            <input id="sgl-a" type="range" min="0.03" max="0.30" step="0.01" value="0.10">
+          </div>
+          <div class="control">
+            <label for="sgl-D">屏幕距離 D：<span id="sgl-D-out">2.00 m</span></label>
+            <input id="sgl-D" type="range" min="0.5" max="4" step="0.05" value="2">
+          </div>
+          <div class="control">
+            <label for="sgl-speed">播放速度：<span id="sgl-speed-out">0.35x</span></label>
+            <input id="sgl-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.35">
+          </div>
+        </div>
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="sgl-show-wavelets" checked>顯示狹縫內的次波</label>
+          <label class="check"><input type="checkbox" id="sgl-show-minima" checked>標示第一、二暗紋</label>
+          <label class="check"><input type="checkbox" id="sgl-show-profile" checked>顯示光強曲線</label>
+        </div>
+        <section class="teacher-note">
+          <p><strong>講法：</strong>先看狹縫內一排同相次波源；中央方向路徑差為零，所以全部相加。偏離中央後，各點逐漸不同相，第一暗紋恰好能把狹縫配對成互相抵消的兩半。</p>
+          <p><strong>強調：</strong>單狹縫中央亮紋從第一個負暗紋跨到第一個正暗紋，因此寬度約為其他亮紋的兩倍；兩側亮紋也會快速變暗。</p>
+        </section>
+      </section>
+
+      <section id="panel-huygens" class="panel" role="tabpanel">
+        <div class="module-head">
+          <div>
+            <h2>惠更斯原理</h2>
+            <p class="module-copy">入射波前到達後，波前上的每個未被擋住的點都發出次波；同一段時間後，這些次波的前緣外包絡就是新的波前。</p>
+          </div>
+          <div class="legend" aria-label="惠更斯圖例">
+            <span class="blue"><i class="dot"></i>入射波前</span>
+            <span class="orange"><i class="dot"></i>次波源</span>
+            <span class="green"><i class="dot"></i>新波前包絡</span>
+            <span class="red"><i class="dot"></i>障礙物</span>
+          </div>
+        </div>
+        <div class="lesson-steps" role="group" aria-label="惠更斯原理觀察步驟"><button class="huy-step" type="button" data-huy-progress="0" aria-pressed="false">1 波前抵達</button><button class="huy-step" type="button" data-huy-progress="35" aria-pressed="false">2 次波展開</button><button class="huy-step" type="button" data-huy-progress="75" aria-pressed="false">3 後續波前</button></div>
+        <div class="values" aria-live="polite">
+          <div class="badge" id="huy-lambda">波長 <span data-latex="\lambda"></span> = 46 px<small>相鄰波前的距離</small></div>
+          <div class="badge" id="huy-aperture">開口 = 150 px<small>開口越窄，繞射越明顯</small></div>
+          <div class="badge" id="huy-points">次波源 = 13 個<small>點越多，包絡越平滑</small></div>
+          <div class="badge" id="huy-status">狹縫繞射<small>通過開口的點成為次波源</small></div>
+        </div>
+        <div class="plot-wrap">
+          <canvas id="huygens-canvas" role="img" aria-label="惠更斯原理的次波源與包絡示意。"></canvas>
+        </div>
+        <div class="controls">
+          <div class="control">
+            <label for="huy-mode">示範模式</label>
+            <select id="huy-mode">
+              <option value="plane">平面波推進</option>
+              <option value="slit" selected>狹縫繞射</option>
+              <option value="edge">障礙邊緣繞射</option>
+            </select>
+          </div>
+          <div class="control">
+            <label for="huy-lambda-in">波長 <span data-latex="\lambda"></span>：<span id="huy-lambda-out">46 px</span></label>
+            <input id="huy-lambda-in" type="range" min="24" max="80" step="1" value="46">
+          </div>
+          <div class="control">
+            <label for="huy-aperture-in">開口寬度：<span id="huy-aperture-out">150 px</span></label>
+            <input id="huy-aperture-in" type="range" min="60" max="260" step="5" value="150">
+          </div>
+          <div class="control">
+            <label for="huy-count">次波源數：<span id="huy-count-out">13 個</span></label>
+            <input id="huy-count" type="range" min="5" max="21" step="2" value="13">
+          </div>
+          <div class="control">
+            <label for="huy-speed">播放速度：<span id="huy-speed-out">0.35x</span></label>
+            <input id="huy-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.35">
+          </div>
+          <div class="control">
+            <label for="huy-progress">形成過程：<span id="huy-progress-out">0%</span></label>
+            <input id="huy-progress" type="range" min="0" max="100" step="1" value="0">
+          </div>
+        </div>
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="huy-auto" checked>自動播放</label>
+          <label class="check"><input type="checkbox" id="huy-show-wavelets" checked>顯示次波</label>
+          <label class="check"><input type="checkbox" id="huy-show-envelope" checked>顯示包絡</label>
+        </div>
+        <section class="teacher-note">
+          <p><strong>講法：</strong>依序停在三個步驟：同一波前上的點同時受擾動；經過相同 <span data-latex="\Delta t"></span>，各點的次波有相同半徑 <span data-latex="v\Delta t"></span>；沿著最前方相切的位置連線，就是下一時刻的波前。</p>
+          <p><strong>辨別：</strong>這張圖只建構波前，並未計算亮暗干涉條紋。狹縫後的強度分布還需要把各點波動的相位與振幅相加。</p>
+        </section>
+      </section>
+
+      <section id="panel-wave2d" class="panel" role="tabpanel">
+        <div class="module-head"><div><h2>二維波動疊加</h2><p class="module-copy">兩個點波源各自向外傳播；同一位置的位移直接相加。可先看單一波，再看兩波與合成波，改變頻率或振幅比較穩定與變動的干涉圖樣。</p></div></div>
+        <div class="values" aria-live="polite"><div class="badge" id="w2-wavelengths">波長</div><div class="badge" id="w2-ratio">頻率比</div><div class="badge" id="w2-probe">觀測點</div><div class="badge" id="w2-status">疊加狀態</div></div>
+        <div class="plot-wrap wave-lab"><canvas id="wave2d-canvas" role="img" aria-label="可調兩個點波源頻率、振幅與相位的二維波動疊加。點擊畫面選擇觀測點。"></canvas></div>
+        <div class="controls">
+          <div class="control"><label for="w2-view">顯示</label><select id="w2-view"><option value="first">只看波源 1</option><option value="second">只看波源 2</option><option value="sum" selected>兩波疊加</option></select></div>
+          <div class="control"><label for="w2-f1">波源 1 頻率：<span id="w2-f1-out">1.00 Hz</span></label><input id="w2-f1" type="range" min="0.4" max="2" step="0.02" value="1"></div>
+          <div class="control"><label for="w2-f2">波源 2 頻率：<span id="w2-f2-out">1.00 Hz</span></label><input id="w2-f2" type="range" min="0.4" max="2" step="0.02" value="1"></div>
+          <div class="control"><label for="w2-a2">波源 2 振幅：<span id="w2-a2-out">1.00 倍</span></label><input id="w2-a2" type="range" min="0" max="2" step="0.05" value="1"></div>
+          <div class="control"><label for="w2-phase">波源 2 初相：<span id="w2-phase-out">0°</span></label><input id="w2-phase" type="range" min="0" max="360" step="5" value="0"></div>
+          <div class="control"><label for="w2-distance">波源間距：<span id="w2-distance-out">160 px</span></label><input id="w2-distance" type="range" min="40" max="300" step="5" value="160"></div>
+          <div class="control"><label for="w2-speed">播放速度：<span id="w2-speed-out">0.35x</span></label><input id="w2-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.35"></div>
+        </div>
+      </section>
+
+      <section id="panel-optics" class="panel" role="tabpanel">
+        <div class="optics-switch legacy-topic-switch" role="group" aria-label="選擇成像元件">
+          <button type="button" class="optics-mode active" data-optics="mirror" aria-pressed="true">面鏡</button>
+          <button type="button" class="optics-mode" data-optics="lens" aria-pressed="false">透鏡</button>
+          <button type="button" class="optics-mode" data-optics="reflection" aria-pressed="false">鏡像文字</button>
+          <button type="button" class="optics-mode" data-optics="trifold" aria-pressed="false">多面鏡</button>
+          <button type="button" class="optics-mode" data-optics="microscope" aria-pressed="false">顯微鏡</button>
+          <button type="button" class="optics-mode" data-optics="camera" aria-pressed="false">相機對焦</button>
+          <button type="button" class="optics-mode" data-optics="eye" aria-pressed="false">眼睛成像</button>
+        </div>
+
+        <div id="optics-view-mirror" class="optics-view active">
+        <div class="module-head">
+          <div>
+            <h2>面鏡成像</h2>
+            <p class="module-copy" id="mirror-copy">切換平面鏡、凹面鏡、凸面鏡，拖曳物距與焦距，直接看反射光線、虛線延長線與成像位置如何改變。</p>
+          </div>
+          <div class="legend" aria-label="面鏡圖例">
+            <span class="blue"><i class="dot"></i>入射光</span>
+            <span class="green"><i class="dot"></i>反射光</span>
+            <span style="color:#475569"><i class="dot"></i>法線</span>
+            <span style="color:#ca8a04"><i class="dot"></i>切線</span>
+            <span class="red"><i class="dot"></i>虛線延長</span>
+            <span class="orange"><i class="dot"></i>物體</span>
+            <span class="purple"><i class="dot"></i>像</span>
+          </div>
+        </div>
+        <div class="mirror-lesson-switch" role="group" aria-label="面鏡教學畫面">
+          <button type="button" class="mirror-lesson active" data-mirror-lesson="image" aria-pressed="true">一般成像作圖</button>
+          <button type="button" class="mirror-lesson" data-mirror-lesson="parallel" aria-pressed="false">平行光＋法線</button>
+          <button type="button" class="mirror-lesson" data-mirror-lesson="twof" aria-pressed="false">C＝2F 等大成像</button>
+        </div>
+        <div class="mirror-parallel-switch" id="mirror-parallel-switch" role="group" aria-label="平行光呈現方式" hidden>
+          <button type="button" class="mirror-parallel-mode active" data-mirror-parallel="single" aria-pressed="true">單光線精看</button>
+          <button type="button" class="mirror-parallel-mode" data-mirror-parallel="particles" aria-pressed="false">粒子光束</button>
+        </div>
+        <div class="values" aria-live="polite">
+          <div class="badge" id="mir-object">物距 = 45 cm<small>物在鏡前</small></div>
+          <div class="badge" id="mir-image">像距 = 56 cm<small>正值為鏡前實像</small></div>
+          <div class="badge" id="mir-mag">放大率 = -1.25<small>負號代表倒立</small></div>
+          <div class="badge" id="mir-status">凹面鏡實像<small>倒立、放大</small></div>
+        </div>
+        <div class="plot-wrap">
+          <canvas id="mirror-canvas" role="img" aria-label="面鏡反射光線與成像示意。"></canvas>
+        </div>
+        <div class="controls">
+          <div class="control" id="mirror-type-control">
+            <label for="mirror-type">面鏡種類</label>
+            <select id="mirror-type">
+              <option value="plane">平面鏡</option>
+              <option value="concave" selected>凹面鏡</option>
+              <option value="convex">凸面鏡</option>
+            </select>
+          </div>
+          <div class="control" id="mirror-do-control">
+            <label for="mirror-do">物距 do：<span id="mirror-do-out">45 cm</span></label>
+            <input id="mirror-do" type="range" min="0.5" max="160" step="0.5" value="45">
+          </div>
+          <div class="control" id="mirror-f-control">
+            <label for="mirror-f">焦距 f：<span id="mirror-f-out">25 cm</span></label>
+            <input id="mirror-f" type="range" min="8" max="80" step="1" value="25">
+          </div>
+          <div class="control" id="mirror-ho-control">
+            <label for="mirror-ho">物高 ho：<span id="mirror-ho-out">18 cm</span></label>
+            <input id="mirror-ho" type="range" min="5" max="30" step="1" value="18">
+          </div>
+          <div class="control" id="mirror-aperture-control" hidden>
+            <label for="mirror-aperture">光束孔徑：<span id="mirror-aperture-out">近軸</span></label>
+            <input id="mirror-aperture" type="range" min="0.16" max="0.72" step="0.01" value="0.32" disabled>
+          </div>
+          <div class="control" id="mirror-ray-height-control" hidden>
+            <label for="mirror-ray-height">平行光高度：<span id="mirror-ray-height-out">上方 0.20R</span></label>
+            <input id="mirror-ray-height" type="range" min="-0.62" max="0.62" step="0.01" value="-0.20">
+          </div>
+          <div class="control" id="mirror-particle-speed-control" hidden>
+            <label for="mirror-particle-speed">粒子速度：<span id="mirror-particle-speed-out">0.55x</span></label>
+            <input id="mirror-particle-speed" type="range" min="0.15" max="1.4" step="0.05" value="0.55">
+          </div>
+        </div>
+        <div class="checks">
+          <label class="check" id="mirror-ray-parallel-label"><input type="checkbox" id="mirror-ray-parallel" checked>第 1 條：平行主軸光線</label>
+          <label class="check" id="mirror-ray-vertex-label"><input type="checkbox" id="mirror-ray-vertex" checked>第 2 條：頂點光線</label>
+          <label class="check" id="mirror-show-extensions-label"><input type="checkbox" id="mirror-show-extensions" checked>顯示虛線延長</label>
+          <label class="check" id="mirror-show-normals-label" hidden><input type="checkbox" id="mirror-show-normals" checked>顯示入射點法線</label>
+          <label class="check" id="mirror-show-tangent-label" hidden><input type="checkbox" id="mirror-show-tangent" checked>顯示入射點切線</label>
+          <label class="check" id="mirror-show-angles-label" hidden><input type="checkbox" id="mirror-show-angles" checked>標示入射角＝反射角</label>
+          <label class="check" id="mirror-show-particle-trails-label" hidden><input type="checkbox" id="mirror-show-particle-trails" checked>顯示粒子軌跡</label>
+          <label class="check"><input type="checkbox" id="mirror-show-curvature">顯示曲率圓（R = 2f）</label>
+        </div>
+        </div>
+
+        <div id="optics-view-lens" class="optics-view">
+        <div class="module-head">
+          <div>
+            <h2>透鏡成像</h2>
+            <p class="module-copy">切換凸透鏡與凹透鏡，拖曳物距與焦距，看平行光、通過中心光線、虛線延長線如何決定實像或虛像。</p>
+          </div>
+          <div class="legend" aria-label="透鏡圖例">
+            <span class="blue"><i class="dot"></i>入射光</span>
+            <span class="green"><i class="dot"></i>折射光</span>
+            <span class="red"><i class="dot"></i>虛線延長</span>
+            <span class="orange"><i class="dot"></i>物體</span>
+            <span class="purple"><i class="dot"></i>像</span>
+          </div>
+        </div>
+        <div class="values" aria-live="polite">
+          <div class="badge" id="lens-object">物距 = 45 cm<small>物在透鏡左側</small></div>
+          <div class="badge" id="lens-image">像距 = 56 cm<small>正值為右側實像</small></div>
+          <div class="badge" id="lens-mag">放大率 = -1.25<small>負號代表倒立</small></div>
+          <div class="badge" id="lens-status">凸透鏡實像<small>倒立、放大</small></div>
+        </div>
+        <div class="plot-wrap">
+          <canvas id="lens-canvas" role="img" aria-label="透鏡折射光線與成像示意。"></canvas>
+        </div>
+        <div class="controls">
+          <div class="control">
+            <label for="lens-type">透鏡種類</label>
+            <select id="lens-type">
+              <option value="convex" selected>凸透鏡</option>
+              <option value="concave">凹透鏡</option>
+            </select>
+          </div>
+          <div class="control">
+            <label for="lens-do">物距 do：<span id="lens-do-out">45 cm</span></label>
+            <input id="lens-do" type="range" min="0.5" max="120" step="0.5" value="45">
+          </div>
+          <div class="control">
+            <label for="lens-f">焦距 f：<span id="lens-f-out">25 cm</span></label>
+            <input id="lens-f" type="range" min="8" max="80" step="1" value="25">
+          </div>
+          <div class="control">
+            <label for="lens-ho">物高 ho：<span id="lens-ho-out">18 cm</span></label>
+            <input id="lens-ho" type="range" min="5" max="30" step="1" value="18">
+          </div>
+        </div>
+        <div class="checks">
+          <label class="check"><input type="checkbox" id="lens-ray-parallel" checked>第 1 條：平行主軸光線</label>
+          <label class="check"><input type="checkbox" id="lens-ray-center" checked>第 2 條：通過光心光線</label>
+          <label class="check"><input type="checkbox" id="lens-show-extensions" checked>顯示虛線延長</label>
+          <label class="check"><input type="checkbox" id="lens-show-curvature">顯示曲率圓（對稱 n≈1.5 薄透鏡）</label>
+        </div>
+        </div>
+
+        <div id="optics-view-reflection" class="optics-view">
+          <div class="module-head">
+            <div>
+              <h2>鏡中成像與水中倒影</h2>
+              <p class="module-copy">輸入文字或電子鐘數字，比較直立面鏡的水平鏡射與平靜水面的垂直鏡射。</p>
+            </div>
+            <div class="legend" aria-label="鏡像文字圖例">
+              <span class="orange"><i class="dot"></i>物體</span>
+              <span class="purple"><i class="dot"></i>虛像</span>
+              <span class="green"><i class="dot"></i>等距輔助線</span>
+            </div>
+          </div>
+          <div class="values" aria-live="polite">
+            <div class="badge" id="reflection-distance">do = 35 cm｜di = -35 cm<small>|di| = do</small></div>
+            <div class="badge" id="reflection-size">物像大小 1：1<small>平面反射不放大也不縮小</small></div>
+            <div class="badge" id="reflection-direction">水平鏡射<small>上下不變，畫面左右翻轉</small></div>
+            <div class="badge" id="reflection-status">直立平面鏡虛像<small>像位於鏡後等距處</small></div>
+          </div>
+          <div class="plot-wrap">
+            <canvas id="reflection-canvas" role="img" aria-label="自訂文字在直立面鏡或水平水面中的鏡像示意。"></canvas>
+          </div>
+          <div class="controls">
+            <div class="control">
+              <label for="reflection-mode">反射面方向</label>
+              <select id="reflection-mode">
+                <option value="vertical" selected>直立面鏡：左右翻轉</option>
+                <option value="water">水平水面：上下翻轉</option>
+                <option value="turnover">翻面觀察：上下左右都相反</option>
+              </select>
+            </div>
+            <div class="control">
+              <label for="reflection-content">要成像的內容</label>
+              <input id="reflection-content" type="text" value="12:34 ABC" maxlength="18" spellcheck="false" autocomplete="off">
+            </div>
+            <div class="control">
+              <label for="reflection-style">顯示樣式</label>
+              <select id="reflection-style">
+                <option value="text" selected>粗體文字</option>
+                <option value="digital">電子鐘（數字與冒號）</option>
+              </select>
+            </div>
+            <div class="control">
+              <label for="reflection-do">物距 do：<span id="reflection-do-out">35 cm</span></label>
+              <input id="reflection-do" type="range" min="5" max="100" step="1" value="35">
+            </div>
+            <div class="control">
+              <label for="reflection-font-size">字體大小：<span id="reflection-font-size-out">58</span></label>
+              <input id="reflection-font-size" type="range" min="28" max="90" step="1" value="58">
+            </div>
+          </div>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="reflection-show-guide" checked>顯示物像等距輔助線</label>
+            <button type="button" class="secondary" id="reflection-reset-position">重設文字位置</button>
+          </div>
+        </div>
+
+        <div id="optics-view-trifold" class="optics-view">
+          <div class="module-head">
+            <div>
+              <h2>多面鏡重複成像</h2>
+              <p class="module-copy">自由設定鏡面數量與相鄰夾角。每個像都先由連續鏡射求出候選位置，再檢查光線是否真的落在有限長的鏡面上。</p>
+            </div>
+            <div class="legend" aria-label="多面鏡圖例">
+              <span class="orange"><i class="dot"></i>人物</span>
+              <span class="purple"><i class="dot"></i>不同顏色＝不同反射層數</span>
+              <span class="green"><i class="dot"></i>標籤＝反射路徑</span>
+              <span class="red"><i class="dot"></i>對稱作圖線</span>
+            </div>
+          </div>
+          <div class="values" aria-live="polite">
+            <div class="badge" id="tri-angle">3 面鏡｜內夾角 145°<small>人物所在一側的相鄰鏡面夾角</small></div>
+            <div class="badge" id="tri-order">計算至第 3 次反射<small>共檢查 21 條反射序列</small></div>
+            <div class="badge" id="tri-count">可見像計算中<small>重合位置只計一次</small></div>
+            <div class="badge" id="tri-status">有限鏡面驗證<small>排除光線打不到鏡面的候選像</small></div>
+          </div>
+          <div class="plot-wrap">
+            <canvas id="trifold-canvas" role="img" aria-label="多面平面鏡的俯視重複成像圖。"></canvas>
+          </div>
+          <div class="controls">
+            <div class="control">
+              <label for="tri-mirror-count">面鏡數量：<span id="tri-mirror-count-out">3 面</span></label>
+              <input id="tri-mirror-count" type="range" min="1" max="7" step="1" value="3">
+            </div>
+            <div class="control">
+              <label for="tri-angle-in">相鄰面鏡內夾角：<span id="tri-angle-out">145°</span></label>
+              <input id="tri-angle-in" type="range" min="30" max="180" step="1" value="145">
+            </div>
+            <div class="control">
+              <label for="tri-distance">人物距中鏡：<span id="tri-distance-out">85 cm</span></label>
+              <input id="tri-distance" type="range" min="40" max="140" step="5" value="85">
+            </div>
+            <div class="control">
+              <label for="tri-person-x">人物左右位置：<span id="tri-person-x-out">中央</span></label>
+              <input id="tri-person-x" type="range" min="-40" max="40" step="5" value="0">
+            </div>
+            <div class="control">
+              <label for="tri-order-in">反射計算層數：<span id="tri-order-out">3 次</span></label>
+              <input id="tri-order-in" type="range" min="1" max="12" step="1" value="3">
+            </div>
+          </div>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="tri-show-guides" checked>顯示一次像的對稱作圖線</label>
+            <label class="check"><input type="checkbox" id="tri-show-labels" checked>標示反射次數</label>
+            <label class="check"><input type="checkbox" id="tri-color-depth" checked>依反射層數換色</label>
+            <label class="check"><input type="checkbox" id="tri-visible-only" checked>只顯示由人物所在觀察點可見的像</label>
+          </div>
+        </div>
+
+        <div id="optics-view-microscope" class="optics-view">
+          <div class="module-head">
+            <div>
+              <h2>複式顯微鏡成像</h2>
+              <p class="module-copy">依序追蹤標本、物鏡形成的中間像，以及目鏡形成的最終像。標本位置在圖中展開顯示；下方 F 的方向與大小會隨兩級放大率改變。</p>
+            </div>
+            <div class="legend" aria-label="顯微鏡圖例">
+              <span class="blue"><i class="dot"></i>物鏡前光線</span>
+              <span class="green"><i class="dot"></i>中間實像光線</span>
+              <span class="purple"><i class="dot"></i>目鏡後光線</span>
+              <span class="red"><i class="dot"></i>虛像反向延長</span>
+            </div>
+          </div>
+          <div class="values" aria-live="polite">
+            <div class="badge" id="micro-intermediate">中間像距 = 10.0 cm<small>物鏡形成倒立實像</small></div>
+            <div class="badge" id="micro-eye-object">目鏡物距 = 8.0 cm<small>中間像位於目鏡焦內</small></div>
+            <div class="badge" id="micro-final">最終虛像距 = -40.0 cm<small>位於目鏡左側</small></div>
+            <div class="badge" id="micro-mag">總放大率 = 20.0×<small>最終像相對原物倒立</small></div>
+          </div>
+          <div class="plot-wrap">
+            <canvas id="microscope-canvas" role="img" aria-label="標本經物鏡與目鏡兩次折射的光路，以及隨參數變化的中間像與最終像方向。"></canvas>
+          </div>
+          <div class="controls">
+            <div class="control">
+              <label for="micro-do">物體到物鏡：<span id="micro-do-out">2.5 cm</span></label>
+              <input id="micro-do" type="range" min="1.2" max="6" step="0.1" value="2.5">
+            </div>
+            <div class="control">
+              <label for="micro-fo">物鏡焦距：<span id="micro-fo-out">2.0 cm</span></label>
+              <input id="micro-fo" type="range" min="1" max="4" step="0.1" value="2">
+            </div>
+            <div class="control">
+              <label for="micro-length">鏡筒長度：<span id="micro-length-out">18.0 cm</span></label>
+              <input id="micro-length" type="range" min="12" max="30" step="0.5" value="18">
+            </div>
+            <div class="control">
+              <label for="micro-fe">目鏡焦距：<span id="micro-fe-out">10.0 cm</span></label>
+              <input id="micro-fe" type="range" min="4" max="12" step="0.5" value="10">
+            </div>
+          </div>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="micro-show-objective" checked>顯示物鏡成像光線</label>
+            <label class="check"><input type="checkbox" id="micro-show-eyepiece" checked>顯示目鏡成像光線</label>
+            <label class="check"><input type="checkbox" id="micro-show-extensions" checked>顯示虛像反向延長線</label>
+          </div>
+        </div>
+
+        <div id="optics-view-camera" class="optics-view">
+          <div class="module-head"><div><h2>相機曝光成像</h2><p class="module-copy">頭頂的光在感光元件下方會聚；腳底的光在上方會聚，因此形成倒立實像。鏡頭移動會改變對焦，光圈影響進光量和失焦圈。F、2F 與物距採示意比例；自動光圈是教學預設，不是物距必然決定的值。</p></div></div>
+          <div class="values"><div class="badge" id="camera-image-distance">理論像距</div><div class="badge" id="camera-lens-position">鏡頭到感光元件</div><div class="badge" id="camera-blur">散焦圈直徑</div><div class="badge" id="camera-status">對焦狀態</div></div>
+          <div class="plot-wrap"><canvas id="camera-canvas" role="img" aria-label="頭頂與腳底光線經鏡頭後，在感光元件形成上下顛倒的人像。"></canvas></div>
+          <div class="controls"><div class="control"><label for="camera-object">人物距鏡頭：<span id="camera-object-out">2.00 m</span></label><input id="camera-object" type="range" min="0.35" max="5" step="0.005" value="2"></div><div class="control"><label for="camera-focus">鏡頭到感光元件：<span id="camera-focus-out">51.3 mm</span></label><input id="camera-focus" type="range" min="50" max="59" step="0.1" value="51.3"></div><div class="control"><label for="camera-aperture">光圈直徑：<span id="camera-aperture-out">20 mm</span></label><input id="camera-aperture" type="range" min="5" max="28" step="1" value="20"></div></div>
+          <div class="presets"><button type="button" class="preset" id="camera-track" aria-pressed="false">播放追蹤對焦</button><button type="button" class="preset" id="camera-autofocus">自動對焦＋光圈</button><button type="button" class="preset" id="camera-far">遠景</button><button type="button" class="preset" id="camera-near">近景</button></div>
+        </div>
+
+        <div id="optics-view-eye" class="optics-view">
+          <div class="module-head">
+            <div>
+              <h2>眼睛、晶狀體與視網膜成像</h2>
+              <p class="module-copy">先看近視／遠視的焦點落在視網膜哪一側，再分別加上凹／凸透鏡。鏡片彎折角度為放大示意；焦點依眼球與眼鏡的屈光力計算。</p>
+            </div>
+            <div class="legend" aria-label="眼睛成像圖例">
+              <span class="blue"><i class="dot"></i>入射光</span>
+              <span class="green"><i class="dot"></i>折射光</span>
+              <span class="orange"><i class="dot"></i>晶狀體</span>
+              <span class="red"><i class="dot"></i>視網膜／成像位置</span>
+            </div>
+          </div>
+          <div class="values" aria-live="polite">
+            <div class="badge" id="eye-object-badge">物距 = 80 cm<small>遠物入射光較平行</small></div>
+            <div class="badge" id="eye-power-badge">晶狀體焦距 = 1.70 cm<small>近物需要較強會聚</small></div>
+            <div class="badge" id="eye-focus-badge">焦點落在視網膜<small>形成清楚倒立實像</small></div>
+            <div class="badge" id="eye-state-badge">正視眼<small>眼軸長度正常</small></div>
+          </div>
+          <div class="plot-wrap">
+            <canvas id="eye-canvas" role="img" aria-label="眼球剖面、角膜、虹膜、瞳孔、晶狀體、視網膜及光線成像。"></canvas>
+          </div>
+          <div class="controls">
+            <div class="control">
+              <label for="eye-object-distance">觀看距離：<span id="eye-object-distance-out">80 cm</span></label>
+              <input id="eye-object-distance" type="range" min="15" max="200" step="5" value="80">
+            </div>
+            <div class="control">
+              <label for="eye-accommodation">晶狀體調節：<span id="eye-accommodation-out">55%</span></label>
+              <input id="eye-accommodation" type="range" min="0" max="100" step="1" value="55">
+            </div>
+            <div class="control">
+              <label for="eye-condition">眼球狀態</label>
+              <select id="eye-condition">
+                <option value="normal" selected>正視眼</option>
+                <option value="myopia">近視：眼軸偏長</option>
+                <option value="hyperopia">遠視：眼軸偏短</option>
+              </select>
+            </div>
+            <div class="control">
+              <label for="eye-correction">矯正鏡片</label>
+              <select id="eye-correction">
+                <option value="none" selected>不使用</option>
+                <option value="concave">凹透鏡（近視矯正）</option>
+                <option value="convex">凸透鏡（遠視矯正）</option>
+              </select>
+            </div>
+          </div>
+          <div class="presets" role="group" aria-label="視力矯正對照">
+            <button type="button" class="preset eye-case active" data-eye-condition="normal" data-eye-correction="none" aria-pressed="true">正視眼</button>
+            <button type="button" class="preset eye-case" data-eye-condition="myopia" data-eye-correction="none" aria-pressed="false">近視未矯正</button>
+            <button type="button" class="preset eye-case" data-eye-condition="myopia" data-eye-correction="concave" aria-pressed="false">近視＋凹透鏡</button>
+            <button type="button" class="preset eye-case" data-eye-condition="hyperopia" data-eye-correction="none" aria-pressed="false">遠視未矯正</button>
+            <button type="button" class="preset eye-case" data-eye-condition="hyperopia" data-eye-correction="convex" aria-pressed="false">遠視＋凸透鏡</button>
+          </div>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="eye-show-labels" checked>顯示眼球構造標示</label>
+            <label class="check"><input type="checkbox" id="eye-show-ideal" checked>顯示實際會聚位置</label>
+            <label class="check"><input type="checkbox" id="eye-show-rays" checked>顯示三條成像光線</label>
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-mechanics" class="panel" role="tabpanel">
+        <div class="topic-switch legacy-topic-switch" role="group" aria-label="力學現象選擇">
+          <button type="button" class="topic-mode active" data-mechanics="circular" aria-pressed="true">圓周投影</button>
+          <button type="button" class="topic-mode" data-mechanics="skater" aria-pressed="false">滑冰者</button>
+          <button type="button" class="topic-mode" data-mechanics="precession" aria-pressed="false">陀螺進動</button>
+          <button type="button" class="topic-mode" data-mechanics="pulley" aria-pressed="false">滑輪組</button>
+        </div>
+
+        <div id="mechanics-view-circular" class="topic-view active">
+          <div class="module-head">
+            <div>
+              <h2>等速圓周運動與簡諧投影</h2>
+              <p class="module-copy">圓周上的質點保持等速率，投影點卻沿直線來回加速。兩者共用相同相位，因此投影位移是正弦或餘弦函數。</p>
+            </div>
+            <div class="legend" aria-label="圓周投影圖例">
+              <span class="blue"><i class="dot"></i>等速圓周</span>
+              <span class="orange"><i class="dot"></i>轉動半徑</span>
+              <span class="green"><i class="dot"></i>水平投影 <span data-latex="x"></span></span>
+              <span class="purple"><i class="dot"></i>鉛直投影 <span data-latex="y"></span></span>
+              <span class="red"><i class="dot"></i>速度 <span data-latex="v"></span></span>
+            </div>
+          </div>
+          <div class="values" aria-live="polite">
+            <div class="badge" id="circ-omega">角速度 <span data-latex="\omega"></span> = 1.05 rad/s<small>每秒轉過的角度</small></div>
+            <div class="badge" id="circ-period-badge">週期 <span data-latex="T"></span> = 6.0 s<small>圓周與投影週期相同</small></div>
+            <div class="badge" id="circ-position-x">水平 <span data-latex="x"></span> = 1.00<small><span data-latex="x=A\cos\theta"></span></small></div>
+            <div class="badge" id="circ-position-y">鉛直 <span data-latex="y"></span> = 0.00<small><span data-latex="y=A\sin\theta"></span></small></div>
+            <div class="badge" id="circ-state">端點：速度為零<small>加速度量值最大</small></div>
+          </div>
+          <div class="plot-wrap">
+            <canvas id="circular-canvas" role="img" aria-label="等速圓周運動與簡諧投影同步動畫。"></canvas>
+          </div>
+          <div class="controls">
+            <div class="control">
+              <label for="circ-radius">振幅 <span data-latex="A"></span>：<span id="circ-radius-out">3.0</span></label>
+              <input id="circ-radius" type="range" min="1" max="5" step="0.1" value="3">
+            </div>
+            <div class="control">
+              <label for="circ-period">週期 T：<span id="circ-period-out">6.0 s</span></label>
+              <input id="circ-period" type="range" min="2" max="12" step="0.2" value="6">
+            </div>
+            <div class="control">
+              <label for="circ-phase">初相位：<span id="circ-phase-out">0°</span></label>
+              <input id="circ-phase" type="range" min="0" max="360" step="5" value="0">
+            </div>
+            <div class="control">
+              <label for="circ-speed">播放速度：<span id="circ-speed-out">0.60x</span></label>
+              <input id="circ-speed" type="range" min="0.1" max="2" step="0.05" value="0.6">
+            </div>
+          </div>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="circ-show-graph">第二階段：顯示位移－時間曲線</label>
+            <label class="check"><input type="checkbox" id="circ-show-vectors" checked>顯示速度與向心加速度</label>
+          </div>
+          <section class="teacher-note">
+            <p><strong>講法：</strong>先不要開歷程圖。盯住藍點，沿鉛直虛線往下就是水平投影 x；沿水平虛線往右就是鉛直投影 y。三點的座標逐像素對齊，不是另外畫出的近似動畫。</p>
+            <p><strong>第二階段：</strong>學生確認兩個影子的位置後，再打開位移－時間曲線；此時只把相位攤開成時間，不再拿曲線端點冒充投影質點。</p>
+          </section>
+        </div>
+
+        <div id="mechanics-view-skater" class="topic-view">
+          <div class="module-head"><div><h2>滑冰者收手，為何轉得更快？</h2><p class="module-copy">外力矩很小時，手臂靠近轉軸使轉動慣量 <span data-latex="I"></span> 減小；同一個角動量 <span data-latex="L=I\omega"></span> 對應更大的角速度。追蹤衣服上的亮點，比較每一秒轉過的角度。</p></div></div>
+          <div class="values"><div class="badge" id="skater-inertia">轉動慣量 <span data-latex="I"></span> = 0.0 kg·m²</div><div class="badge" id="skater-omega">角速度 <span data-latex="\omega"></span> = 0.0 rad/s</div><div class="badge" id="skater-angular">角動量 <span data-latex="L"></span> = 0.0 kg·m²/s</div><div class="badge" id="skater-period">轉一圈需 0.0 s</div></div>
+          <div class="plot-wrap"><canvas id="skater-canvas" role="img" aria-label="滑冰者手臂由伸展收回，身體與亮點明顯加速旋轉，旁邊比較同一秒轉過的角度。"></canvas></div>
+          <div class="controls"><div class="control"><label for="skater-arms">手臂伸展程度：<span id="skater-arms-out">100%</span></label><input id="skater-arms" type="range" min="0" max="100" step="1" value="100"></div><div class="control"><label for="skater-speed">播放速度：<span id="skater-speed-out">0.50x</span></label><input id="skater-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.5"></div></div>
+          <div class="presets"><button type="button" class="preset" id="skater-out">雙臂張開</button><button type="button" class="preset" id="skater-in">雙臂收回</button></div>
+        </div>
+
+        <div id="mechanics-view-precession" class="topic-view">
+          <div class="angular-switch" role="group" aria-label="角動量案例選擇">
+            <button type="button" class="angular-mode active" data-angular="gyro" aria-pressed="true">陀螺進動</button>
+            <button type="button" class="angular-mode" data-angular="helicopter" aria-pressed="false">直升機反扭矩</button>
+          </div>
+          <div class="module-head">
+            <div>
+              <h2 id="angular-title">陀螺進動與角動量方向改變</h2>
+              <p class="module-copy" id="angular-copy">重力矩不直接把高速旋轉的陀螺壓倒，而是持續改變角動量的方向，使轉軸繞鉛直方向進動。</p>
+            </div>
+            <div class="legend" aria-label="陀螺進動圖例">
+              <span class="blue"><i class="dot"></i>角動量 <span data-latex="L"></span></span>
+              <span class="red"><i class="dot"></i>力矩 <span data-latex="\tau"></span></span>
+              <span class="green"><i class="dot"></i>進動軌跡</span>
+            </div>
+          </div>
+          <div class="values" aria-live="polite">
+            <div class="badge" id="prec-L">角動量 <span data-latex="L"></span> = 2.51 kg·m²/s<small><span data-latex="L=I\omega"></span></small></div>
+            <div class="badge" id="prec-torque">重力矩 <span data-latex="\tau"></span> = 4.25 N·m<small><span data-latex="\tau=mgr\sin\alpha"></span></small></div>
+            <div class="badge" id="prec-omega">進動角速度 <span data-latex="\Omega"></span> = 1.95 rad/s<small><span data-latex="\Omega=mgr/L"></span></small></div>
+            <div class="badge" id="prec-period">進動週期 = 3.22 s<small>轉得越快，進動越慢</small></div>
+          </div>
+          <div class="plot-wrap">
+            <canvas id="precession-canvas" role="img" aria-label="陀螺進動或直升機反扭矩的角動量動畫。"></canvas>
+          </div>
+          <div class="controls">
+            <div class="control gyro-only">
+              <label for="prec-spin">自轉速率：<span id="prec-spin-out">1200 rpm</span></label>
+              <input id="prec-spin" type="range" min="300" max="2400" step="50" value="1200">
+            </div>
+            <div class="control gyro-only">
+              <label for="prec-mass">轉輪質量：<span id="prec-mass-out">2.0 kg</span></label>
+              <input id="prec-mass" type="range" min="0.5" max="4" step="0.1" value="2">
+            </div>
+            <div class="control gyro-only">
+              <label for="prec-arm">支點到重心：<span id="prec-arm-out">0.25 m</span></label>
+              <input id="prec-arm" type="range" min="0.1" max="0.5" step="0.01" value="0.25">
+            </div>
+            <div class="control gyro-only">
+              <label for="prec-tilt">轉軸與鉛直夾角：<span id="prec-tilt-out">60°</span></label>
+              <input id="prec-tilt" type="range" min="20" max="75" step="1" value="60">
+            </div>
+            <div class="control">
+              <label for="prec-speed">播放速度：<span id="prec-speed-out">0.35x</span></label>
+              <input id="prec-speed" type="range" min="0.1" max="1.2" step="0.05" value="0.35">
+            </div>
+            <div class="control heli-only" hidden>
+              <label for="heli-main-rpm">主旋翼轉速：<span id="heli-main-rpm-out">420 rpm</span></label>
+              <input id="heli-main-rpm" type="range" min="180" max="620" step="10" value="420">
+            </div>
+          </div>
+          <div class="checks">
+            <label class="check gyro-only"><input type="checkbox" id="prec-show-vectors" checked>顯示 <span data-latex="L"></span>、<span data-latex="\tau"></span>、<span data-latex="\Delta L"></span> 與 <span data-latex="L'"></span></label>
+            <label class="check gyro-only"><input type="checkbox" id="prec-show-cone" checked>顯示轉軸掃過範圍</label>
+            <label class="check heli-only" hidden><input type="checkbox" id="heli-tail-enabled" checked>尾旋翼運作（取消後觀察機身反轉）</label>
+            <label class="check heli-only" hidden><input type="checkbox" id="heli-show-torque" checked>顯示主旋翼與機身的反向扭矩</label>
+          </div>
+          <section class="teacher-note" id="angular-teacher">
+            <p><strong>講法：</strong>先暫停並比較藍色 <span data-latex="L"></span> 與紅色 <span data-latex="\tau"></span>：<span data-latex="\tau"></span> 幾乎垂直於 <span data-latex="L"></span>，所以主要改變方向而不是立即消除自轉。再播放觀察 <span data-latex="L"></span> 的尖端沿圓周移動。</p>
+            <p><strong>強調：</strong>增加自轉速率會增大 L，因此相同重力矩每秒能改變的方向較少，進動反而變慢。陀螺受到外力矩，所以陀螺本身的 L 方向會改變；把陀螺與地球視為整體時，總角動量才守恆。</p>
+          </section>
+        </div>
+
+        <div id="mechanics-view-pulley" class="topic-view">
+          <div class="module-head">
+            <div>
+              <h2>定滑輪、動滑輪與滑輪組</h2>
+              <p class="module-copy">固定相同拉繩速度，比較不同支撐繩股數。動滑輪省力，但自由端必須移動更長距離，負載才會上升相同高度。</p>
+            </div>
+            <div class="legend" aria-label="滑輪組圖例">
+              <span class="blue"><i class="dot"></i>繩索</span>
+              <span class="orange"><i class="dot"></i>負載</span>
+              <span class="green"><i class="dot"></i>位移比較</span>
+            </div>
+          </div>
+          <div class="values" aria-live="polite">
+            <div class="badge" id="pulley-strands">支撐繩股 n = 2<small>理想機械利益為 2</small></div>
+            <div class="badge" id="pulley-force">所需拉力 F = 98.0 N<small>F = mg/n</small></div>
+            <div class="badge" id="pulley-distance">拉繩距離 = 2.00 m<small>負載上升 1.00 m</small></div>
+            <div class="badge" id="pulley-time">完成時間 = 5.00 s<small>同拉繩速度下，省力但費時</small></div>
+          </div>
+          <div class="plot-wrap">
+            <canvas id="pulley-canvas" role="img" aria-label="固定滑輪、動滑輪與多股滑輪組的位移比較動畫。"></canvas>
+          </div>
+          <div class="controls">
+            <div class="control">
+              <label for="pulley-mode">滑輪配置</label>
+              <select id="pulley-mode">
+                <option value="1">單一定滑輪（n=1）</option>
+                <option value="2" selected>單一動滑輪（n=2）</option>
+                <option value="4">四股滑輪組（n=4）</option>
+                <option value="6">六股滑輪組（n=6）</option>
+              </select>
+            </div>
+            <div class="control">
+              <label for="pulley-mass">負載質量：<span id="pulley-mass-out">20 kg</span></label>
+              <input id="pulley-mass" type="range" min="5" max="60" step="1" value="20">
+            </div>
+            <div class="control">
+              <label for="pulley-pull-speed">拉繩速度：<span id="pulley-pull-speed-out">0.40 m/s</span></label>
+              <input id="pulley-pull-speed" type="range" min="0.1" max="1" step="0.05" value="0.4">
+            </div>
+            <div class="control">
+              <label for="pulley-height">目標上升高度：<span id="pulley-height-out">1.00 m</span></label>
+              <input id="pulley-height" type="range" min="0.5" max="2" step="0.1" value="1">
+            </div>
+            <div class="control">
+              <label for="pulley-speed">播放速度：<span id="pulley-speed-out">0.60x</span></label>
+              <input id="pulley-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.6">
+            </div>
+            <div class="control">
+              <label for="pulley-progress">拉繩進度：<span id="pulley-progress-out">0%</span></label>
+              <input id="pulley-progress" type="range" min="0" max="100" step="1" value="0" aria-label="拖曳拉繩進度並定格滑輪組">
+            </div>
+          </div>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="pulley-show-force" checked>顯示拉力與重量</label>
+            <label class="check"><input type="checkbox" id="pulley-show-rulers" checked>顯示鉛直位移尺</label>
+            <label class="check"><input type="checkbox" id="pulley-show-segments">顯示支撐繩股數</label>
+          </div>
+          <section class="teacher-note">
+            <p><strong>講法：</strong>保持拉繩速度不變，只切換 n=1、2、4、6。觀察自由端與負載旁的鉛直位移尺：自由端走了負載的 n 倍距離，負載越省力也越慢。</p>
+            <p><strong>強調：</strong>理想滑輪沒有省功：Fs = mgh。省下多少力，就要多拉相同比例的距離與時間。</p>
+          </section>
+        </div>
+      </section>
+
+      <section id="panel-light" class="panel" role="tabpanel">
+        <div class="phenomenon-switch legacy-topic-switch" role="group" aria-label="光的傳播主題">
+          <button type="button" class="light-mode active" data-light="refraction" aria-pressed="true">折射與全反射</button>
+          <button type="button" class="light-mode" data-light="scattering" aria-pressed="false">大氣光學</button>
+        </div>
+
+        <div id="light-view-refraction" class="light-view active">
+          <div class="module-head">
+            <div>
+              <h2>折射、臨界角與全反射</h2>
+              <p class="module-copy">光粒子沿著真正計算出的路徑前進；跨越介面時頻率不變，速度與波長隨折射率改變。入射角超過臨界角後，透射光消失並全部反射。</p>
+            </div>
+            <div class="legend" aria-label="折射圖例">
+              <span class="blue"><i class="dot"></i>入射光</span>
+              <span class="orange"><i class="dot"></i>反射光</span>
+              <span class="green"><i class="dot"></i>折射光</span>
+              <span class="purple"><i class="dot"></i>法線／角度</span>
+            </div>
+          </div>
+          <div class="values" aria-live="polite">
+            <div class="badge" id="ref-angles"><span data-latex="\theta_1"></span> = 45.0°；<span data-latex="\theta_2"></span> = 28.1°<small><span data-latex="n_1\sin\theta_1=n_2\sin\theta_2"></span></small></div>
+            <div class="badge" id="ref-speed"><span data-latex="v_2/v_1"></span> = 0.67<small>頻率不變，波長跟速度同比改變</small></div>
+            <div class="badge" id="ref-energy">反射 5%｜透射 95%<small>線條亮度依 Fresnel 比例呈現</small></div>
+            <div class="badge" id="ref-status">一般折射<small>光進入高折射率介質，向法線偏折</small></div>
+          </div>
+          <div class="plot-wrap">
+            <canvas id="refraction-canvas" role="img" aria-label="光束由介質一入射介質二，顯示入射、反射、折射、波前與移動光粒子。"></canvas>
+          </div>
+          <div class="controls">
+            <div class="control">
+              <label for="ref-n1">上方折射率 <span data-latex="n_1"></span>：<span id="ref-n1-out">1.00</span></label>
+              <input id="ref-n1" type="range" min="1" max="1.8" step="0.01" value="1">
+            </div>
+            <div class="control">
+              <label for="ref-n2">下方折射率 <span data-latex="n_2"></span>：<span id="ref-n2-out">1.50</span></label>
+              <input id="ref-n2" type="range" min="1" max="1.8" step="0.01" value="1.5">
+            </div>
+            <div class="control">
+              <label for="ref-angle">入射角：<span id="ref-angle-out">45.0°</span></label>
+              <input id="ref-angle" type="range" min="0" max="80" step="0.2" value="45">
+            </div>
+            <div class="control">
+              <label for="ref-play-speed">播放速度：<span id="ref-play-speed-out">0.45x</span></label>
+              <input id="ref-play-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.45">
+            </div>
+          </div>
+          <div class="presets">
+            <button type="button" class="preset ref-preset" data-n1="1" data-n2="1.5" data-angle="45">空氣 → 玻璃</button>
+            <button type="button" class="preset ref-preset" data-n1="1.33" data-n2="1" data-angle="35">水 → 空氣</button>
+            <button type="button" class="preset ref-preset" data-n1="1.5" data-n2="1" data-angle="41.8">玻璃臨界角</button>
+            <button type="button" class="preset ref-preset" data-n1="1.5" data-n2="1" data-angle="55">玻璃全反射</button>
+          </div>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="ref-show-particles" checked>顯示移動光粒子</label>
+            <label class="check"><input type="checkbox" id="ref-show-wavefronts" checked>顯示波前間距</label>
+            <label class="check"><input type="checkbox" id="ref-show-angles" checked>顯示法線與角度</label>
+            <label class="check"><input type="checkbox" id="ref-show-fiber" checked>全反射時顯示光纖應用</label>
+          </div>
+          <section class="teacher-note">
+            <p><strong>講法：</strong>先固定角度，只改 <span data-latex="n_2"></span>，觀察下方光粒子的速度與波前間距同時改變。再切到「玻璃臨界角」，慢慢提高角度：折射光先貼近介面，越過臨界角後才完全消失。</p>
+            <p><strong>強調：</strong>全反射要同時滿足由高折射率射向低折射率，以及入射角大於臨界角；不是任何反射都叫全反射。</p>
+          </section>
+        </div>
+
+        <div id="light-view-scattering" class="light-view">
+          <div class="module-head">
+            <div>
+              <h2>大氣光學：散射、折射與星光閃爍</h2>
+              <p class="module-copy">追蹤同一束日光的紅、綠、藍通量：短波較容易離開直射方向；星光則觀察固定瞳孔收到的光量如何波動。</p>
+            </div>
+            <div class="legend" aria-label="散射圖例">
+              <span class="blue"><i class="dot"></i>短波藍光</span>
+              <span class="green"><i class="dot"></i>綠光</span>
+              <span class="red"><i class="dot"></i>長波紅光</span>
+            </div>
+          </div>
+          <div class="values" aria-live="polite">
+            <div class="badge" id="scatter-path">相對路徑 = 1.4<small>太陽越低，穿越大氣越長</small></div>
+            <div class="badge" id="scatter-blue">藍／紅散射比 = 4.4<small>Rayleigh：強度約與 <span data-latex="1/\lambda^4"></span> 成正比</small></div>
+            <div class="badge" id="scatter-direct">直達光：近白色<small>藍光尚未大量離開光束</small></div>
+            <div class="badge" id="scatter-status">晴朗天空<small>分子尺度遠小於可見光波長</small></div>
+          </div>
+          <div class="lesson-steps" role="group" aria-label="大氣光學觀察場景">
+            <button type="button" class="scatter-scene active" data-scatter-scene="daylight" aria-pressed="true">日光散射</button>
+            <button type="button" class="scatter-scene" data-scatter-scene="star" aria-pressed="false">星光折射與閃爍</button>
+            <button type="button" class="scatter-scene" data-scatter-scene="storm" aria-pressed="false">暴風雲色</button>
+          </div>
+          <div id="scatter-process-controls" class="lesson-steps" role="group" aria-label="日光散射觀察步驟">
+            <button type="button" class="scatter-process" data-scatter-process="molecule" aria-pressed="false">1 分子作用</button>
+            <button type="button" class="scatter-process" data-scatter-process="beam" aria-pressed="false">2 沿途散射</button>
+            <button type="button" class="scatter-process active" data-scatter-process="observer" aria-pressed="true">3 天空與夕陽</button>
+          </div>
+          <div class="plot-wrap">
+            <canvas id="scattering-canvas" role="img" aria-label="紅綠藍光沿相同方向等速傳播、逐段散射的通量示意，以及固定瞳孔觀察星光閃爍。"></canvas>
+          </div>
+          <div class="controls">
+            <div class="control">
+              <label for="scatter-elevation">光源真實仰角：<span id="scatter-elevation-out">55°</span></label>
+              <input id="scatter-elevation" type="range" min="2" max="80" step="1" value="55">
+            </div>
+            <div class="control" id="scatter-type-control">
+              <label for="scatter-density">大氣密度：<span id="scatter-density-out">1.00x</span></label>
+              <input id="scatter-density" type="range" min="0.4" max="2" step="0.05" value="1">
+            </div>
+            <div class="control">
+              <label for="scatter-type">散射粒子</label>
+              <select id="scatter-type">
+                <option value="rayleigh" selected>小分子（Rayleigh）</option>
+                <option value="mie">霧滴／懸浮微粒（Mie）</option>
+              </select>
+            </div>
+            <div class="control" id="scatter-wavelength-control">
+              <label for="scatter-wavelength">比較光的波長：<span id="scatter-wavelength-out">450 nm</span></label>
+              <input id="scatter-wavelength" type="range" min="420" max="700" step="5" value="450">
+            </div>
+            <div class="control">
+              <label for="scatter-speed">播放速度：<span id="scatter-speed-out">0.35x</span></label>
+              <input id="scatter-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.35">
+            </div>
+            <div class="control" hidden>
+              <label for="scatter-turbulence">大氣擾動：<span id="scatter-turbulence-out">1.00x</span></label>
+              <input id="scatter-turbulence" type="range" min="0" max="2" step="0.05" value="1">
+            </div>
+          </div>
+          <div class="presets">
+            <button type="button" class="preset scatter-preset" data-scene="daylight" data-elevation="65" data-density="1" data-turbulence="0.4" data-type="rayleigh">正午藍天</button>
+            <button type="button" class="preset scatter-preset" data-scene="daylight" data-elevation="3" data-density="1.8" data-turbulence="0.7" data-type="rayleigh">紅色夕陽</button>
+            <button type="button" class="preset scatter-preset" data-scene="daylight" data-elevation="25" data-density="1.5" data-turbulence="0.8" data-type="mie">霧霾白光</button>
+            <button type="button" class="preset scatter-preset" data-scene="star" data-elevation="8" data-density="1" data-turbulence="1.5" data-type="rayleigh">低空星光</button>
+            <button type="button" class="preset scatter-preset" data-scene="star" data-elevation="70" data-density="1" data-turbulence="0.5" data-type="rayleigh">高空星光</button>
+            <button type="button" class="preset scatter-preset" data-scene="storm" data-elevation="8" data-density="1.8" data-turbulence="1" data-type="mie">傍晚暴風雲</button>
+          </div>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="scatter-show-packets" checked>顯示等速光點</label>
+            <label class="check"><input type="checkbox" id="scatter-show-rays" checked>顯示離開直射束的光</label>
+            <label class="check"><input type="checkbox" id="scatter-show-bars" checked>顯示各段剩餘通量</label>
+            <label class="check" hidden><input type="checkbox" id="scatter-show-layers" checked>顯示大氣分層與擾動</label>
+          </div>
+          <section class="teacher-note">
+            <p><strong>講法：</strong>不是光像撞球一樣被分子彈開。入射電場使分子內束縛的電荷振盪，並向其他方向重新輻射同頻率的光；在瑞利近似下，散射強度約與頻率四次方成正比。先比較紅光與短波光，再看沿途的分子，最後切換正午與夕陽，分清抬頭看的天空光和直視太陽的透射光。紫光雖更易散射，人眼對紫光較不敏感，太陽光的光譜也不能視為各色等量。</p>
+            <p><strong>模型界線：</strong>分子、電荷位移、散射事件與光學厚度都經教學放大。沿途光點移動速度相同，波長只控制散射機率；直射採 Beer–Lambert 衰減，天空色採單次散射、入射前後衰減的代表性視線，不是整個天空的輻射傳輸或實測當地天色。夕陽旁的天空可能轉暖，但遠離太陽的天空不必同色。「霧滴」選項只用弱波長依賴比較趨勢，並未完整求解 Mie 散射。</p>
+            <p><strong>參考：</strong><a href="https://pr.ntnu.edu.tw/ntnunews/index.php?id=14816&amp;mode=data&amp;type_id=74" target="_blank" rel="noopener noreferrer">臺師大物理系解說</a> · <a href="https://www.astro.yale.edu/vdbosch/Physical_Processes_in_Astronomy.pdf" target="_blank" rel="noopener noreferrer">耶魯大學天文物理講義</a> · <a href="https://scied.ucar.edu/activity/blue-skies-and-red-sunsets" target="_blank" rel="noopener noreferrer">UCAR 藍天與夕陽實驗</a></p>
+            <p><strong>星光：</strong>亂流折射率變化讓固定瞳孔收到的光量起伏；微弱星點在示意的辨識門檻以下可暫時看不見。圖中用光束偏折及收縮、散開計算示意進光量；真實閃爍涉及波前傳播與強度起伏，不能以圖上的百分比預測某一顆星。</p>
+            <p><strong>真實影像與界線：</strong><a href="https://www.noaa.gov/jetstream/clouds/color-of-clouds" target="_blank" rel="noopener noreferrer">NOAA 雲色照片</a>展示雲會反映其所受的照明；<a href="https://www.weather.gov/lub/news-20080827volcanicsunsets" target="_blank" rel="noopener noreferrer">美國氣象局紫色晚霞照片</a>與氣膠條件有關。綠色暴風天空與大量冰水雲的關聯仍有爭議，<a href="https://www.nssl.noaa.gov/education/svrwx101/hail/faq/" target="_blank" rel="noopener noreferrer">NOAA 並未認定單一成因</a>，顏色也不是龍捲風判據。此頁只比較入射照明，不宣稱由它預測雲色。</p>
+            <p><a href="https://science.nasa.gov/earth/earth-observatory/crepuscular-rays-and-light-scattering-150090/" target="_blank" rel="noopener noreferrer">NASA 夕陽與雲光實拍</a> · <a href="https://www.hyperphysics.gsu.edu/hbase/atmos/blusky.html" target="_blank" rel="noopener noreferrer">Georgia State University：霧滴的前向散射</a> · <a href="https://supernova.eso.org/germany/exhibition/0818/?lang=en" target="_blank" rel="noopener noreferrer">ESO：大氣擾動與星光閃爍</a></p>
+          </section>
+        </div>
+      </section>
+
+      <section id="panel-mirage" class="panel" role="tabpanel">
+        <div class="module-head"><div><h2>海市蜃樓：熱路面與冷海面</h2><p class="module-copy" id="mirage-intro">逐層計算折射與轉向；樹上各點的光束若在眼前交會，會形成一條傾斜的實像焦線。光線交會後繼續進眼，眼睛仍能看見倒立影像。折射率差與圖上距離均為教學放大示意。</p></div></div>
+        <div class="lesson-steps" role="group" aria-label="海市蜃樓視圖"><button class="mirage-scene active" type="button" data-mirage-scene="layers" aria-pressed="true">熱路面：逐層折射</button><button class="mirage-scene" type="button" data-mirage-scene="tree" aria-pressed="false">熱路面：樹與倒像</button><button class="mirage-scene" type="button" data-mirage-scene="sea" aria-pressed="false">冷海面：上蜃景</button></div>
+        <div class="values"><div class="badge" id="mirage-index">上層與近地折射率差</div><div class="badge" id="mirage-turn">最低光線高度</div><div class="badge" id="mirage-status">下蜃景</div></div>
+        <div class="plot-wrap"><canvas id="mirage-canvas" role="img" aria-label="同一樹點的小光束在眼前聚焦後發散進入眼睛，五個物點形成斜的實像焦線；角度視野顯示完整倒立樹像。"></canvas></div>
+        <div id="mirage-detail-wrap" class="mirage-detail"><canvas id="mirage-detail-canvas" role="img" aria-label="選定空氣層界面之法線、入射角、折射角與臨界角放大圖。"></canvas></div>
+        <div class="controls"><div class="control"><label for="mirage-heat"><span id="mirage-heat-label">近地熱層強度</span>：<span id="mirage-heat-out">1.0x</span></label><input id="mirage-heat" type="range" min="0" max="2" step="0.05" value="1"></div><div class="control mirage-tree-only" hidden><label for="mirage-depth">熱層厚度：<span id="mirage-depth-out">3%</span></label><input id="mirage-depth" type="range" min="2" max="30" step="1" value="3"></div><div class="control mirage-sea-only" hidden><label for="mirage-sea-height">逆溫層高度：<span id="mirage-sea-height-out">24%</span></label><input id="mirage-sea-height" type="range" min="12" max="38" step="1" value="24"></div><div class="control mirage-layer-only"><label for="mirage-angle">起始光線對水平角：<span id="mirage-angle-out">30°</span></label><input id="mirage-angle" type="range" min="5" max="45" step="1" value="30"></div><div class="control mirage-layer-only"><label for="mirage-count">空氣層數：<span id="mirage-count-out">18</span></label><input id="mirage-count" type="range" min="6" max="40" step="1" value="18"></div><div class="control mirage-layer-only"><label for="mirage-interface">檢視界面：<span id="mirage-interface-out">第 1 層</span></label><input id="mirage-interface" type="range" min="1" max="18" step="1" value="1"></div><div class="control"><label for="mirage-speed">播放速度：<span id="mirage-speed-out">0.35x</span></label><input id="mirage-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.35"></div></div>
+        <div class="checks"><label class="check mirage-layer-only"><input id="mirage-show-layers" type="checkbox" checked>顯示空氣層</label><button id="mirage-jump-critical" class="mirage-layer-only" type="button">顯示臨界層</button><label class="check mirage-tree-only" hidden><input id="mirage-show-bundles" type="checkbox" checked>顯示同一物點的光束</label><label class="check mirage-tree-only" hidden><input id="mirage-show-direct" type="checkbox">對照直達光</label><button id="mirage-sea-loft" class="mirage-sea-only" type="button" hidden>一般抬升</button><button id="mirage-sea-invert" class="mirage-sea-only" type="button" hidden>顯示上方倒像</button></div>
+        <p class="module-copy mirage-tree-only" hidden>圖中的實像焦線由同一物點的實際光束交會算出；交會後光線仍繼續前進，眼睛可以把它再次聚焦到視網膜。焦線傾斜表示不同高度的樹點在不同位置聚焦，不代表樹本身斜了。畫面中的完整樹像只表示每段樹身的光都能進眼；真實下蜃景常只有近地平線的一小段，未必看見完整物體。沿進眼方向直線回推的表觀位置，也不能與實際焦點混為一談。<a href="https://aty.sdsu.edu/mirages/mirintro.html" target="_blank" rel="noopener noreferrer">大氣光學圖解</a> · <a href="https://sciencedemonstrations.fas.harvard.edu/presentations/hot-road-mirage" target="_blank" rel="noopener noreferrer">實驗照片</a></p>
+        <p class="module-copy mirage-sea-only" hidden>冷海面使下層空氣較冷、較密，暖空氣在上方形成逆溫層；光線往高折射率的冷空氣彎曲。圖中光路按連續折射率分布逐步計算，虛線只是眼睛把進眼光線直線回推的位置，並非另一束光。物體抬升不必然有倒像；只有不同光路使影像次序翻轉時才出現倒像。此圖將微小的大氣折射率差與遠距離壓縮成可見的教學尺度。<a href="https://aty.sdsu.edu/mirages/mirsims/sup-mir/supintro.html" target="_blank" rel="noopener noreferrer">上蜃景光路與照片</a></p>
+      </section>
+
+      <section id="panel-rainbow" class="panel" role="tabpanel">
+        <div class="module-head"><div><h2>彩虹：水滴內的折射與一次反射</h2><p class="module-copy">陽光由觀察者背後射向水滴。主虹光路依序經過入射折射、滴內一次反射、出射折射；不同顏色由不同角度送回眼睛。</p></div></div>
+        <div class="values"><div class="badge" id="rainbow-red">紅光主虹角度</div><div class="badge" id="rainbow-violet">紫光主虹角度</div><div class="badge" id="rainbow-status">紅外紫內</div></div>
+        <div class="plot-wrap"><canvas id="rainbow-canvas" role="img" aria-label="放大水滴顯示一次內反射光路與紅紫光出射角，另一側顯示以反太陽點為中心的主虹。"></canvas></div>
+        <div class="controls"><div class="control"><label for="rainbow-sun">太陽仰角：<span id="rainbow-sun-out">15°</span></label><input id="rainbow-sun" type="range" min="0" max="40" step="1" value="15"></div><div class="control"><label for="rainbow-size">水滴示意大小：<span id="rainbow-size-out">100%</span></label><input id="rainbow-size" type="range" min="65" max="125" step="1" value="100"></div><div class="control"><label for="rainbow-speed">播放速度：<span id="rainbow-speed-out">0.35x</span></label><input id="rainbow-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.35"></div></div>
+        <div class="checks"><label class="check"><input id="rainbow-show-path" type="checkbox" checked>顯示滴內光路</label><label class="check"><input id="rainbow-show-arc" type="checkbox" checked>顯示天空主虹</label></div>
+      </section>
+
+      <section id="panel-prism" class="panel" role="tabpanel">
+        <div class="module-head">
+          <div><h2>稜鏡色散</h2><p class="module-copy">白光在稜鏡的兩個面依序折射。不同波長在玻璃中的折射率不同，紫光通常比紅光偏折得更多。</p></div>
+          <div class="legend"><span class="blue"><i class="dot"></i>入射白光</span><span class="orange"><i class="dot"></i>各色實際光路</span></div>
+        </div>
+        <div class="values" aria-live="polite">
+          <div class="badge" id="prism-index">n(550 nm) = 1.52</div>
+          <div class="badge" id="prism-spread">紅紫偏向角差 = 0.0°</div>
+          <div class="badge" id="prism-angle-badge">稜鏡頂角 = 55°</div>
+          <div class="badge" id="prism-status">兩面折射</div>
+        </div>
+        <div class="plot-wrap"><canvas id="prism-canvas" role="img" aria-label="白光進入三角稜鏡，逐色依史涅耳定律折射，最後落在屏幕不同位置。"></canvas></div>
+        <div class="controls">
+          <div class="control"><label for="prism-apex">稜鏡頂角：<span id="prism-apex-out">55°</span></label><input id="prism-apex" type="range" min="35" max="75" step="1" value="55"></div>
+          <div class="control"><label for="prism-n">綠光折射率：<span id="prism-n-out">1.520</span></label><input id="prism-n" type="range" min="1.35" max="1.75" step="0.005" value="1.52"></div>
+          <div class="control"><label for="prism-dispersion">色散強度：<span id="prism-dispersion-out">0.020</span></label><input id="prism-dispersion" type="range" min="0" max="0.05" step="0.001" value="0.02"></div>
+          <div class="control"><label for="prism-incidence">入射光方向：<span id="prism-incidence-out">0°</span></label><input id="prism-incidence" type="range" min="-12" max="12" step="1" value="0"></div>
+        </div>
+        <div class="checks"><label class="check"><input id="prism-show-normals" type="checkbox" checked>顯示界面法線</label><label class="check"><input id="prism-show-particles" type="checkbox" checked>顯示前進光點</label></div>
+      </section>
+
+      <section id="panel-brewster" class="panel" role="tabpanel">
+        <div class="module-head"><div><h2>布魯斯特角與偏振</h2><p class="module-copy">調整入射角，比較電場垂直入射面（s）與平行入射面（p）的反射率；在布魯斯特角，p 偏振的反射光消失。</p></div></div>
+        <div class="values" aria-live="polite">
+          <div class="badge" id="brewster-angle-badge">布魯斯特角 <span data-latex="\theta_B"></span> = 56.3°</div>
+          <div class="badge" id="brewster-rs">s 反射率 = 0%</div>
+          <div class="badge" id="brewster-rp">p 反射率 = 0%</div>
+          <div class="badge" id="brewster-status">反射光含兩種偏振</div>
+        </div>
+        <div class="plot-wrap"><canvas id="brewster-canvas" role="img" aria-label="偏振光在兩介質界面反射折射，右側以曲線比較 s 與 p 偏振反射率。"></canvas></div>
+        <div class="controls">
+          <div class="control"><label for="brewster-n1">入射介質 <span data-latex="n_1"></span>：<span id="brewster-n1-out">1.00</span></label><input id="brewster-n1" type="range" min="1" max="1.8" step="0.01" value="1"></div>
+          <div class="control"><label for="brewster-n2">折射介質 <span data-latex="n_2"></span>：<span id="brewster-n2-out">1.50</span></label><input id="brewster-n2" type="range" min="1" max="1.8" step="0.01" value="1.5"></div>
+          <div class="control"><label for="brewster-incidence">入射角：<span id="brewster-incidence-out">45.0°</span></label><input id="brewster-incidence" type="range" min="0" max="85" step="0.1" value="45"></div>
+          <div class="control"><label for="brewster-polarization">入射偏振</label><select id="brewster-polarization"><option value="both">自然光：s + p</option><option value="s">只有 s</option><option value="p">只有 p</option></select></div>
+        </div>
+        <div class="presets"><button type="button" class="preset" id="brewster-jump">跳到布魯斯特角</button><button type="button" class="preset" id="brewster-water">空氣 → 水</button><button type="button" class="preset" id="brewster-glass">空氣 → 玻璃</button></div>
+      </section>
+
+      <section id="panel-aberration" class="panel" role="tabpanel">
+        <div class="module-head"><div><h2>球面像差與拋物面鏡</h2><p class="module-copy" id="aberration-copy">用相同的頂點曲率與鏡面口徑，觀察軸上平行光經拋物面反射後是否共焦；再切換球面鏡比較。</p></div></div>
+        <div class="lesson-steps" role="group" aria-label="聚焦元件種類">
+          <button type="button" class="aberration-mode active" data-aberration="parabola" aria-pressed="true">拋物面鏡</button>
+          <button type="button" class="aberration-mode" data-aberration="sphere" aria-pressed="false">球面鏡</button>
+          <button type="button" class="aberration-mode" data-aberration="lens" aria-pressed="false">球面透鏡</button>
+        </div>
+        <div class="values" aria-live="polite">
+          <div class="badge" id="aberration-near">近軸焦點 = 0.0 cm</div>
+          <div class="badge" id="aberration-edge">邊緣焦點 = 0.0 cm</div>
+          <div class="badge" id="aberration-difference">縱向球差 = 0.0 cm</div>
+          <div class="badge" id="aberration-status">近軸與邊緣光焦點分離</div>
+        </div>
+        <div class="plot-wrap"><canvas id="aberration-canvas" role="img" aria-label="比較球面透鏡、球面鏡與拋物面鏡對平行光的聚焦。"></canvas></div>
+        <div class="controls">
+          <div class="control"><label for="aberration-radius"><span id="aberration-radius-label">頂點曲率半徑</span>：<span id="aberration-radius-out">16 cm</span></label><input id="aberration-radius" type="range" min="10" max="30" step="0.5" value="16"></div>
+          <div class="control"><label for="aberration-aperture"><span id="aberration-aperture-label">鏡面半口徑</span>：<span id="aberration-aperture-out">8.0 cm</span></label><input id="aberration-aperture" type="range" min="2" max="9" step="0.1" value="8"></div>
+          <div class="control" id="aberration-index-control"><label for="aberration-n">透鏡折射率：<span id="aberration-n-out">1.50</span></label><input id="aberration-n" type="range" min="1.35" max="1.8" step="0.01" value="1.5"></div>
+          <div class="control"><label for="aberration-stop">光圈</label><select id="aberration-stop"><option value="all">全口徑</option><option value="central">遮住邊緣光</option></select></div>
+        </div>
+        <div class="checks"><label class="check"><input id="aberration-show-normals" type="checkbox" checked>顯示局部法線</label><label class="check"><input id="aberration-show-zoom" type="checkbox" checked>顯示焦點放大</label></div>
+      </section>
+
+      <section id="panel-film" class="panel" role="tabpanel">
+        <div class="module-head"><div><h2>薄膜干涉</h2><p class="module-copy">上、下表面的反射光沿同方向離開薄膜；圖中膜厚和橫向距離為方便觀察而放大，實際兩束光會重疊。光程差與反射相位決定增強或減弱；反射率計算也包含膜內更高次的反射。</p></div></div>
+        <div class="values" aria-live="polite">
+          <div class="badge" id="film-path">往返光程 = 0 nm</div>
+          <div class="badge" id="film-phase">相位差 = <span data-latex="0\pi"></span></div>
+          <div class="badge" id="film-reflectance">選定波長反射率 = 0%</div>
+          <div class="badge" id="film-status">上下兩束反射光疊加</div>
+        </div>
+        <div class="presets" role="group" aria-label="薄膜入射光模式"><button type="button" class="preset film-mode active" data-film-mode="mono" aria-pressed="true">單色光</button><button type="button" class="preset film-mode" data-film-mode="white" aria-pressed="false">白光光譜</button></div>
+        <div class="presets" id="film-mono-shortcuts" role="group" aria-label="單色光快速調整相位"><button type="button" class="preset film-phase-jump" data-film-phase="constructive">跳到相長相位</button><button type="button" class="preset film-phase-jump" data-film-phase="destructive">跳到相消相位</button></div>
+        <div class="plot-wrap"><canvas id="film-canvas" role="img" aria-label="薄膜兩表面的反射路徑、相位關係，以及可見光反射光譜。"></canvas></div>
+        <div class="controls">
+          <div class="control"><label for="film-thickness">膜厚 t：<span id="film-thickness-out">150.00 nm</span></label><input id="film-thickness" type="range" min="0" max="900" step="0.01" value="150"></div>
+          <div class="control"><label for="film-n">薄膜折射率：<span id="film-n-out">1.23</span></label><input id="film-n" type="range" min="1.1" max="2.1" step="0.01" value="1.23"></div>
+          <div class="control"><label for="film-substrate">基底折射率：<span id="film-substrate-out">1.52</span></label><input id="film-substrate" type="range" min="1" max="2.2" step="0.01" value="1.52"></div>
+          <div class="control"><label for="film-wavelength">單色光波長：<span id="film-wavelength-out">550 nm</span></label><input id="film-wavelength" type="range" min="400" max="700" step="5" value="550"></div>
+          <div class="control"><label for="film-angle">入射角：<span id="film-angle-out">25°</span></label><input id="film-angle" type="range" min="0" max="60" step="1" value="25"></div>
+        </div>
+        <div class="presets"><button type="button" class="preset" id="film-coating">抗反射鍍膜</button><button type="button" class="preset" id="film-bubble">肥皂膜</button><button type="button" class="preset" id="film-green-suppressed">白光：綠光相消</button></div>
+        <p class="module-copy">反射色以等能量白光與 CIE 標準觀察者近似計算；色樣會自動曝光以看清色相，實際反射比例仍以讀值為準。真實顏色也受光源光譜、材料色散與螢幕影響。</p>
+      </section>
+
+      <section id="panel-electromagnetism" class="panel" role="tabpanel">
+        <div class="phenomenon-switch legacy-topic-switch" role="group" aria-label="電磁現象主題">
+          <button type="button" class="em-mode active" data-em="brake" aria-pressed="true">磁煞車</button>
+          <button type="button" class="em-mode" data-em="motor" aria-pressed="false">直流馬達</button>
+          <button type="button" class="em-mode" data-em="generator" aria-pressed="false">交流發電機</button>
+          <button type="button" class="em-mode" data-em="bell" aria-pressed="false">自斷電電鈴</button>
+          <button type="button" class="em-mode" data-em="cyclotron" aria-pressed="false">迴旋加速器</button>
+          <button type="button" class="em-mode" data-em="selector" aria-pressed="false">速度選擇器</button>
+          <button type="button" class="em-mode" data-em="spectrometer" aria-pressed="false">質譜儀</button>
+        </div>
+
+        <div id="em-view-brake" class="em-view active">
+          <div class="module-head">
+            <div>
+              <h2>磁煞車與渦電流</h2>
+              <p class="module-copy">導體圓盤切過磁場時，磁通量的改變在盤內產生封閉渦電流。渦電流形成的磁場反抗原本的運動，動能最後轉為焦耳熱。</p>
+            </div>
+            <div class="legend" aria-label="磁煞車圖例">
+              <span class="blue"><i class="dot"></i>外加磁場</span>
+              <span class="orange"><i class="dot"></i>渦電流／電子</span>
+              <span class="red"><i class="dot"></i>反向煞車力矩</span>
+            </div>
+          </div>
+          <div class="values" aria-live="polite">
+            <div class="badge" id="brake-omega">角速度 <span data-latex="\omega"></span> = 12.0 rad/s<small>與無磁場參考直接比較</small></div>
+            <div class="badge" id="brake-current"><span data-latex="|d\Phi/dt|"></span> = 0.0 mWb/s<small>磁通量變化才會產生感應電流</small></div>
+            <div class="badge" id="brake-torque">磁力 <span data-latex="F"></span> = 0.000 N<small>大小 <span data-latex="F=I\ell B"></span>，方向由 <span data-latex="d\mathbf F=I\,d\boldsymbol\ell\times\mathbf B"></span> 決定</small></div>
+            <div class="badge" id="brake-heat">轉為熱 = 0%<small>沒有接觸摩擦，但仍耗散能量</small></div>
+          </div>
+          <div class="lesson-steps" role="group" aria-label="磁煞車觀察層次">
+            <button type="button" class="brake-layer active" data-brake-layer="all" aria-pressed="true">完整因果</button>
+            <button type="button" class="brake-layer" data-brake-layer="flux" aria-pressed="false">1 磁通量變化</button>
+            <button type="button" class="brake-layer" data-brake-layer="current" aria-pressed="false">2 渦電流方向</button>
+            <button type="button" class="brake-layer" data-brake-layer="force" aria-pressed="false">3 <span data-latex="\boldsymbol\ell\times\mathbf B"></span> 磁力</button>
+          </div>
+          <div class="plot-wrap">
+            <canvas id="brake-canvas" role="img" aria-label="導體圓盤通過垂直磁場時，追蹤金屬區塊的磁通、渦電流、I 叉乘 B 磁力與減速動畫。"></canvas>
+          </div>
+          <div class="law-chain" aria-label="磁煞車定律鏈">
+            <div class="law-step"><strong>1 運動</strong><span id="brake-proof-motion">圓盤邊緣 <span data-latex="v=r\omega"></span></span></div>
+            <div class="law-step"><strong>2 磁通</strong><span id="brake-proof-flux"><span data-latex="\Phi=BA_{\rm overlap}"></span></span></div>
+            <div class="law-step"><strong>3 感應</strong><span id="brake-proof-current"><span data-latex="\varepsilon=-d\Phi/dt"></span>，電流反抗變化</span></div>
+            <div class="law-step"><strong>4 磁力</strong><span id="brake-proof-force"><span data-latex="d\mathbf F=I\,d\boldsymbol\ell\times\mathbf B"></span>，合力反向</span></div>
+          </div>
+          <div class="controls">
+            <div class="control">
+              <label for="brake-material">圓盤材料</label>
+              <select id="brake-material">
+                <option value="copper">銅</option>
+                <option value="aluminum" selected>鋁</option>
+                <option value="plastic">塑膠</option>
+              </select>
+            </div>
+            <div class="control">
+              <label for="brake-field">磁場 B：<span id="brake-field-out">1.00 T</span></label>
+              <input id="brake-field" type="range" min="0" max="1.2" step="0.02" value="1">
+            </div>
+            <div class="control">
+              <label for="brake-start">初始角速度：<span id="brake-start-out">12.0 rad/s</span></label>
+              <input id="brake-start" type="range" min="2" max="20" step="0.5" value="12">
+            </div>
+            <div class="control">
+              <label for="brake-disk">圓盤結構</label>
+              <select id="brake-disk">
+                <option value="solid" selected>完整圓盤</option>
+                <option value="slotted">開槽圓盤</option>
+              </select>
+            </div>
+            <div class="control">
+              <label for="brake-speed">播放速度：<span id="brake-speed-out">0.50x</span></label>
+              <input id="brake-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.5">
+            </div>
+          </div>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="brake-show-flux" checked>顯示磁通量追蹤</label>
+            <label class="check"><input type="checkbox" id="brake-show-current" checked>顯示渦電流與電子流</label>
+            <label class="check"><input type="checkbox" id="brake-show-field" checked>顯示磁場</label>
+            <label class="check"><input type="checkbox" id="brake-show-force" checked>顯示局部磁力</label>
+            <label class="check"><input type="checkbox" id="brake-show-heat" checked>顯示熱能累積</label>
+          </div>
+          <section class="teacher-note">
+            <p><strong>講法：</strong>依序按 1、2、3。先追蹤同一塊金屬往下穿越「⊗」磁區：進入時 <span data-latex="\Phi"></span> 增加、完全位於均勻磁區時 <span data-latex="\Phi"></span> 不變、離開時 <span data-latex="\Phi"></span> 減少。接著才用楞次定律判斷渦電流，最後在真正位於磁區內的電流段套用 <span data-latex="d\mathbf F=I\,d\boldsymbol\ell\times\mathbf B"></span>。</p>
+            <p><strong>模型界線：</strong>方向、<span data-latex="B^2"></span> 與速度比例、材料及開槽效應依物理定律計算；圓盤內實際渦電流會是連續分布，此處用兩個主要迴路做教學化呈現，不宣稱是有限元素分析。</p>
+          </section>
+        </div>
+
+        <div id="em-view-motor" class="em-view">
+          <div class="module-head">
+            <div>
+              <h2>直流馬達：電流、受力與換向</h2>
+              <p class="module-copy">電池先驅動線圈電流，磁場對兩側導線施加相反方向的力；分裂環換向器每半圈交換接點，使力矩持續朝同一方向。</p>
+            </div>
+            <div class="legend" aria-label="馬達圖例">
+              <span class="blue"><i class="dot"></i>磁場 <span data-latex="B"></span></span>
+              <span class="orange"><i class="dot"></i>傳統電流 <span data-latex="I"></span></span>
+              <span class="purple"><i class="dot"></i>電子流</span>
+              <span class="red"><i class="dot"></i>磁力 <span data-latex="F"></span></span>
+            </div>
+          </div>
+          <div class="values" aria-live="polite">
+            <div class="badge" id="motor-current">線圈電流 <span data-latex="I"></span> = 2.3 A<small>電子流方向與傳統電流相反</small></div>
+            <div class="badge" id="motor-torque">電磁力矩</div>
+            <div class="badge" id="motor-speed-badge">轉速 = 0 rpm<small>啟動後逐漸接近平衡轉速</small></div>
+            <div class="badge" id="motor-commutator">換向器：A 接正極<small>跨過半圈時交換電流方向</small></div>
+          </div>
+          <div class="lesson-steps" role="group" aria-label="直流馬達觀察層次">
+            <button type="button" class="motor-layer active" data-motor-layer="all" aria-pressed="true">完整因果</button>
+            <button type="button" class="motor-layer" data-motor-layer="current" aria-pressed="false">1 找電流方向</button>
+            <button type="button" class="motor-layer" data-motor-layer="force" aria-pressed="false">2 判斷 <span data-latex="\boldsymbol\ell\times\mathbf B"></span></button>
+            <button type="button" class="motor-layer" data-motor-layer="torque" aria-pressed="false">3 合成力矩</button>
+          </div>
+          <div class="presets" role="group" aria-label="換向前後停格"><button type="button" class="preset motor-phase-jump" data-angle="75" aria-pressed="false">換向前 <span data-latex="\theta=75^\circ"></span></button><button type="button" class="preset motor-phase-jump" data-angle="90" aria-pressed="false">絕緣縫 <span data-latex="\theta=90^\circ"></span></button><button type="button" class="preset motor-phase-jump" data-angle="105" aria-pressed="false">換向後 <span data-latex="\theta=105^\circ"></span></button></div>
+          <div class="presets" role="group" aria-label="馬達視圖"><button type="button" class="preset em-render active" data-em-render="motor" data-view="apparatus" aria-pressed="true">3D 裝置</button><button type="button" class="preset em-render" data-em-render="motor" data-view="diagram" aria-pressed="false">2D 因果圖</button></div>
+          <div class="plot-wrap" id="motor-diagram" hidden>
+            <canvas id="motor-canvas" role="img" aria-label="包含磁極、線圈、電流粒子、受力方向、分裂環換向器與電刷的直流馬達動畫。"></canvas>
+          </div>
+          <div class="em-stage" id="motor-three" title="拖曳旋轉視角；滾輪縮放" aria-label="可拖曳旋轉檢視的馬達立體裝置：磁極、轉子線圈、分裂環、電刷及磁力方向。"></div>
+          <div class="law-chain" aria-label="馬達磁力定律鏈">
+            <div class="law-step"><strong>1 電流</strong><span id="motor-proof-current">兩側導線電流方向相反</span></div>
+            <div class="law-step"><strong>2 磁場</strong><span id="motor-proof-field"><span data-latex="B"></span> 由 N 極指向 S 極</span></div>
+            <div class="law-step"><strong>3 受力</strong><span id="motor-proof-force"><span data-latex="\mathbf F=I\boldsymbol\ell\times\mathbf B"></span>，兩側力相反</span></div>
+            <div class="law-step"><strong>4 力矩</strong><span id="motor-proof-torque">力偶使線圈繼續轉動</span></div>
+          </div>
+          <div class="motor-vector-proof" id="motor-vector-proof" aria-label="馬達受力向量驗證" hidden><span data-latex="\mathbf B\parallel+\hat{\mathbf x},\quad\mathbf F=I\boldsymbol\ell\times\mathbf B"></span><span id="motor-vector-a"></span><span id="motor-vector-b"></span></div>
+          <div class="controls">
+            <div class="control">
+              <label for="motor-voltage">電壓：<span id="motor-voltage-out">9.0 V</span></label>
+              <input id="motor-voltage" type="range" min="1" max="15" step="0.5" value="9">
+            </div>
+            <div class="control">
+              <label for="motor-field">磁場 <span data-latex="B"></span>：<span id="motor-field-out">0.60 T</span></label>
+              <input id="motor-field" type="range" min="0.1" max="1.2" step="0.05" value="0.6">
+            </div>
+            <div class="control">
+              <label for="motor-turns">線圈匝數 <span data-latex="N"></span>：<span id="motor-turns-out">40</span></label>
+              <input id="motor-turns" type="range" min="10" max="100" step="5" value="40">
+            </div>
+            <div class="control">
+              <label for="motor-load">負載力矩：<span id="motor-load-out">0.05 N·m</span></label>
+              <input id="motor-load" type="range" min="0" max="0.25" step="0.01" value="0.05">
+            </div>
+            <div class="control">
+              <label for="motor-speed">播放速度：<span id="motor-speed-out">0.35x</span></label>
+              <input id="motor-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.35">
+            </div>
+          </div>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="motor-show-current" checked>顯示傳統電流</label>
+            <label class="check"><input type="checkbox" id="motor-show-electrons" checked>顯示電子流</label>
+            <label class="check"><input type="checkbox" id="motor-show-field" checked>顯示磁場</label>
+            <label class="check"><input type="checkbox" id="motor-show-force" checked>顯示兩側受力</label>
+            <label class="check"><input type="checkbox" id="motor-show-vector">顯示 <span data-latex="\boldsymbol\ell\times\mathbf B"></span> 向量驗證</label>
+          </div>
+          <section class="teacher-note">
+            <p><strong>講法：</strong>先暫停，沿著線圈兩側的橘色箭頭找出電流方向，再用 <span data-latex="d\mathbf F=I\,d\boldsymbol\ell\times\mathbf B"></span> 判斷紅色受力。播放後盯著下方分裂環：每跨過半圈，刷子接觸的銅片交換，線圈電流反向，但轉動力矩仍維持同向。</p>
+            <p><strong>強調：</strong>電能先進入線圈，再由磁力做機械功；電壓、磁場或匝數增加會提高可用力矩，負載太大則無法啟動。</p>
+          </section>
+        </div>
+
+        <div id="em-view-generator" class="em-view">
+          <div class="module-head"><div><h2>交流發電機：轉動線圈產生電壓</h2><p class="module-copy">外力帶動線圈在 N、S 磁極之間旋轉；磁通鏈結 <span data-latex="N\Phi=NBA\cos\theta"></span> 改變，產生感應電動勢 <span data-latex="\varepsilon=NBA\omega\sin\theta"></span>。兩個完整滑環使電路保持連接，輸出每半圈反向；它不是直流馬達的分裂環。</p></div><div class="legend"><span class="blue"><i class="dot"></i>磁場 <span data-latex="B"></span></span><span class="orange"><i class="dot"></i>感應電流 <span data-latex="I"></span></span></div></div>
+          <div class="values"><div class="badge" id="gen-flux">磁通量</div><div class="badge" id="gen-emf">感應電動勢</div><div class="badge" id="gen-power">負載功率</div><div class="badge" id="gen-speed-badge">轉速</div></div>
+          <div class="presets" role="group" aria-label="發電機視圖"><button type="button" class="preset em-render active" data-em-render="generator" data-view="apparatus" aria-pressed="true">3D 裝置</button><button type="button" class="preset em-render" data-em-render="generator" data-view="diagram" aria-pressed="false">2D 磁通與電壓</button></div>
+          <div class="presets" role="group" aria-label="發電機相位停格"><button type="button" class="preset gen-phase-jump" data-phase="0" aria-pressed="false"><span data-latex="\theta=0^\circ"></span> 磁通正最大</button><button type="button" class="preset gen-phase-jump" data-phase="1" aria-pressed="false"><span data-latex="\theta=90^\circ"></span> 電壓正最大</button><button type="button" class="preset gen-phase-jump" data-phase="2" aria-pressed="false"><span data-latex="\theta=180^\circ"></span> 磁通負最大</button><button type="button" class="preset gen-phase-jump" data-phase="3" aria-pressed="false"><span data-latex="\theta=270^\circ"></span> 電壓負最大</button></div>
+          <div class="plot-wrap" id="generator-diagram" hidden><canvas id="generator-canvas" role="img" aria-label="磁極間旋轉線圈、兩個滑環、電刷和負載燈；下方同步顯示磁通量與感應電動勢的時間曲線。"></canvas></div>
+          <div class="generator-apparatus" id="generator-apparatus">
+            <div class="generator-left">
+              <div class="em-stage" id="generator-three" title="拖曳旋轉視角；滾輪縮放" aria-label="可拖曳旋轉檢視的發電機立體裝置：磁極、轉子線圈、兩個滑環、電刷與負載燈。"></div>
+              <div class="generator-circuit">
+                <div class="generator-circuit-head"><span>外部電路 <span data-latex="I=\varepsilon/R"></span></span><span id="generator-circuit-current">0.00 A</span></div>
+                <canvas id="generator-circuit-canvas" role="img" aria-label="發電機的兩個固定電刷、電流表與串聯燈泡；橘色粒子代表傳統電流，正負半週時方向反轉。"></canvas>
+              </div>
+            </div>
+            <div class="plot-wrap"><canvas id="generator-phase-canvas" role="img" aria-label="沿轉軸觀看線圈旋轉和磁場方向，下方兩圖同步顯示磁通鏈結與感應電壓；共用垂直虛線標出目前轉角。"></canvas></div>
+          </div>
+          <div class="controls"><div class="control"><label for="gen-field">磁場 <span data-latex="B"></span>：<span id="gen-field-out">0.20 T</span></label><input id="gen-field" type="range" min="0" max="0.6" step="0.01" value="0.2"></div><div class="control"><label for="gen-turns">線圈匝數 <span data-latex="N"></span>：<span id="gen-turns-out">200</span></label><input id="gen-turns" type="range" min="20" max="400" step="10" value="200"></div><div class="control"><label for="gen-rpm">轉速：<span id="gen-rpm-out">30 rpm</span></label><input id="gen-rpm" type="range" min="0" max="120" step="1" value="30"></div><div class="control"><label for="gen-resistance">負載電阻 <span data-latex="R"></span>：<span id="gen-resistance-out">10 <span data-latex="\Omega"></span></span></label><input id="gen-resistance" type="range" min="2" max="40" step="1" value="10"></div></div>
+          <div class="checks"><label class="check"><input id="gen-show-field" type="checkbox" checked>顯示磁場方向</label><label class="check"><input id="gen-show-current" type="checkbox" checked>顯示電流與電刷</label></div>
+        </div>
+
+        <div id="em-view-bell" class="em-view">
+          <div class="module-head"><div><h2>自斷電電鈴</h2><p class="module-copy">按下按鈕後，接點閉合使線圈通電，電磁鐵吸引銜鐵並敲響鈴碗；銜鐵移動又拉開接點，磁場消退，彈簧把它拉回。接點重新接通後，循環自行重複。</p></div></div>
+          <div class="values"><div class="badge" id="bell-circuit">電路未通</div><div class="badge" id="bell-current-badge">線圈電流</div><div class="badge" id="bell-field-badge">鐵芯磁性</div><div class="badge" id="bell-strikes">敲擊次數</div></div>
+          <div class="plot-wrap"><canvas id="bell-canvas" role="img" aria-label="電鈴的電池、按鈕、線圈、鐵芯、銜鐵、接點、彈簧與鈴碗；按鈕按下後，接點自行通斷並帶動敲擊。下方顯示電流與銜鐵位移。"></canvas></div>
+          <div class="presets"><button type="button" class="preset" id="bell-power" aria-pressed="false">按下按鈕</button><button type="button" class="preset" id="bell-reset">重設電鈴</button><label class="check"><input id="bell-audio" type="checkbox">敲擊音效</label></div>
+          <div class="controls"><div class="control"><label for="bell-voltage">電池電壓：<span id="bell-voltage-out">6.0 V</span></label><input id="bell-voltage" type="range" min="2" max="12" step="0.5" value="6"></div><div class="control"><label for="bell-spring">彈簧強度：<span id="bell-spring-out">1.00x</span></label><input id="bell-spring" type="range" min="0.5" max="1.8" step="0.05" value="1"></div><div class="control"><label for="bell-core">鐵芯材料</label><select id="bell-core"><option value="soft">軟鐵：快速退磁</option><option value="steel">高剩磁鋼芯：退磁慢（對照）</option></select></div><div class="control"><label for="bell-speed">播放速度：<span id="bell-speed-out">0.40x</span></label><input id="bell-speed" type="range" min="0.1" max="1" step="0.05" value="0.4"></div></div>
+          <p class="module-copy">模型呈現接點通斷、線圈電流建立與衰減、銜鐵受力和彈回。鋼芯對照是假設有明顯剩磁的極限示意；實際是否持續吸住銜鐵仍取決於材料、磁路與彈簧。</p>
+        </div>
+
+        <div id="em-view-cyclotron" class="em-view">
+          <div class="module-head">
+            <div>
+              <h2>迴旋加速器</h2>
+              <p class="module-copy">粒子在 D 形電極內只受磁力轉彎；每次穿過間隙，交變電場才改變動能。觀察軌道逐圈擴張，並調整射頻，看看不同步時為何無法持續加速。</p>
+            </div>
+            <div class="legend"><span class="blue"><i class="dot"></i>磁場／電極</span><span class="orange"><i class="dot"></i>間隙電場</span><span class="green"><i class="dot"></i>粒子軌跡</span></div>
+          </div>
+          <div class="values" aria-live="polite">
+            <div class="badge" id="cyc-energy">動能 0.08 MeV<small>只在跨越間隙時改變</small></div>
+            <div class="badge" id="cyc-radius">軌道半徑 0.07 m<small><span data-latex="r=mv/(qB)"></span></small></div>
+            <div class="badge" id="cyc-frequency">共振頻率 0.00 MHz<small><span data-latex="f_c=qB/(2\pi m)"></span></small></div>
+            <div class="badge" id="cyc-status">同步加速<small>RF 與粒子轉彎節奏相同</small></div>
+          </div>
+          <div class="presets" role="group" aria-label="跳到跨越間隙次數"><button type="button" class="preset cyc-jump" data-crossing="0">第 1 次</button><button type="button" class="preset cyc-jump" data-crossing="4">第 5 次</button><button type="button" class="preset cyc-jump" data-crossing="9">第 10 次</button></div>
+          <div class="presets" role="group" aria-label="迴旋加速器視角"><button type="button" class="preset cyc-view active" data-cyc-view="follow" aria-pressed="true">追蹤粒子</button><button type="button" class="preset cyc-view" data-cyc-view="wide" aria-pressed="false">全裝置</button></div>
+          <div class="plot-wrap lab-instrument"><canvas id="cyclotron-canvas" role="img" aria-label="D 形電極、垂直磁場、間隙電場與逐圈擴張的帶電粒子軌道。"></canvas></div>
+          <div class="controls">
+            <div class="control"><label for="cyc-field">磁場 <span data-latex="B"></span>：<span id="cyc-field-out">0.32 T</span></label><input id="cyc-field" type="range" min="0.25" max="1.2" step="0.01" value="0.32"></div>
+            <div class="control"><label for="cyc-voltage">間隙電壓：<span id="cyc-voltage-out">120 kV</span></label><input id="cyc-voltage" type="range" min="20" max="250" step="5" value="120"></div>
+            <div class="control"><label for="cyc-detune">射頻偏差：<span id="cyc-detune-out">0%</span></label><input id="cyc-detune" type="range" min="-12" max="12" step="0.5" value="0"></div>
+            <div class="control"><label for="cyc-speed">播放速度：<span id="cyc-speed-out">0.35x</span></label><input id="cyc-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.35"></div>
+          </div>
+          <div class="checks"><label class="check"><input id="cyc-show-trail" type="checkbox" checked>顯示歷程軌跡</label><label class="check"><input id="cyc-show-field" type="checkbox" checked>顯示磁場與電場</label><label class="check"><input id="cyc-show-velocity" type="checkbox" checked>顯示切線速度</label><label class="check"><input id="cyc-show-intervals" type="checkbox" checked>顯示半圈等時間點</label></div>
+        </div>
+
+        <div id="em-view-selector" class="em-view">
+          <div class="module-head">
+            <div>
+              <h2>速度選擇器</h2>
+              <p class="module-copy">帶正電粒子由左進入交叉電磁場。電場力向下、磁場力向上；只有兩力恰好抵銷的速度能穿過右側狹縫。</p>
+            </div>
+            <div class="legend"><span class="orange"><i class="dot"></i>電場力</span><span class="blue"><i class="dot"></i>磁場力</span><span class="green"><i class="dot"></i>通過狹縫</span></div>
+          </div>
+          <div class="values" aria-live="polite">
+            <div class="badge" id="sel-target">通過速度 5.0 km/s<small><span data-latex="v=E/B"></span></small></div>
+            <div class="badge" id="sel-electric">電場力 0.0<small><span data-latex="F_E=qE"></span>，方向向下</small></div>
+            <div class="badge" id="sel-magnetic">磁場力 0.0<small><span data-latex="F_B=qvB"></span>，方向向上</small></div>
+            <div class="badge" id="sel-status">等速直行<small>選定粒子淨力為 0</small></div>
+          </div>
+          <div class="plot-wrap lab-instrument"><canvas id="selector-canvas" role="img" aria-label="速度不同的帶電粒子在交叉電磁場中彎曲，只有速度等於 E 除以 B 的粒子穿過狹縫。"></canvas></div>
+          <div class="controls">
+            <div class="control"><label for="sel-e">電場 <span data-latex="E"></span>：<span id="sel-e-out">4.0 kV/m</span></label><input id="sel-e" type="range" min="0" max="8" step="0.1" value="4"></div>
+            <div class="control"><label for="sel-b">磁場 <span data-latex="B"></span>：<span id="sel-b-out">0.80 T</span></label><input id="sel-b" type="range" min="0.2" max="1.2" step="0.02" value="0.8"></div>
+            <div class="control"><label for="sel-v">追蹤粒子速度：<span id="sel-v-out">5.0 km/s</span></label><input id="sel-v" type="range" min="1" max="10" step="0.1" value="5"></div>
+            <div class="control"><label for="sel-speed">播放速度：<span id="sel-speed-out">0.40x</span></label><input id="sel-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.4"></div>
+          </div>
+          <div class="checks"><label class="check"><input id="sel-show-comparison" type="checkbox" checked>同時顯示其他速度</label><label class="check"><input id="sel-show-force" type="checkbox" checked>顯示粒子受力</label></div>
+        </div>
+        <div id="em-view-spectrometer" class="em-view">
+          <div class="module-head"><div><h2>質譜儀：先選速度，再依質量分離</h2><p class="module-copy">離子先穿過 <span data-latex="E"></span> 與 <span data-latex="B"></span> 交叉的速度選擇器，只有 <span data-latex="v=E/B"></span> 的粒子筆直通過。進入均勻磁場後，磁力只改變方向；不同質量畫出不同半徑，落在不同偵測位置。</p></div></div>
+          <div class="values"><div class="badge" id="spec-velocity">選定速度 = 0 m/s</div><div class="badge" id="spec-light">輕同位素半徑 = 0 m</div><div class="badge" id="spec-heavy">重同位素半徑 = 0 m</div><div class="badge" id="spec-spacing">落點間距 = 0 m</div></div>
+          <div class="plot-wrap lab-instrument"><canvas id="spectrometer-canvas" role="img" aria-label="離子先在交叉電磁場速度選擇器中直行，再進入磁分析室，不同質量彎出不同半徑而落在不同偵測點。"></canvas></div>
+          <div class="controls"><div class="control"><label for="spec-e">選速電場 <span data-latex="E"></span>：<span id="spec-e-out">4.0 kV/m</span></label><input id="spec-e" type="range" min="1" max="8" step="0.1" value="4"></div><div class="control"><label for="spec-b-select">選速磁場 <span data-latex="B_1"></span>：<span id="spec-b-select-out">0.80 T</span></label><input id="spec-b-select" type="range" min="0.3" max="1.2" step="0.02" value="0.8"></div><div class="control"><label for="spec-b-analyze">分析磁場 <span data-latex="B_2"></span>：<span id="spec-b-analyze-out">0.006 T</span></label><input id="spec-b-analyze" type="range" min="0.002" max="0.012" step="0.0002" value="0.006"></div><div class="control"><label for="spec-mass">較輕同位素質量：<span id="spec-mass-out">20 u</span></label><input id="spec-mass" type="range" min="12" max="40" step="1" value="20"></div><div class="control"><label for="spec-speed">播放速度：<span id="spec-speed-out">0.35x</span></label><input id="spec-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.35"></div></div>
+        </div>
+      </section>
+
+      <section id="panel-retrograde" class="panel" role="tabpanel">
+        <div class="module-head">
+          <div>
+            <h2>日心與地心視角如何描述行星逆行</h2>
+            <p class="module-copy">上方可切換太陽固定的軌道圖，或以地球為原點的本輪分解；下方觀測到的星空軌跡不因座標選擇而改變。等速圓與克卜勒橢圓可以分別比較。</p>
+          </div>
+          <div class="legend" aria-label="行星逆行圖例">
+            <span class="orange"><i class="dot"></i>太陽</span>
+            <span class="blue"><i class="dot"></i>地球</span>
+            <span class="red"><i class="dot"></i>被觀測行星</span>
+            <span class="green"><i class="dot"></i>視線／視位置</span>
+          </div>
+        </div>
+        <div class="values" aria-live="polite">
+          <div class="badge" id="retro-planet-badge">觀測火星<small>外行星公轉週期 1.88 年</small></div>
+          <div class="badge" id="retro-motion">目前：逆行<small>視黃經正在減少</small></div>
+          <div class="badge" id="retro-angle">視黃經 = 0.0°<small>相對固定星空的方向</small></div>
+          <div class="badge" id="retro-model">等速圓軌道<small>先看追越造成的折返</small></div>
+        </div>
+        <div class="plot-wrap">
+          <canvas id="retrograde-canvas" role="img" aria-label="日心軌道、三個等時間視線與固定星空上的行星逆行折返軌跡。"></canvas>
+        </div>
+        <div class="controls">
+          <div class="control"><label for="retro-view">模型視角</label><select id="retro-view"><option value="heliocentric" selected>日心：地球追越行星</option><option value="geocentric">地心：均輪與本輪分解</option></select></div>
+          <div class="control">
+            <label for="retro-planet">觀測行星</label>
+            <select id="retro-planet">
+              <option value="mercury">水星</option>
+              <option value="venus">金星</option>
+              <option value="mars" selected>火星</option>
+              <option value="jupiter">木星</option>
+              <option value="saturn">土星</option>
+            </select>
+          </div>
+          <div class="control">
+            <label for="retro-orbit-model">軌道模型</label>
+            <select id="retro-orbit-model">
+              <option value="circle" selected>等速圓軌道（先看機制）</option>
+              <option value="kepler">克卜勒橢圓（速度會改變）</option>
+            </select>
+          </div>
+          <div class="control">
+            <label for="retro-phase">初始相位差：<span id="retro-phase-out">0°</span></label>
+            <input id="retro-phase" type="range" min="-180" max="180" step="5" value="0">
+          </div>
+          <div class="control">
+            <label for="retro-history">軌跡長度：<span id="retro-history-out">0.80 年</span></label>
+            <input id="retro-history" type="range" min="0.1" max="2" step="0.05" value="0.8">
+          </div>
+          <div class="control">
+            <label for="retro-speed">播放速度：<span id="retro-speed-out">0.10x</span></label>
+            <input id="retro-speed" type="range" min="0.1" max="2" step="0.05" value="0.1">
+          </div>
+          <div class="control">
+            <label for="retro-time">觀察時刻：<span id="retro-time-out">0.00 年</span></label>
+            <input id="retro-time" type="range" min="0" max="100" step="1" value="50" aria-label="拖曳逆行事件的觀察時刻並定格">
+          </div>
+        </div>
+        <div class="checks">
+          <button type="button" class="preset" id="retro-jump">跳到逆行中心</button>
+          <label class="check"><input type="checkbox" id="retro-show-orbits" checked>顯示完整軌道</label>
+          <label class="check"><input type="checkbox" id="retro-show-sight" checked>顯示地球視線</label>
+          <label class="check"><input type="checkbox" id="retro-show-trail" checked>顯示等時間位置與星空軌跡</label>
+        </div>
+        <section class="teacher-note">
+            <p><strong>講法：</strong>先按「跳到逆行中心」。上方看地球與行星的相對視線，再看下方固定星空：綠線往右是順行，紅線折回就是逆行；不是行星真的在軌道上倒車。</p>
+          <p><strong>克卜勒：</strong>切到橢圓後，太陽位於焦點，等時間位置點不再等距。橢圓與變速會修正逆行發生的時間、長短與快慢，但逆行的根本仍是地球與行星的相對運動。</p>
+        </section>
+      </section>
+    </div>
+    <footer class="font-credit">字型來源：<a href="https://www.cns11643.gov.tw/pageView.jsp?ID=59&amp;SN=&amp;la=0&amp;lang=tw" target="_blank" rel="noopener noreferrer">數位發展部 CNS11643 中文標準交換碼全字庫</a>；<a href="assets/fonts/OFL-Tinos.txt">Tinos (OFL)</a></footer>
+  </main>
+
+  <script src="vendor/katex.min.js"></script>
+  <script src="vendor/em-three.bundle.js"></script>
+  <script src="labs.js"></script>
+  <script src="sim.js"></script>
+</body>
+</html>
