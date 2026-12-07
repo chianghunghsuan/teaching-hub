@@ -5,7 +5,7 @@
 -- 執行前：
 --   1. 你已經在 Authentication → Users 建立了自己的帳號
 --   2. 你已經用新版後台在手機和電腦都登入過一次
---   3. 把下面「步驟 0」裡的 your-email@example.com 換成你登入用的信箱
+--   不用改任何內容：第一次執行時，會把「唯一的那個帳號」設為管理員。
 --
 -- 執行後：
 --   - 只有你（admin_users 名單上的帳號）能讀寫課表、鐘點、進度、錄音
@@ -26,15 +26,18 @@ create table if not exists public.admin_users (
 alter table public.admin_users enable row level security;
 revoke all on public.admin_users from anon, authenticated;
 
--- ---------- 步驟 0：把你自己加進名單（換成你的信箱） ----------
-insert into public.admin_users (user_id)
-select id from auth.users where lower(email) = lower('your-email@example.com')
-on conflict do nothing;
-
+-- ---------- 步驟 0：把你自己加進名單 ----------
+-- 名單還是空的時候，系統裡必須剛好只有一個帳號（你），就把它設為管理員。
+-- 已經有名單（重複執行）就不動它。
 do $$
+declare n int;
 begin
   if not exists (select 1 from public.admin_users) then
-    raise exception '名單是空的：找不到這個信箱的帳號。請先到 Authentication → Users 建立帳號，並確認上面的信箱填對。這次執行沒有改動任何東西。';
+    select count(*) into n from auth.users;
+    if n <> 1 then
+      raise exception '系統裡有 % 個帳號，不確定哪一個是你，所以沒有改動任何東西。請在 Authentication → Users 只留下你自己的帳號後再執行。', n;
+    end if;
+    insert into public.admin_users (user_id) select id from auth.users;
   end if;
 end $$;
 
