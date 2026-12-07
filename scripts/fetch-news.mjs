@@ -13,10 +13,12 @@ if (!process.env.SUPABASE_SECRET_KEY) {
   console.warn("SUPABASE_SECRET_KEY is not set; falling back to the publishable key (writes fail once RLS is locked down).");
 }
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-// 依序嘗試，第一個能用的就採用（Google 換版也不會壞）
+// 依序嘗試，第一個能用的就採用（Google 換版也不會壞）。
+// -latest 別名會自動跟上新版；後面列具體版本當備援，忙線（503）時換下一個。
+// 2.x 系列已停用，不要再加回來。可用 GEMINI_MODEL 環境變數覆寫。
 const GEMINI_MODELS = (
   process.env.GEMINI_MODEL ??
-  "gemini-flash-latest,gemini-3.6-flash,gemini-3.5-flash-lite,gemini-2.5-flash-lite,gemini-2.0-flash"
+  "gemini-flash-latest,gemini-3.8-flash,gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash,gemini-flash-lite-latest,gemini-3.5-flash-lite"
 )
   .split(",")
   .map((s) => s.trim())
@@ -980,33 +982,49 @@ async function geminiComplete(systemText, userPayload) {
       maxOutputTokens: 65536,
     },
   });
+  const RETRYABLE = [404, 429, 500, 502, 503, 504];
+  const ROUND_WAIT_SECONDS = [0, 30, 90]; // 全部型號都忙線時，等一下再整輪重試
+  const failures = [];
   let lastError = null;
-  for (const model of GEMINI_MODELS) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: requestBody,
-    });
-    const bodyText = await response.text();
-    if (response.ok) {
-      const body = JSON.parse(bodyText);
-      const content =
-        body.candidates?.[0]?.content?.parts
-          ?.map((part) => part.text ?? "")
-          .join("") ?? "";
-      if (content) {
-        console.log(`Gemini model used: ${model}`);
-        return content;
-      }
-      lastError = new Error(`Gemini ${model} returned no content.`);
-      continue;
+  for (const [round, waitSeconds] of ROUND_WAIT_SECONDS.entries()) {
+    if (waitSeconds) {
+      console.log(`All Gemini models busy; retrying in ${waitSeconds}s (round ${round + 1}/${ROUND_WAIT_SECONDS.length}).`);
+      await new Promise((resolve) => setTimeout(resolve, waitSeconds * 1000));
     }
-    lastError = new Error(
-      `Gemini ${model} failed: ${response.status} ${bodyText.slice(0, 200)}`,
-    );
-    if (![404, 429, 500, 502, 503].includes(response.status)) break;
+    let retryable = false;
+    for (const model of GEMINI_MODELS) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: requestBody,
+      });
+      const bodyText = await response.text();
+      if (response.ok) {
+        const body = JSON.parse(bodyText);
+        const content =
+          body.candidates?.[0]?.content?.parts
+            ?.map((part) => part.text ?? "")
+            .join("") ?? "";
+        if (content) {
+          console.log(`Gemini model used: ${model}`);
+          return content;
+        }
+        lastError = new Error(`Gemini ${model} returned no content.`);
+        continue;
+      }
+      lastError = new Error(
+        `Gemini ${model} failed: ${response.status} ${bodyText.slice(0, 200)}`,
+      );
+      failures.push(`${model}: ${response.status}`);
+      console.log(`Gemini ${model} failed with ${response.status}; trying next model.`);
+      if (!RETRYABLE.includes(response.status)) throw lastError;
+      // 404 = 型號停用，重試也沒用；其他（忙線、限流）值得再等一輪
+      if (response.status !== 404) retryable = true;
+    }
+    if (!retryable) break;
   }
+  console.log(`Gemini failures: ${failures.join(", ")}`);
   throw lastError ?? new Error("Gemini: no working model.");
 }
 
