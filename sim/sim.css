@@ -620,3 +620,13 @@ select, input[type="text"] {
   button.light-mode, button.em-mode { min-width: 132px; flex: 1 1 132px; }
   #retrograde-canvas { height: 520px; min-height: 480px; }
 }
+
+.lab-error {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid #f1b8b0;
+  border-radius: 10px;
+  background: #fdf0ee;
+  color: #8f2d20;
+  font-weight: 700;
+}

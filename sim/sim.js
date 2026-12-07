@@ -24,6 +24,11 @@
     let mirrorLesson = 'image';
     let mirrorParallelMode = 'single';
     let running = true;
+    // ---- 效能：只在看得到、而且畫面會變的時候才重畫 ----
+    let siteViewName = 'catalog';          // 'catalog' | 'physics' | 'chemistry'
+    let lastInteraction = performance.now();
+    const PAUSED_REDRAW_MS = 1500;          // 暫停時，操作後繼續重畫這麼久（讓拖曳、滑桿、動畫收尾都跟得上）
+    let failedDrawKey = null;               // 出錯的實驗先停止重畫，其他實驗照常運作
     let time = 0;
     let generatorAngle = Math.PI / 2;
     let cameraTracking = false;
@@ -65,9 +70,17 @@
       const rect = canvas.getBoundingClientRect();
       const width = Math.max(320, Math.round(rect.width));
       const height = Math.max(280, Math.round(rect.height || 360));
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
+      const pixelWidth = Math.floor(width * dpr);
+      const pixelHeight = Math.floor(height * dpr);
       const ctx = canvas.getContext('2d');
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+      } else if (typeof ctx.reset === 'function') {
+        ctx.reset(); // 尺寸沒變：清空並重設狀態，但不重新配置畫布記憶體
+      } else {
+        canvas.width = pixelWidth; // 舊瀏覽器：維持原本作法
+      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       return { ctx, w: width, h: height };
     }
@@ -2115,7 +2128,8 @@
       return delta;
     }
 
-    function drawAngleArc(ctx, point, vectorA, vectorB, radius, color, label) {
+    // 以兩個方向向量畫夾角（與下方以角度值畫弧的 drawAngleArc 不同；同名會被覆蓋，所以分開命名）
+    function drawVectorAngleArc(ctx, point, vectorA, vectorB, radius, color, label) {
       const start = Math.atan2(vectorA.y, vectorA.x);
       const end = Math.atan2(vectorB.y, vectorB.x);
       const delta = shortestAngleDelta(start, end);
@@ -2471,8 +2485,8 @@
           const normalOnIncidentSide = type === 'convex'
             ? ray.normal
             : { x: -ray.normal.x, y: -ray.normal.y };
-          drawAngleArc(ctx, ray.hit, { x: -1, y: 0 }, normalOnIncidentSide, 27, css('--blue'), 'θi');
-          drawAngleArc(ctx, ray.hit, normalOnIncidentSide, ray.reflected, 39, css('--green'), 'θr');
+          drawVectorAngleArc(ctx, ray.hit, { x: -1, y: 0 }, normalOnIncidentSide, 27, css('--blue'), 'θi');
+          drawVectorAngleArc(ctx, ray.hit, normalOnIncidentSide, ray.reflected, 39, css('--green'), 'θr');
           drawSceneLabel(ctx, Math.max(26, ray.hit.x - 190), 58, 'P 點：θi＝θr');
         }
 
@@ -3622,9 +3636,14 @@
     }
 
     const cameraPersonImage = new Image();
-    cameraPersonImage.src = 'assets/camera-student.png';
+    let cameraPersonRequested = false;
+    cameraPersonImage.onload = () => drawActive();
 
     function drawCameraPerson(ctx, x, top, height, inverted = false) {
+      if (!cameraPersonRequested) {
+        cameraPersonRequested = true; // 1.4 MB 的圖片，用到才下載
+        cameraPersonImage.src = 'assets/camera-student.png';
+      }
       if (cameraPersonImage.complete && cameraPersonImage.naturalWidth) {
         const width = height * cameraPersonImage.naturalWidth / cameraPersonImage.naturalHeight;
         ctx.save();
@@ -7580,6 +7599,7 @@
       $('motor-proof-field').innerHTML = `${math('B')} = ${state.B.toFixed(2)} T，由 N → S（向右）`;
       $('motor-proof-force').innerHTML = state.contact ? `A 側 ${math('F_A')}${leftOut}；B 側 ${math('F_B')}${rightOut}；每側約 ${state.sideForce.toFixed(2)} N` : '兩側磁力皆為零';
       $('motor-proof-torque').innerHTML = `兩力形成力偶；${math('\\tau')} = ${state.torque.toFixed(3)} N·m`;
+      if (emRenderView.motor === 'apparatus') ensureEmThree();
       if (emRenderView.motor === 'apparatus' && window.emThree) window.emThree.renderMotor({
         angle: state.angle, halfTurn: state.halfTurn, current: state.current, maxCurrent: 3,
         turns: state.turns, B: state.B, time,
@@ -7726,6 +7746,7 @@
       ctx.textAlign = 'left';
       ctx.fillStyle = '#3a739a'; ctx.fillText('磁通', chart.x + chart.w + 4, fluxMid + 4);
       ctx.fillStyle = '#b35a3e'; ctx.fillText('電壓', chart.x + chart.w + 4, emfMid + 4);
+      if (emRenderView.generator === 'apparatus') ensureEmThree();
       if (emRenderView.generator === 'apparatus' && window.emThree) window.emThree.renderGenerator({
         angle: theta, current: emf / resistance, maxCurrent: .5, turns, B, time,
         showCurrent: $('gen-show-current').checked, showElectrons: false,
@@ -10385,6 +10406,7 @@
     }
 
     function setSiteView(view, updateUrl = true) {
+      siteViewName = view;
       const labOpen = view === 'physics';
       $('catalog').hidden = view !== 'catalog';
       $('chemistry-view').hidden = view !== 'chemistry';
@@ -11206,9 +11228,63 @@
     $('camera-far').addEventListener('click', () => { stopCameraTracking(); $('camera-object').value = '5'; drawActive(); });
     $('camera-near').addEventListener('click', () => { stopCameraTracking(); $('camera-object').value = '0.35'; drawActive(); });
 
+    // 三維立體圖（約 525 KB）只有馬達、發電機會用到：第一次需要時才下載
+    let emThreeState = 'idle'; // idle | loading | failed
+    let emThreeFailedAt = 0;
+    function ensureEmThree() {
+      if (window.emThree || emThreeState === 'loading') return;
+      if (emThreeState === 'failed' && performance.now() - emThreeFailedAt < 10000) return;
+      emThreeState = 'loading';
+      const script = document.createElement('script');
+      script.src = 'vendor/em-three.bundle.js';
+      script.onload = () => { emThreeState = 'idle'; lastInteraction = performance.now(); drawActive(); };
+      script.onerror = () => { emThreeState = 'failed'; emThreeFailedAt = performance.now(); script.remove(); };
+      document.body.appendChild(script);
+    }
+
+    function drawStateKey() {
+      return [activeModule, activeOptics, activeMechanics, activeElectromagnetism, activeLight].join(':');
+    }
+
+    function clearDrawError() {
+      failedDrawKey = null;
+      document.querySelectorAll('.lab-error').forEach(node => node.remove());
+    }
+
+    function safeDraw() {
+      const key = drawStateKey();
+      if (key === failedDrawKey) return;
+      try {
+        drawActive();
+      } catch (error) {
+        failedDrawKey = key;
+        console.error(`實驗畫面發生錯誤（${key}）`, error);
+        const panel = document.getElementById(`panel-${activeModule}`);
+        if (panel && !panel.querySelector('.lab-error')) {
+          const note = document.createElement('p');
+          note.className = 'lab-error';
+          note.setAttribute('role', 'alert');
+          note.textContent = '這個實驗的畫面發生錯誤，已暫停更新。調整參數或重新整理頁面再試一次；其他實驗不受影響。';
+          panel.prepend(note);
+        }
+      }
+    }
+
+    function markInteraction(event) {
+      lastInteraction = performance.now();
+      if (failedDrawKey && (event.type === 'input' || event.type === 'change')) clearDrawError();
+    }
+    for (const type of ['input', 'change', 'pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown']) {
+      document.addEventListener(type, markInteraction, { capture: true, passive: true });
+    }
+    window.addEventListener('resize', markInteraction);
+    if (document.fonts) document.fonts.addEventListener('loadingdone', markInteraction);
+
     function frame(now) {
+      requestAnimationFrame(frame);
       const elapsed = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
+      if (siteViewName !== 'physics') return; // 總覽、化學頁：畫面上沒有實驗，不用畫
       if (activeModule === 'mechanics' && activeMechanics === 'skater') {
         skaterArmCurrent += (number('skater-arms') / 100 - skaterArmCurrent) * Math.min(1, elapsed * 3.5);
       }
@@ -11233,8 +11309,8 @@
           skaterPhase += scaled * 3.6 / (.65 + 1.35 * extension * extension);
         }
       }
-      drawActive();
-      requestAnimationFrame(frame);
+      if (!running && now - lastInteraction > PAUSED_REDRAW_MS) return; // 暫停且沒有操作：畫面不會變
+      safeDraw();
     }
 
     if (location.hash.startsWith('#lab=')) navigateLab(location.hash.slice(5), false);
