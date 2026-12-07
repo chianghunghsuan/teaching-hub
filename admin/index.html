@@ -811,6 +811,13 @@ function showLogin(){
   $id("app").style.display="none";
   $id("login").style.display="flex";
   const saved=localStorage.getItem(EMAIL_KEY); if(saved) $id("loginEmail").value=saved;
+  // 點了失效的登入連結時，Supabase 會把錯誤放在網址 # 後面；顯示出來，不要默默回到登入畫面
+  const hp=new URLSearchParams(location.hash.slice(1)), qp=new URLSearchParams(location.search);
+  const code=hp.get("error_code")||qp.get("error_code"), desc=hp.get("error_description")||qp.get("error_description");
+  if(code||desc){
+    loginMsg(code==="otp_expired" ? "這個登入連結已失效（用過或超過時間）。請重寄一封，並只點最新那封信的連結。" : "登入連結無法使用："+(desc||code).replace(/\+/g," "), true);
+    history.replaceState(null,"",location.pathname);
+  }
 }
 $id("loginForm").onsubmit=async ev=>{
   ev.preventDefault();
