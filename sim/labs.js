@@ -6,7 +6,8 @@ window.SIM_CATEGORY_NAMES = {
   "imaging": "成像",
   "mechanics": "力學",
   "electromagnetism": "電磁",
-  "astronomy": "天文"
+  "astronomy": "天文",
+  "modern": "近代物理"
 };
 window.SIM_LABS = {
   wave: [
@@ -16,7 +17,10 @@ window.SIM_LABS = {
     ["doppler","都卜勒效應"],
     ["ripple","水波槽干涉"],
     ["wave2d","二維波動疊加"],
-    ["huygens","惠更斯原理"]
+    ["huygens","惠更斯原理"],
+    ["beats","拍頻"],
+    ["aircolumn","空氣柱共鳴"],
+    ["echo","山谷回聲"]
   ],
   refraction: [
     ["refraction","折射與全反射"],
@@ -45,7 +49,8 @@ window.SIM_LABS = {
     ["circular","圓周運動與投影"],
     ["skater","滑冰者與角動量"],
     ["precession","角動量與進動"],
-    ["pulley","滑輪組"]
+    ["pulley","滑輪組"],
+    ["shm","單擺與簡諧運動"]
   ],
   electromagnetism: [
     ["brake","磁煞車"],
@@ -54,9 +59,16 @@ window.SIM_LABS = {
     ["bell","自斷電電鈴"],
     ["selector","速度選擇器"],
     ["spectrometer","質譜儀"],
-    ["cyclotron","粒子加速器（迴旋）"]
+    ["cyclotron","粒子加速器（迴旋）"],
+    ["lenz","冷次定律"]
   ],
   astronomy: [
-    ["retrograde","行星逆行"]
+    ["retrograde","行星逆行"],
+    ["kepler","克卜勒定律"],
+    ["orbitdoppler","視向速度與都卜勒"]
+  ],
+  modern: [
+    ["spectra","氣體放電光譜"],
+    ["photoelectric","光電效應"]
   ]
 };

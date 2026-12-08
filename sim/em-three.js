@@ -148,7 +148,7 @@ function paintCommutatorInset(canvas, state) {
     ctx.beginPath();
     for (let i = 0; i <= 48; i += 1) {
       const angle = start + (Math.PI - .20) * i / 48 - state.angle;
-      const x = cx + radius * Math.cos(angle), y = cy - radius * Math.sin(angle);
+      const x = cx + radius * Math.cos(angle), y = cy + radius * Math.sin(angle);
       if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
     }
     ctx.stroke();
@@ -159,15 +159,15 @@ function paintCommutatorInset(canvas, state) {
   ctx.fillRect(cx + radius + 7, cy - 13, 21, 26);
   ctx.font = '700 21px "Times New Roman", "Tinos", serif';
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#ae4d3b'; ctx.fillText('+', cx - radius - 18, cy + 41);
-  ctx.fillStyle = '#334b62'; ctx.fillText('−', cx + radius + 18, cy + 41);
+  ctx.fillStyle = '#334b62'; ctx.fillText('−', cx - radius - 18, cy + 41);
+  ctx.fillStyle = '#ae4d3b'; ctx.fillText('+', cx + radius + 18, cy + 41);
   for (const [name, angle, color] of [['A', Math.PI - state.angle, '#70412c'], ['B', 2 * Math.PI - state.angle, '#8c5635']]) {
     ctx.fillStyle = color;
-    ctx.fillText(name, cx + 37 * Math.cos(angle), cy - 37 * Math.sin(angle) + 7);
+    ctx.fillText(name, cx + 37 * Math.cos(angle), cy + 37 * Math.sin(angle) + 7);
   }
   ctx.fillStyle = '#3b5059';
   ctx.font = '700 16px "Times New Roman", "Tinos", "DFKai-SB", serif';
-  ctx.fillText(!state.contact ? '絕緣縫：電流暫斷' : state.halfTurn ? 'B 接 +　A 接 −' : 'A 接 +　B 接 −', cx, 215);
+  ctx.fillText(!state.contact ? '絕緣縫：電流暫斷' : state.halfTurn ? 'A 接 +　B 接 −' : 'B 接 +　A 接 −', cx, 215);
 }
 
 function paintSlipRingInset(canvas, state) {
@@ -467,10 +467,10 @@ function createStage(host, kind) {
     const battery = bevelBox(scene, [1.06, .36, .55], [0, -1.76, 1.49], darkMetal, .055);
     battery.castShadow = true;
     for (const side of [-1, 1]) {
-      const terminal = new THREE.Mesh(new THREE.CylinderGeometry(.10, .10, .13, 20), metal(side < 0 ? '#bd5141' : '#8ca4ab', .34, .55));
+      const terminal = new THREE.Mesh(new THREE.CylinderGeometry(.10, .10, .13, 20), metal(side > 0 ? '#bd5141' : '#8ca4ab', .34, .55));
       terminal.position.set(side * .40, -1.52, 1.49);
       terminal.castShadow = true; scene.add(terminal);
-      label(scene, side < 0 ? '+' : '−', [side * .40, -1.70, 1.78], .18);
+      label(scene, side > 0 ? '+' : '−', [side * .40, -1.70, 1.78], .18);
     }
   }
 
@@ -595,7 +595,7 @@ function render(kind, state) {
     stage.supplyPhase = 0;
   }
   stage.lastTime = state.time;
-  const signedCurrent = kind === 'motor' && reverse ? -state.current : state.current;
+  const signedCurrent = kind === 'motor' ? (reverse ? -state.current : state.current) : -state.current;
   for (const [index, arrow] of currentArrows.entries()) {
     const direction = Math.sign(signedCurrent) * (index ? -1 : 1);
     arrow.position.y = direction < 0 ? .36 : -.36;
@@ -616,13 +616,13 @@ function render(kind, state) {
   for (let i = 0; i < externalMarkers.length; i += 1) {
     const motor = kind === 'motor';
     const path = externalPaths[motor ? i % 2 : 0];
-    const phase = motor ? (i % 2 ? -stage.supplyPhase : stage.supplyPhase) : -stage.chargePhase;
+    const phase = motor ? (i % 2 ? stage.supplyPhase : -stage.supplyPhase) : -stage.chargePhase;
     const fraction = (((motor ? Math.floor(i / 2) / 5 : i / externalMarkers.length) + phase) % 1 + 1) % 1;
     externalMarkers[i].position.copy(path.getPoint(fraction));
     externalMarkers[i].visible = state.showCurrent && Math.abs(state.current) > .04;
   }
   for (const arrow of externalArrows) {
-    const direction = arrow.userData.direction.clone().multiplyScalar(-Math.sign(state.current) || 1);
+    const direction = arrow.userData.direction.clone().multiplyScalar(Math.sign(state.current) || 1);
     arrow.position.copy(arrow.userData.center).addScaledVector(direction, -.17);
     arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction);
     arrow.visible = state.showCurrent && Math.abs(state.current) > .04;

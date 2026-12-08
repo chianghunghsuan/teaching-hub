@@ -368,12 +368,16 @@ button.preset.active {
 .stage-expand {
   position: absolute;
   z-index: 2;
-  right: 10px;
-  top: 10px;
-  padding: 5px 10px;
-  font-size: 12px;
-  background: rgba(22, 39, 53, .86);
-  opacity: .88;
+  right: 8px;
+  top: 8px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font-size: 0;
+  line-height: 0;
+  text-align: center;
+  background: rgba(22, 39, 53, .72);
+  opacity: .55;
 }
 .stage-expand:hover, .stage-expand:focus-visible { opacity: 1; }
 .stage-views {

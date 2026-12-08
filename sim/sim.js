@@ -61,6 +61,18 @@
       return mathCache.get(expression);
     }
 
+    // ---- 外掛實驗：sim/labs/*.js 以 window.SIM_PLUGINS[id] = { html, init, draw, playback, reset } 註冊 ----
+    const pluginLabs = window.SIM_PLUGINS || {};
+    {
+      const anchor = $('panel-retrograde');
+      for (const [id, plugin] of Object.entries(pluginLabs)) {
+        if ($(`panel-${id}`)) continue;
+        const holder = document.createElement('template');
+        holder.innerHTML = `<section id="panel-${id}" class="panel" role="tabpanel">${plugin.html}</section>`;
+        anchor.after(holder.content);
+      }
+    }
+
     document.querySelectorAll('[data-latex]').forEach(element => {
       element.innerHTML = math(element.dataset.latex);
     });
@@ -84,6 +96,17 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       return { ctx, w: width, h: height };
     }
+
+    // Helpers shared with sim/labs/*.js. `time` is the simulation clock (seconds, scaled by playback()).
+    const simApi = {
+      get time() { return time; },
+      get running() { return running; },
+      $, css, number, setText, math, resizeCanvas, clearCanvas, drawArrow, drawCenteredText,
+      drawSceneLabel, drawLabeledArrow, strokeSegment, positiveModulo,
+      wavelengthRgb: nm => visibleWavelengthRgb(nm),
+      wavelengthColor: (nm, lightness = 52) => spectralColor(nm, lightness),
+      redraw: () => requestAnimationFrame(drawActive)
+    };
 
     function clearCanvas(ctx, w, h) {
       ctx.clearRect(0, 0, w, h);
@@ -121,6 +144,7 @@
     }
 
     function playback() {
+      if (pluginLabs[activeModule]) return pluginLabs[activeModule].playback ? pluginLabs[activeModule].playback(simApi) : 1;
       if (activeModule === 'standing') return number('stand-speed');
       if (activeModule === 'drive') return .38;
       if (activeModule === 'sound') return .38;
@@ -233,8 +257,10 @@
 
     function standingEnvelope(x, s) {
       if (!s.coherent) return null;
-      const shape = s.rightFixed ? Math.sin(s.kR * (s.L - x)) : Math.cos(s.kR * (s.L - x));
-      return Math.abs(s.AR + s.AL) * Math.abs(shape);
+      // |A_R e^{ikx} ± A_L e^{ik(2L-x)}|: with unequal amplitudes the minimum is |A_R - A_L|, never zero.
+      const sign = s.rightFixed ? -1 : 1;
+      const cross = 2 * sign * s.AR * s.AL * Math.cos(2 * s.kR * (s.L - x));
+      return Math.sqrt(Math.max(0, s.AR * s.AR + s.AL * s.AL + cross));
     }
 
     function updateStandingReadouts(s) {
@@ -497,8 +523,10 @@
       const amp = current / 1.2;
       const coneDx = amp * (compact ? 7 : 11) * Math.sin(phase);
       const micPhase = phase - k * (right - left);
-      const micDx = amp * (compact ? 4 : 6) * Math.cos(micPhase);
-      const microphoneVoltage = 0.08 * current * (f / 440) * -Math.sin(micPhase);
+      // The microphone diaphragm follows the air displacement where it sits; a moving-coil mic's
+      // voltage follows the diaphragm velocity, i.e. 90° ahead of its displacement.
+      const micDx = amp * (compact ? 4 : 6) * Math.sin(micPhase);
+      const microphoneVoltage = 0.08 * current * (f / 440) * Math.cos(micPhase);
       setText('sound-frequency-out', `${f} Hz`);
       setText('sound-current-out', `${current.toFixed(2)} A`);
       setText('sound-distance-out', `${distance.toFixed(1)} m`);
@@ -567,7 +595,7 @@
         ctx.stroke();
       };
       drawTrace(.31, '#f6a85e', 0, 1);
-      drawTrace(.70, '#65c9da', k * (right - left) + Math.PI / 2, Math.min(1.6, f / 440));
+      drawTrace(.70, '#65c9da', k * (right - left) - Math.PI / 2, Math.min(1.6, f / 440));
       ctx.fillStyle = '#ebf5f7'; ctx.font = `700 ${compact ? 10 : 12}px "Times New Roman", "Tinos", "DFKai-SB", serif`;
       ctx.fillText('橘：驅動電流', scope.x + 14, scope.y + 16);
       ctx.fillText('青：麥克風電壓', scope.x + 14, scope.y + scope.h - 8);
@@ -690,8 +718,13 @@
       const obsDir = approaching ? -1 : 1;
       const denominator = approaching ? c - vs : c + vs;
       const numerator = approaching ? c + vo : c - vo;
-      const sonic = approaching && vs >= c;
-      const fObserved = sonic ? Infinity : f * Math.max(0.02, numerator) / Math.max(0.02, denominator);
+      // Supersonic source: a shock cone forms ahead of the source whichever way it moves. Only an observer
+      // being approached meets the cone; one left behind still hears f·v/(v+vs).
+      const supersonic = vs >= c;
+      const sonic = approaching && supersonic;
+      // An observer running away at or above the wave speed is never reached by the wave.
+      const outrun = !approaching && vo >= c;
+      const fObserved = sonic || outrun ? (sonic ? Infinity : 0) : f * numerator / denominator;
       const lambda = c / f;
       setText('dop-c-out', `${c.toFixed(1)} m/s`);
       setText('dop-f-out', `${f.toFixed(2)} Hz`);
@@ -701,14 +734,17 @@
       $('dop-lambda').innerHTML = `原波長 = ${lambda.toFixed(2)} m<small>${math('\\lambda=v/f')}</small>`;
       $('dop-observed').innerHTML = sonic
         ? '觀察頻率：震波前緣<small>波源追上自己的波面</small>'
+        : outrun ? '觀察頻率：收不到<small>觀察者跑得比波快，波追不上</small>'
         : `觀察頻率 = ${fObserved.toFixed(2)} Hz<small>${approaching ? '接近時音調變高' : '遠離時音調變低'}</small>`;
-      $('dop-ratio').innerHTML = sonic
-        ? `vs/v = ${(vs / c).toFixed(2)}<small>進入超音速示意</small>`
-        : `f'/f = ${(fObserved / f).toFixed(2)}<small>與原頻率比較</small>`;
+      $('dop-ratio').innerHTML = sonic || outrun
+        ? `${sonic ? 'vs' : 'vo'}/v = ${((sonic ? vs : vo) / c).toFixed(2)}<small>${sonic ? '波源超過波速' : '觀察者超過波速'}</small>`
+        : `f'/f = ${(fObserved / f).toFixed(2)}<small>${supersonic ? '波源超音速遠離，後方仍收得到' : '與原頻率比較'}</small>`;
       const status = $('dop-status');
-      status.classList.toggle('warning', sonic);
+      status.classList.toggle('warning', sonic || outrun);
       status.innerHTML = sonic
         ? '超音速堆疊<small>前方波面重疊形成震波錐</small>'
+        : outrun ? '觀察者超過波速<small>任何波面都追不上觀察者</small>'
+        : supersonic ? '波源超音速遠離<small>震波錐在波源前方，觀察者在後方只收到被拉長的波</small>'
         : `${approaching ? '互相接近' : '互相遠離'}<small>${mode === 'source' ? '每次發波的位置不同，前後波面間距不同' : (mode === 'observer' ? '波面中心不變，觀察者穿越波峰速率改變' : '發波位置改變與觀察者運動同時發生')}</small>`;
 
       const cy = h * 0.54;
@@ -798,7 +834,7 @@
       if (emissions.length) ctx.fillText(sourceMoves ? '橘點保留每次發波的位置' : '固定發波位置', w * .50, h - 18);
       ctx.restore();
 
-      if (sonic) {
+      if (supersonic && vs > 0) {
         const angle = Math.asin(Math.min(0.98, c / vs));
         ctx.save();
         ctx.strokeStyle = css('--red');
@@ -827,13 +863,15 @@
       if (vo > 0) drawArrow(ctx, ox, oy + 32, ox + obsDir * 55, oy + 32, css('--green'));
       drawCenteredText(ctx, '波源', cx, cy + 32, css('--orange'));
       drawCenteredText(ctx, '觀察者', ox, oy - 32, css('--green'));
-      const frontLambda = approaching ? (c - Math.min(vs, c * 0.98)) / f : (c + vs) / f;
-      const backLambda = approaching ? (c + vs) / f : (c - Math.min(vs, c * 0.98)) / f;
+      // In front of the moving source the fronts are compressed, behind it they are stretched.
+      const frontText = supersonic ? '前方：波面堆疊成震波' : `前方 λ ≈ ${((c - vs) / f).toFixed(1)} m`;
+      const backText = `後方 λ ≈ ${((c + vs) / f).toFixed(1)} m`;
       if (sourceMoves) {
-        drawSceneLabel(ctx, 14, 15, `後方 λ ≈ ${backLambda.toFixed(1)} m`);
-        drawSceneLabel(ctx, w - 14, 15, `前方 λ ≈ ${frontLambda.toFixed(1)} m`, 'right');
+        // The source moves right when approaching (front = right side), left when receding (front = left side).
+        drawSceneLabel(ctx, 14, 52, approaching ? backText : frontText);
+        drawSceneLabel(ctx, w - 14, 52, approaching ? frontText : backText, 'right');
       } else {
-        drawSceneLabel(ctx, 14, 15, `波源固定｜λ ≈ ${lambda.toFixed(1)} m`);
+        drawSceneLabel(ctx, 14, 52, `波源固定｜λ ≈ ${lambda.toFixed(1)} m`);
       }
     }
 
@@ -1094,7 +1132,8 @@
       }
 
       for (const [sx, label, color] of [[sx1, 'S1', '#67e8f9'], [sx2, 'S2', '#fb923c']]) {
-        const sourcePulse = 7 + 2.2 * Math.sin((travel / lambda) * Math.PI * 2 + (label === 'S2' ? phase : 0));
+        // Matches the field at each source: u = sin(k(0 - travel) + φ), so the pulse uses -φ for S2.
+        const sourcePulse = 7 + 2.2 * Math.sin((travel / lambda) * Math.PI * 2 - (label === 'S2' ? phase : 0));
         drawGlowPoint(ctx, sx, sy, Math.max(2.2, sourcePulse / 3), label === 'S1' ? '103, 232, 249' : '251, 146, 60');
         drawCenteredText(ctx, label, sx, sy + 24, color);
       }
@@ -1106,30 +1145,42 @@
       return Math.sin(x) / x;
     }
 
+    // One wavelength-to-colour mapping for every lab: CIE 1931 colour matching
+    // (Wyman, Sloan & Shirley 2013 fit) -> linear sRGB. Pure spectral colours lie
+    // outside the sRGB gamut, so a little white is mixed in and the rest clipped;
+    // the ends of the spectrum fade because the eye is less sensitive there.
+    const spectrumFits = [
+      [[.362, 442, .0624, .0374], [1.056, 599.8, .0264, .0323], [-.065, 501.1, .0490, .0382]],
+      [[.821, 568.8, .0213, .0247], [.286, 530.9, .0613, .0322]],
+      [[1.217, 437, .0845, .0278], [.681, 459, .0385, .0725]]
+    ];
+    const wavelengthRgbCache = new Map();
     function visibleWavelengthRgb(nm) {
-      let red = 0;
-      let green = 0;
-      let blue = 0;
-      if (nm < 440) {
-        red = -(nm - 440) / 60;
-        blue = 1;
-      } else if (nm < 490) {
-        green = (nm - 440) / 50;
-        blue = 1;
-      } else if (nm < 510) {
-        green = 1;
-        blue = -(nm - 510) / 20;
-      } else if (nm < 580) {
-        red = (nm - 510) / 70;
-        green = 1;
-      } else if (nm < 645) {
-        red = 1;
-        green = -(nm - 645) / 65;
-      } else {
-        red = 1;
-      }
-      const edge = nm < 420 ? 0.65 : (nm > 650 ? 0.72 : 1);
-      return [red, green, blue].map(value => Math.round(255 * Math.pow(value * edge, 0.8)));
+      const key = Math.round(nm * 2) / 2;
+      const cached = wavelengthRgbCache.get(key);
+      if (cached) return cached.slice();
+      // Past ~650 nm the hue no longer changes (and the fit's tails drift), so keep the 650 nm hue.
+      const hueNm = Math.min(key, 650);
+      const [x, y, z] = spectrumFits.map(terms => terms.reduce((sum, [weight, center, left, right]) => {
+        const offset = hueNm - center;
+        const scaled = offset * (offset < 0 ? left : right);
+        return sum + weight * Math.exp(-.5 * scaled * scaled);
+      }, 0));
+      let linear = [3.2406 * x - 1.5372 * y - .4986 * z,
+        -.9689 * x + 1.8758 * y + .0415 * z,
+        .0557 * x - .2040 * y + 1.0570 * z];
+      const lowest = Math.min(...linear);
+      if (lowest < 0) linear = linear.map(value => Math.max(0, value - lowest * .35));
+      const peak = Math.max(...linear, 1e-6);
+      const edge = key < 420 ? .45 + .55 * Math.max(0, key - 380) / 40
+        : key > 660 ? .45 + .55 * Math.max(0, 720 - key) / 60 : 1;
+      const rgb = linear.map(value => {
+        const ratio = value / peak;
+        const v = (ratio < .03 ? 0 : Math.min(1, ratio)) * edge;
+        return Math.round(255 * (v <= .0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - .055));
+      });
+      wavelengthRgbCache.set(key, rgb);
+      return rgb.slice();
     }
 
     function drawSlottedBarrier(ctx, x, top, bottom, openings, color = '#7dd3fc') {
@@ -1205,6 +1256,8 @@
       const lambdaNm = number('dbl-lambda-in');
       const dMm = number('dbl-d');
       const screenM = number('dbl-D');
+      // Each slit must be narrower than the slit spacing, or the two openings would merge.
+      if (number('dbl-a') > .8 * dMm) $('dbl-a').value = String(Math.max(.02, Math.floor(.8 * dMm * 100) / 100));
       const aMm = number('dbl-a');
       const lambdaM = lambdaNm * 1e-9;
       const dM = dMm * 1e-3;
@@ -1467,7 +1520,12 @@
       const lambdaPx = 18 + (lambdaNm - 420) / 260 * 8;
       const travel = time * 72;
       const offset = positiveModulo(travel, lambdaPx);
-      const firstMinPx = Math.max(24, Math.min(h * .40, centralWidthMm / 22 * h * .24));
+      // Screen scale (px per mm) zooms in powers of two so the pattern always fits; a scale bar shows it,
+      // so the drawn width stays proportional to the real 2D·tanθ instead of being clamped.
+      let screenPxPerMm = h * .24 / 11;
+      while (centralWidthMm / 2 * screenPxPerMm > h * .40) screenPxPerMm /= 2;
+      while (centralWidthMm / 2 * screenPxPerMm < h * .07) screenPxPerMm *= 2;
+      const firstMinPx = centralWidthMm / 2 * screenPxPerMm;
 
       ctx.save();
       ctx.strokeStyle = `rgba(${lightColor}, .62)`;
@@ -1550,6 +1608,20 @@
       }
       drawSceneLabel(ctx, 24, h - 38, '平面波');
       drawSceneLabel(ctx, screenRight - 4, h - 38, '光強屏', 'right');
+      {
+        const barMm = [1, 2, 5, 10, 20, 50].find(mm => mm * screenPxPerMm >= 30) || 50;
+        const barPx = barMm * screenPxPerMm;
+        const barX = screenX - 18, barTop = 30;
+        ctx.save();
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(barX, barTop); ctx.lineTo(barX, barTop + barPx);
+        ctx.moveTo(barX - 5, barTop); ctx.lineTo(barX + 5, barTop);
+        ctx.moveTo(barX - 5, barTop + barPx); ctx.lineTo(barX + 5, barTop + barPx); ctx.stroke();
+        ctx.fillStyle = '#e2e8f0'; ctx.font = '700 12px "Times New Roman", "Tinos", "DFKai-SB", serif';
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+        ctx.fillText(`屏上 ${barMm} mm`, barX - 9, barTop + barPx / 2);
+        ctx.restore();
+      }
     }
 
     function huygensPoints(mode, count, aperture, w, h, barrierX) {
@@ -2164,6 +2236,7 @@
       $('mirror-f').disabled = type === 'plane';
       $('mirror-aperture').disabled = !particles || type === 'plane';
       $('mirror-show-curvature').disabled = type === 'plane';
+      document.querySelectorAll('.mirror-curved-only').forEach(element => { element.hidden = type === 'plane' || parallel || twoF; });
       $('mirror-parallel-switch').hidden = !parallel;
       $('mirror-do-control').hidden = parallel;
       $('mirror-ho-control').hidden = parallel;
@@ -2421,7 +2494,7 @@
       const apertureText = apertureRatio <= 0.36 ? '近軸' : (apertureRatio >= 0.58 ? '大孔徑' : '中等孔徑');
 
       setText('mirror-do-out', '不使用');
-      setText('mirror-f-out', type === 'plane' ? '不使用' : `${fInput.toFixed(0)} cm`);
+      setText('mirror-f-out', type === 'plane' ? '不使用' : (type === 'convex' ? `${fInput.toFixed(0)} cm（f = −${fInput.toFixed(0)}）` : `${fInput.toFixed(0)} cm`));
       setText('mirror-ho-out', '不使用');
       setText('mirror-aperture-out', type === 'plane' ? '平行光束' : `${apertureText}（${apertureRatio.toFixed(2)}R）`);
       setText('mirror-particle-speed-out', `${number('mirror-particle-speed').toFixed(2)}x`);
@@ -2583,6 +2656,19 @@
       }
     }
 
+    // Outgoing part of a principal ray that meets the mirror/lens plane at `hit` (paraxial model: every
+    // outgoing ray passes through the image tip, or appears to come from it for a virtual image).
+    // `forwardX` is the x the light travels toward after the mirror/lens (left for mirrors, right for lenses);
+    // `behindX` is the far edge on the other side, used for the dashed extension when the image is out of view.
+    function drawOutgoingPrincipalRay(ctx, hit, imageTip, imageX, realImage, imageInView, forwardX, behindX, showExtensions) {
+      if (realImage) {
+        drawRay(ctx, hit, imageInView ? imageTip : pointAtX(hit, imageTip, forwardX), css('--green'), 2.6);
+        return;
+      }
+      drawRay(ctx, hit, pointAtX(hit, imageTip, forwardX), css('--green'), 2.6);
+      if (showExtensions) strokeSegment(ctx, hit, pointAtX(hit, imageTip, imageInView ? imageX : behindX), css('--red'), 1.8, [7, 7], 0.7);
+    }
+
     function drawMirror() {
       if (mirrorLesson === 'parallel') {
         drawParallelMirrorLesson();
@@ -2626,7 +2712,7 @@
 
       updateMirrorLessonControls(type);
       setText('mirror-do-out', `${formatCm(objectDistance)} cm`);
-      setText('mirror-f-out', type === 'plane' ? '不使用' : `${fInput.toFixed(0)} cm`);
+      setText('mirror-f-out', type === 'plane' ? '不使用' : (type === 'convex' ? `${fInput.toFixed(0)} cm（f = −${fInput.toFixed(0)}）` : `${fInput.toFixed(0)} cm`));
       setText('mirror-ho-out', `${objectHeight.toFixed(0)} cm`);
       setText('mirror-aperture-out', '僅平行光模式使用');
       $('mir-object').innerHTML = `物距 do = ${formatCm(objectDistance)} cm<small>物在鏡前</small>`;
@@ -2714,6 +2800,20 @@
           }
         }
       }
+      // Rays 3 and 4 of a curved mirror: aimed at F → reflects parallel; aimed at C → reflects back on itself.
+      if (!twoF && type !== 'plane' && finiteImage) {
+        const extras = [];
+        if ($('mirror-ray-focus').checked && Math.abs(objectDistance - signedF) > .5) extras.push({ x: mirrorX - signedF * scaleX, y: axis });
+        if ($('mirror-ray-center').checked && Math.abs(objectDistance - 2 * signedF) > .5) extras.push({ x: mirrorX - 2 * signedF * scaleX, y: axis });
+        for (const aim of extras) {
+          const hit = pointAtX(objectTip, aim, mirrorX);
+          if (Math.abs(hit.y - axis) > h * .48) continue;
+          drawRay(ctx, objectTip, hit, css('--blue'), 2.2);
+          // Object between the point and the mirror: the incident ray only *appears* to come from F or C.
+          if ((aim.x - objectX) * (mirrorX - objectX) < 0 || aim.x > mirrorX) strokeSegment(ctx, aim, objectTip, css('--blue'), 1.2, [4, 5], .5);
+          drawOutgoingPrincipalRay(ctx, hit, imageTip, imageX, realImage, imageInView, pad, w - pad, $('mirror-show-extensions').checked);
+        }
+      }
 
       drawMirrorShape(ctx, mirrorX, axis, h, type);
       drawOpticalArrow(ctx, objectX, axis, objectHeight * scaleY, css('--orange'), '物體');
@@ -2762,7 +2862,7 @@
       const imageInView = finiteImage && imageX >= pad && imageX <= w - pad;
 
       setText('lens-do-out', `${formatCm(objectDistance)} cm`);
-      setText('lens-f-out', `${fInput.toFixed(0)} cm`);
+      setText('lens-f-out', (type === 'concave' ? `${fInput.toFixed(0)} cm（f = −${fInput.toFixed(0)}）` : `${fInput.toFixed(0)} cm`));
       setText('lens-ho-out', `${objectHeight.toFixed(0)} cm`);
       $('lens-object').innerHTML = `物距 do = ${formatCm(objectDistance)} cm<small>物在透鏡左側</small>`;
       $('lens-image').innerHTML = finiteImage
@@ -2832,6 +2932,16 @@
             if (showParallelRay) strokeSegment(ctx, pParallel, pointAtX(pParallel, imageTip, extensionX), css('--red'), 1.8, [7, 7], 0.7);
             if (showCenterRay) strokeSegment(ctx, pCenter, pointAtX(pCenter, imageTip, extensionX), css('--red'), 1.8, [7, 7], 0.7);
           }
+        }
+      }
+      // Ray 3: aimed at the object-side focal point (for a concave lens, at the far-side F) → leaves parallel.
+      if ($('lens-ray-focus').checked && finiteImage && Math.abs(objectDistance - signedF) > .5) {
+        const aim = { x: lensX - signedF * scaleX, y: axis };
+        const hit = pointAtX(objectTip, aim, lensX);
+        if (Math.abs(hit.y - axis) < h * .48) {
+          drawRay(ctx, objectTip, hit, css('--blue'), 2.2);
+          if ((aim.x - objectX) * (lensX - objectX) < 0 || aim.x > lensX) strokeSegment(ctx, aim, objectTip, css('--blue'), 1.2, [4, 5], .5);
+          drawOutgoingPrincipalRay(ctx, hit, imageTip, imageX, realImage, imageInView, w - pad, pad, $('lens-show-extensions').checked);
         }
       }
 
@@ -3019,12 +3129,12 @@
         ? '水平鏡射<small>上下不變，左右位置反向</small>'
         : water
           ? '垂直鏡射<small>左右不變，上下位置反向</small>'
-          : '中心對稱<small>上下、左右位置都反向，相當於旋轉 180°</small>';
+          : '兩次反射＝中心對稱<small>直立鏡與水平鏡各反射一次，相當於繞交線旋轉 180°</small>';
       $('reflection-status').innerHTML = vertical
         ? '直立平面鏡虛像<small>拖曳物體，鏡後的像同步對稱移動</small>'
         : water
           ? '平靜水面倒影<small>把物體往上拉，倒影會等距往下移</small>'
-          : '上下左右皆相反<small>拖曳物體，像會越過中心往相反方向移</small>';
+          : '直角雙面鏡的二次像<small>單一平面鏡做不到；需兩面互相垂直的鏡子</small>';
 
       ctx.save();
       ctx.fillStyle = vertical ? 'rgba(37,99,235,.025)' : (water ? 'rgba(14,165,233,.035)' : 'rgba(124,58,237,.025)');
@@ -3097,7 +3207,7 @@
           ctx.restore();
         }
         drawReflectionText(ctx, text, x, objectY, size, style, css('--orange'), false, false, 1);
-        drawReflectionText(ctx, text, x, imageY, size, style, '#2563eb', false, true, 0.62);
+        drawReflectionText(ctx, text, x, imageY, size, style, css('--image'), false, true, 0.62);
         drawSceneLabel(ctx, 22, surfaceY - 20, '水面上｜物體');
         drawSceneLabel(ctx, 22, surfaceY + 22, '水面下｜虛像');
       } else {
@@ -3364,7 +3474,9 @@
         const ratio = 360 / angle;
         const closed = Math.abs(ratio - Math.round(ratio)) < 1e-8;
         $('tri-angle').innerHTML = `2 面鏡｜內夾角 ${angle.toFixed(0)}°<small>${closed
-          ? `360° ÷ θ = ${Math.round(ratio)}；對稱配置有 ${Math.round(ratio) - 1} 個無限鏡面候選像`
+          ? (Math.round(ratio) % 2 === 0
+            ? `360° ÷ θ = ${Math.round(ratio)}（偶數）：物體在任何位置都有 ${Math.round(ratio) - 1} 個像`
+            : `360° ÷ θ = ${Math.round(ratio)}（奇數）：物在角平分線上 ${Math.round(ratio) - 1} 個，偏離時 ${Math.round(ratio)} 個`)
           : `360° ÷ θ = ${ratio.toFixed(2)}；依反射層數逐步列舉`}</small>`;
       } else {
         $('tri-angle').innerHTML = `${mirrorCount.toFixed(0)} 面鏡｜內夾角 ${angle.toFixed(0)}°<small>三面以上沒有單一像數公式，逐條反射列舉</small>`;
@@ -3539,8 +3651,10 @@
       $('micro-final').innerHTML = finalFinite
         ? `最終${virtual ? '虛' : '實'}像距 = ${di2.toFixed(1)} cm<small>${virtual ? '目鏡左側；反向延長線交會' : '目鏡右側；實際光線交會'}</small>`
         : secondValid ? '最終像在無限遠<small>中間像位於目鏡焦點附近</small>' : '未顯示目鏡成像<small>本圖聚焦常規的兩鏡間中間實像</small>';
+      // Textbook figure: objective lateral magnification × eyepiece angular magnification (25 cm near point).
+      const angularM = firstFinite ? Math.abs(m1) * 25 / f2 : NaN;
       $('micro-mag').innerHTML = finalFinite
-        ? `總放大率 = ${Math.abs(totalM).toFixed(1)}×<small>相對原標本${totalM < 0 ? '倒立' : '正立'}，${virtual ? '虛像' : '實像'}</small>`
+        ? `總放大率 ≈ ${angularM.toFixed(0)}×<small>${math('|m_o|\\times 25/f_e')}；最終像相對標本${totalM < 0 ? '倒立' : '正立'}，${virtual ? '虛像' : '實像'}</small>`
         : '總放大率未定<small>改變參數以形成有限距離的像</small>';
       $('micro-intermediate').classList.toggle('warning', !firstFinite || di1 <= 0);
       $('micro-eye-object').classList.toggle('warning', !secondValid);
@@ -3600,6 +3714,23 @@
       if (finalFinite) {
         const finalX = eyepieceX + di2 * scale;
         if (finalX > eyepieceX + 12 && finalX < w - 12) drawArrowImage(finalX, totalM * objectHeight, css('--image'));
+        else if (virtual) {
+          // The final virtual image lies on the eyepiece's object side, usually far away and large:
+          // draw it dashed where it fits, otherwise point to it.
+          const signedHeight = totalM * objectHeight;
+          const room = axis - 40;
+          if (finalX > 14) {
+            const shown = Math.max(-room, Math.min(room, signedHeight));
+            ctx.save(); ctx.setLineDash([7, 5]);
+            ctx.strokeStyle = css('--image'); ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.moveTo(finalX, axis); ctx.lineTo(finalX, axis - shown); ctx.stroke(); ctx.restore();
+            if (Math.abs(shown) === Math.abs(signedHeight)) drawArrowImage(finalX, signedHeight, css('--image'));
+            ctx.fillStyle = css('--image'); ctx.font = `700 ${compact ? 11 : 13}px ${font}`; ctx.textAlign = 'center';
+            ctx.fillText(Math.abs(shown) < Math.abs(signedHeight) ? '最終虛像（高度超出畫面）' : '最終虛像', finalX, axis + (compact ? 45 : 54));
+          } else {
+            drawSceneLabel(ctx, 16, axis - 70, `← 最終虛像在目鏡左方 ${Math.abs(di2).toFixed(0)} cm、${totalM < 0 ? '倒立' : '正立'}放大`);
+          }
+        }
       }
       ctx.font = `${compact ? 10 : 12}px ${font}`; ctx.textAlign = 'center'; ctx.fillStyle = '#4b5563';
       ctx.fillText('標本', Math.max(22, objectX), axis + (compact ? 31 : 39));
@@ -3910,7 +4041,9 @@
       const axis = h * .54;
       const normalRetinaDistance = 1.72;
       const retinaDistance = condition === 'myopia' ? 1.88 : (condition === 'hyperopia' ? 1.56 : normalRetinaDistance);
-      const focal = 2.02 - accommodation * .006;
+      // Relaxed normal eye focuses infinity on the retina (f = 1.72 cm, about 58 D);
+      // full accommodation adds 10 D (0.10 cm⁻¹), a near point of 10 cm.
+      const focal = 1 / (1 / normalRetinaDistance + accommodation / 100 * .10);
       const spectaclePower = correction === 'concave' ? -.05 : correction === 'convex' ? .06 : 0;
       const spectacleToEye = 1.2;
       const vergenceAtGlasses = -1 / (objectDistance - spectacleToEye) + spectaclePower;
@@ -4252,11 +4385,11 @@
       ctx.moveTo(verticalAxisX, circleCenter.y - radius - 12);
       ctx.lineTo(verticalAxisX, circleCenter.y + radius + 12);
       ctx.stroke();
-      ctx.fillStyle = css('--green');
+      ctx.fillStyle = '#0e7490';
       ctx.beginPath();
       ctx.arc(horizontalPoint.x, horizontalPoint.y, 8, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = css('--purple');
+      ctx.fillStyle = '#b45309';
       ctx.beginPath();
       ctx.arc(verticalPoint.x, verticalPoint.y, 8, 0, Math.PI * 2);
       ctx.fill();
@@ -4271,19 +4404,19 @@
         ctx.textAlign = 'left';
         ctx.fillText(label, verticalAxisX + 15, y + 4);
       });
-      drawCenteredText(ctx, compact ? '水平 x' : '水平投影 x', circleCenter.x, horizontalAxisY + (compact && showGraph ? -20 : 45), css('--green'), compact ? 11 : 14);
-      drawCenteredText(ctx, compact ? '鉛直 y' : '鉛直投影 y', verticalAxisX, circleCenter.y - radius - 22, css('--purple'), compact ? 11 : 14);
+      drawCenteredText(ctx, compact ? '水平 x' : '水平投影 x', circleCenter.x, horizontalAxisY + (compact && showGraph ? -20 : 45), '#0e7490', compact ? 11 : 14);
+      drawCenteredText(ctx, compact ? '鉛直 y' : '鉛直投影 y', verticalAxisX, circleCenter.y - radius - 22, '#b45309', compact ? 11 : 14);
 
       if ($('circ-show-vectors').checked) {
         const tangent = { x: -Math.sin(theta), y: -Math.cos(theta) };
         drawLabeledArrow(ctx, point, {
           x: point.x + tangent.x * 45,
           y: point.y + tangent.y * 45
-        }, css('--red'), 'v');
+        }, css('--green'), 'v');
         drawLabeledArrow(ctx, point, {
           x: point.x + (circleCenter.x - point.x) * 0.42,
           y: point.y + (circleCenter.y - point.y) * 0.42
-        }, '#7c3aed', 'aᶜ');
+        }, css('--purple'), 'aᶜ');
       }
 
       if (showGraph) {
@@ -4309,8 +4442,8 @@
           ctx.stroke();
         });
         const histories = [
-          { mid: graphMidX, fn: value => Math.cos(value), color: css('--green'), label: 'x(t)=A cos(ωt+φ)' },
-          { mid: graphMidY, fn: value => Math.sin(value), color: css('--purple'), label: 'y(t)=A sin(ωt+φ)' }
+          { mid: graphMidX, fn: value => Math.cos(value), color: '#0e7490', label: 'x(t)=A cos(ωt+φ)' },
+          { mid: graphMidY, fn: value => Math.sin(value), color: '#b45309', label: 'y(t)=A sin(ωt+φ)' }
         ];
         histories.forEach(series => {
           ctx.strokeStyle = series.color;
@@ -4394,7 +4527,9 @@
       const arm = number('prec-arm');
       const tiltDeg = number('prec-tilt');
       const tilt = tiltDeg * Math.PI / 180;
-      const inertia = 0.02;
+      // Wheel modelled as I = m·k² with radius of gyration k = 0.10 m, so a heavier
+      // wheel of the same shape has proportionally more L: Ω = mgr/(Iω) = gr/(k²ω).
+      const inertia = mass * 0.01;
       const spinOmega = rpm * 2 * Math.PI / 60;
       const angularMomentum = inertia * spinOmega;
       const torque = mass * 9.8 * arm * Math.sin(tilt);
@@ -4407,17 +4542,22 @@
       setText('prec-mass-out', `${mass.toFixed(1)} kg`);
       setText('prec-arm-out', `${arm.toFixed(2)} m`);
       setText('prec-tilt-out', `${tiltDeg.toFixed(0)}°`);
-      $('prec-L').innerHTML = `角動量 ${math('L')} = ${angularMomentum.toFixed(2)} kg·m²/s<small>${math('L=I\\omega')}，方向沿轉軸</small>`;
+      $('prec-L').innerHTML = `角動量 ${math('L')} = ${angularMomentum.toFixed(2)} kg·m²/s<small>${math('L=I\\omega')}，${math('I')} = ${inertia.toFixed(3)} kg·m²</small>`;
       $('prec-torque').innerHTML = `重力矩 ${math('\\tau')} = ${torque.toFixed(2)} N·m<small>每一小段時間產生 ${math('\\Delta L=\\tau\\Delta t')}</small>`;
       $('prec-omega').innerHTML = `進動角速度 ${math('\\Omega')} = ${precessionOmega.toFixed(2)} rad/s<small>${math('\\Omega=mgr/L')}</small>`;
-      $('prec-period').innerHTML = `進動週期 = ${precessionPeriod.toFixed(2)} s<small>自轉越快，進動越慢</small>`;
+      $('prec-period').innerHTML = `進動週期 = ${precessionPeriod.toFixed(2)} s<small>自轉越快越慢；質量同時放大 ${math('\\tau')} 與 ${math('L')}，不影響</small>`;
 
       const sceneRight = compact ? w : w * .62;
       const pivot = { x: sceneRight * .45, y: h * .78 };
-      const coneRx = Math.min(sceneRight * .31, 170);
-      const coneRy = Math.min(h * .12, 58);
-      const orbitY = h * .23;
-      const tip = { x: pivot.x + coneRx * Math.cos(phi), y: orbitY + coneRy * Math.sin(phi) };
+      // The axis keeps its tilt α from the vertical: the tip circles at radius A·sinα,
+      // a height A·cosα above the pivot. Seen obliquely, the far side is drawn higher.
+      const axisReach = Math.min(h * .58, sceneRight * .34 / Math.max(Math.sin(tilt), .35));
+      const coneRx = axisReach * Math.sin(tilt);
+      const coneRy = coneRx * .32;
+      const orbitY = pivot.y - axisReach * Math.cos(tilt) - coneRy * .2;
+      // Torque r × mg points to the far side when the tip is on the right, so the tip
+      // moves right → far → left: counterclockwise seen from above, like L (spin CCW seen from the tip).
+      const tip = { x: pivot.x + coneRx * Math.cos(phi), y: orbitY - coneRy * Math.sin(phi) };
       const dx = tip.x - pivot.x;
       const dy = tip.y - pivot.y;
       const axisLength = Math.hypot(dx, dy);
@@ -4492,13 +4632,13 @@
         const lEnd = { x: tip.x + ux * 54, y: tip.y + uy * 54 };
         drawLabeledArrow(ctx, pivot, lEnd, css('--blue'), 'L（沿轉軸）', 3);
         const tangentLength = compact ? 54 : 70;
-        const tangent = { x: -Math.sin(phi), y: .35 * Math.cos(phi) };
+        const tangent = { x: -Math.sin(phi), y: -(coneRy / Math.max(coneRx, 1)) * Math.cos(phi) };
         const tangentNorm = Math.hypot(tangent.x, tangent.y) || 1;
         const deltaEnd = {
           x: lEnd.x + tangent.x / tangentNorm * tangentLength,
           y: lEnd.y + tangent.y / tangentNorm * tangentLength
         };
-        drawLabeledArrow(ctx, lEnd, deltaEnd, css('--red'), 'ΔL', 3);
+        drawLabeledArrow(ctx, lEnd, deltaEnd, css('--red'), 'τ ∥ ΔL', 3);
         drawLabeledArrow(ctx, wheel, { x: wheel.x, y: wheel.y + 66 }, css('--orange'), 'mg');
       }
 
@@ -4537,7 +4677,7 @@
       const yaw = tailEnabled ? .015 * Math.sin(time * .9) : -time * 1.1 * reaction;
       const rotorAngle = time * rpm * .12;
       setText('heli-main-rpm-out', `${rpm.toFixed(0)} rpm`);
-      $('prec-L').innerHTML = `主旋翼角動量 ${math('L')}<small>從上方看，主旋翼逆時針轉</small>`;
+      $('prec-L').innerHTML = `主旋翼角動量 ${math('L')}<small>從上方看，此圖主旋翼順時針轉（機身反向＝逆時針）</small>`;
       $('prec-torque').innerHTML = `機身反作用扭矩 ${math('\\propto')} ${reaction.toFixed(2)}<small>機身傾向往相反方向旋轉</small>`;
       $('prec-omega').innerHTML = tailEnabled
         ? '尾旋翼反扭矩：啟用<small>尾端側向力 × 長力臂</small>'
@@ -5393,7 +5533,9 @@
         });
       }
       const latitudeSpan = Math.max(.003, ...samples.map(sample => Math.abs(sample.latitude))) * 1.18;
-      const skyX = longitude => (skyLeft + skyRight) / 2 + longitude / longitudeSpan * (skyRight - skyLeft) * .45;
+      // Drawn as the sky looks when facing south from the northern hemisphere: east on the left,
+      // so eastward (prograde) motion runs right-to-left.
+      const skyX = longitude => (skyLeft + skyRight) / 2 - longitude / longitudeSpan * (skyRight - skyLeft) * .45;
       const skyY = latitude => skyMidY - latitude / latitudeSpan * (skyPlotBottom - skyTop) * .31;
       ctx.save();
       const skyGradient = ctx.createLinearGradient(0, skyTop, 0, skyBottom);
@@ -5454,13 +5596,13 @@
       ctx.stroke();
       ctx.restore();
       ctx.restore();
-      drawCenteredText(ctx, `固定星空上的${planet.name}軌跡（左右：視黃經；上下：黃緯已放大）`, w / 2, skyTop - 12, '#334155', compact ? 11 : 14);
+      drawCenteredText(ctx, `固定星空上的${planet.name}軌跡（面向南方：左東右西；上下黃緯已放大）`, w / 2, skyTop - 12, '#334155', compact ? 11 : 14);
       ctx.save();
       ctx.fillStyle = 'rgba(3, 16, 30, .85)';
       ctx.fillRect(skyLeft + 2, skyPlotBottom, skyRight - skyLeft - 4, skyBottom - skyPlotBottom - 2);
       ctx.font = `700 ${compact ? 10 : 13}px "Times New Roman", "Tinos", "DFKai-SB", serif`;
       ctx.textAlign = 'center';
-      [['綠：順行 →', '#86efac'], ['紅：逆行 ←', '#fb7185'], ['○ 現在', '#ffffff']].forEach(([label, color], index) => {
+      [['綠：順行（向東）←', '#86efac'], ['紅：逆行（向西）→', '#fb7185'], ['○ 現在', '#ffffff']].forEach(([label, color], index) => {
         ctx.fillStyle = color;
         ctx.fillText(label, skyLeft + (skyRight - skyLeft) * (.17 + index * .33), skyBottom - 9);
       });
@@ -5673,12 +5815,16 @@
         ctx.fillRect(origin.x - 90, interfaceY - 16, 180, 85);
       }
 
-      const wavePhase1 = time * 2.4 / state.n1;
-      const wavePhase2 = time * 2.4 / state.n2;
+      // Frequency is the same on both sides; only the spacing (wavelength) shrinks by n,
+      // so the fronts move at speed ∝ 1/n. The outgoing sets start with the phase the
+      // incident wave has at the interface, so fronts stay continuous across it.
+      const wavePhase1 = time * 2.4;
+      const incidentLength = Math.hypot(origin.x - incidentStart.x, origin.y - incidentStart.y);
+      const wavePhaseOut = wavePhase1 - incidentLength / (48 / state.n1);
       if ($('ref-show-wavefronts').checked) {
         drawWavefrontSet(ctx, incidentStart, origin, state.n1, wavePhase1, '#1d4ed8', .42);
-        drawWavefrontSet(ctx, origin, reflectedEnd, state.n1, wavePhase1, '#c2410c', .22 + state.reflectance * .5);
-        if (!state.tir) drawWavefrontSet(ctx, origin, refractedEnd, state.n2, wavePhase2, '#047857', .25 + state.transmittance * .35);
+        drawWavefrontSet(ctx, origin, reflectedEnd, state.n1, wavePhaseOut, '#c2410c', .22 + state.reflectance * .5);
+        if (!state.tir) drawWavefrontSet(ctx, origin, refractedEnd, state.n2, wavePhaseOut, '#047857', .25 + state.transmittance * .35);
       }
       if ($('ref-show-particles').checked) {
         drawMovingParticles(ctx, incidentStart, origin, 9, time * .24 / state.n1, '#93c5fd', 1, 3.6);
@@ -6149,7 +6295,7 @@
         ? compact ? '分子內電荷振盪，再散出同色光' : '分子內電荷受入射電場驅動，重新輻射同頻率的光；不是撞球式反彈'
         : compact ? '較大粒子：各色散射差異較小' : '霧滴與懸浮微粒較大，須用 Mie 理論；此處只示意較弱的顏色選擇性', left, h - 55);
       ctx.fillStyle = '#9dc4d6';
-      ctx.fillText(`散射強度 ∝ 頻率${state.rayleigh ? '⁴' : '約 ¹'}；${selected} nm 相對 650 nm 約 ${Math.pow(650 / selected, state.exponent).toFixed(1)} 倍`, left, h - 26);
+      ctx.fillText(`散射強度 ∝ ${state.rayleigh ? '頻率⁴' : '約頻率的 0.1 次方（幾乎不分顏色）'}；${selected} nm 相對 650 nm 約 ${Math.pow(650 / selected, state.exponent).toFixed(1)} 倍`, left, h - 26);
     }
 
     function drawScatteringObserver(ctx, w, h, state, elevation) {
@@ -7353,11 +7499,11 @@
       ctx.beginPath(); ctx.moveTo(cx, cy + 20); ctx.lineTo(cx, ringY - ringR - 8); ctx.stroke();
       for (let side = 0; side < 2; side += 1) {
         ctx.strokeStyle = side ? '#cf8a53' : '#9f562d'; ctx.lineWidth = 9; ctx.lineCap = 'butt';
-        ctx.beginPath(); ctx.arc(cx, ringY, ringR, alpha + Math.PI / 2 + motorCommutatorGap + side * Math.PI, alpha + 3 * Math.PI / 2 - motorCommutatorGap + side * Math.PI); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, ringY, ringR, -alpha + Math.PI / 2 + motorCommutatorGap + side * Math.PI, -alpha + 3 * Math.PI / 2 - motorCommutatorGap + side * Math.PI); ctx.stroke();
       }
       ctx.fillStyle = '#865330'; ctx.font = `700 ${compact ? 10 : 12}px "Times New Roman", "Tinos", serif`; ctx.textAlign = 'center';
       for (let side = 0; side < 2; side += 1) {
-        const mid = alpha + Math.PI + side * Math.PI;
+        const mid = -alpha + Math.PI + side * Math.PI;
         ctx.fillText(side ? 'B' : 'A', cx + (ringR + 13) * Math.cos(mid), ringY + (ringR + 13) * Math.sin(mid) + 4);
       }
       ctx.fillStyle = '#34434a';
@@ -7370,7 +7516,7 @@
       ctx.lineTo(cx + 42, h - 30); ctx.stroke();
       ctx.fillStyle = '#283a43'; ctx.fillRect(cx - 42, h - 42, 84, 25);
       ctx.fillStyle = '#f9f4eb'; ctx.font = '700 14px "Times New Roman", "Tinos", serif'; ctx.textAlign = 'center';
-      ctx.fillText(`+  ${state.voltage.toFixed(1)} V  −`, cx, h - 25);
+      ctx.fillText(`−  ${state.voltage.toFixed(1)} V  +`, cx, h - 25);
       ctx.fillStyle = '#52636b'; ctx.font = `700 ${compact ? 11 : 13}px "Times New Roman", "Tinos", "DFKai-SB", serif`;
       ctx.textAlign = 'left'; ctx.fillText('俯視轉子', 13, 24);
       ctx.fillText('⊙ 向外　⊗ 向內', 13, 44);
@@ -7383,7 +7529,7 @@
       $('motor-current').innerHTML = `線圈電流 ${math('I')} = ${state.current.toFixed(2)} A<small>${state.contact ? `${math('I=(V-\\varepsilon_{\\rm back})/R')}；反電動勢隨轉速變化` : '電刷跨絕緣縫，暫時斷電'}</small>`;
       $('motor-torque').innerHTML = `電磁力矩 ${math('\\tau')} = ${state.torque.toFixed(2)} N·m<small>${math('\\tau=NIAB|\\cos\\theta|')}；負載 ${state.load.toFixed(2)} N·m</small>`;
       $('motor-speed-badge').innerHTML = `轉速 ${(state.omega * 60 / (2 * Math.PI)).toFixed(0)} rpm<small>${state.stalled ? '力矩不足，轉子停止' : '電磁力矩扣除負載與阻力後加速'}</small>`;
-      $('motor-commutator').innerHTML = state.contact ? `換向器：${state.halfTurn ? 'B' : 'A'} 接正極<small>在力矩趨零處交換線圈電流方向</small>` : '換向器：電刷位於絕緣縫<small>電流暫斷；轉子靠慣性越過</small>';
+      $('motor-commutator').innerHTML = state.contact ? `換向器：${state.halfTurn ? 'A' : 'B'} 接正極<small>在力矩趨零處交換線圈電流方向</small>` : '換向器：電刷位於絕緣縫<small>電流暫斷；轉子靠慣性越過</small>';
       setText('motor-proof-current', state.contact ? `A 側 ${currentUpA ? '⊙' : '⊗'}；B 側 ${currentUpA ? '⊗' : '⊙'}（俯視）` : '兩側導線暫無電流');
       $('motor-proof-field').innerHTML = `磁場 ${math('B')} = ${state.B.toFixed(2)} T，由 N → S`;
       $('motor-proof-force').innerHTML = state.contact ? `兩側受力相反；每側 ${math('F')} ≈ ${state.sideForce.toFixed(2)} N` : '兩側磁力皆為零';
@@ -7560,7 +7706,7 @@
       ctx.fillStyle = '#f8fafc';
       ctx.font = '800 14px "Times New Roman", "Tinos", "DFKai-SB", serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`+  ${state.voltage.toFixed(1)} V  −`, origin.x, batteryY + 17);
+      ctx.fillText(`−  ${state.voltage.toFixed(1)} V  +`, origin.x, batteryY + 17);
       if (!compact) drawSceneLabel(ctx, commutatorCenter.x + 54, commutatorCenter.y - 18, '分裂環：每半圈換向', 'left');
 
       if (showTorque) {
@@ -7594,7 +7740,7 @@
       $('motor-current').innerHTML = `線圈電流 ${math('I')} = ${state.current.toFixed(2)} A<small>${state.contact ? `${math('I=(V-\\varepsilon_{\\rm back})/R')}；橘色為傳統電流` : '電刷跨絕緣縫，暫時斷電'}</small>`;
       $('motor-torque').innerHTML = `電磁力矩 ${math('\\tau')} = ${state.torque.toFixed(2)} N·m<small>${math('\\tau=NIAB|\\cos\\theta|')}；負載 ${state.load.toFixed(2)} N·m</small>`;
       $('motor-speed-badge').innerHTML = `轉速 = ${(state.omega * 60 / (Math.PI * 2)).toFixed(0)} rpm<small>${state.stalled ? '電磁力矩不足以克服負載' : '電壓、反電動勢與負載共同決定'}</small>`;
-      $('motor-commutator').innerHTML = state.contact ? `換向器：${state.halfTurn === 0 ? 'A 接正極' : 'B 接正極'}<small>跨過半圈時交換線圈電流方向</small>` : '換向器：電刷位於絕緣縫<small>電流暫斷；轉子靠慣性越過</small>';
+      $('motor-commutator').innerHTML = state.contact ? `換向器：${state.halfTurn === 0 ? 'B 接正極' : 'A 接正極'}<small>跨過半圈時交換線圈電流方向</small>` : '換向器：電刷位於絕緣縫<small>電流暫斷；轉子靠慣性越過</small>';
       $('motor-proof-current').innerHTML = state.contact ? `A 側 ${math('I')}${leftCurrentUp ? '↑' : '↓'}；B 側 ${math('I')}${leftCurrentUp ? '↓' : '↑'}（每半圈換向）` : '兩側導線暫無電流';
       $('motor-proof-field').innerHTML = `${math('B')} = ${state.B.toFixed(2)} T，由 N → S（向右）`;
       $('motor-proof-force').innerHTML = state.contact ? `A 側 ${math('F_A')}${leftOut}；B 側 ${math('F_B')}${rightOut}；每側約 ${state.sideForce.toFixed(2)} N` : '兩側磁力皆為零';
@@ -7655,8 +7801,8 @@
       const cx = w * .5, cy = h * .34;
       const coilHalf = w * (compact ? .11 : .115);
       const height = h * .17;
-      const project = (r, y) => ({ x: cx + coilHalf * (Math.sin(theta) + .25 * Math.cos(theta)) * r,
-        y: cy + y * height - coilHalf * .17 * Math.cos(theta) * r });
+      const project = (r, y) => ({ x: cx + coilHalf * (Math.sin(theta) - .25 * Math.cos(theta)) * r,
+        y: cy + y * height + coilHalf * .17 * Math.cos(theta) * r });
       const a = project(-1, -1), b = project(1, -1), c = project(1, 1), d = project(-1, 1);
       ctx.save(); ctx.strokeStyle = '#9a5427'; ctx.lineWidth = compact ? 7 : 10;
       ctx.lineJoin = 'round'; ctx.shadowColor = 'rgba(132,75,33,.24)'; ctx.shadowBlur = 6;
@@ -7678,7 +7824,7 @@
         ctx.ellipse(cx + dx, ringY, compact ? 13 : 18, 7, 0, 0, 2 * Math.PI); ctx.stroke();
         ctx.fillStyle = '#374b57'; ctx.fillRect(cx + dx - 5, ringY + 7, 10, 13);
         if ($('gen-show-current').checked && Math.abs(emf) > .02) {
-          const dir = emf > 0 ? 1 : -1;
+          const dir = emf > 0 ? -1 : 1;
           const dotX = cx + dx + Math.cos(time * 8 * dir + j) * (compact ? 13 : 18);
           instrumentParticle(ctx, dotX, ringY + Math.sin(time * 8 * dir + j) * 7, '#eaa04e', 3);
         }
@@ -7691,7 +7837,7 @@
       ctx.lineTo(lamp.x + 16, top - 10); ctx.lineTo(lamp.x + 16, lamp.y); ctx.stroke();
       if ($('gen-show-current').checked && emfMax > 0 && Math.abs(emf) > .02) {
         ctx.save(); ctx.globalAlpha = Math.max(.28, Math.min(1, Math.abs(emf / emfMax)));
-        const direction = Math.sign(emf);
+        const direction = -Math.sign(emf);
         for (let j = 0; j < 3; j += 1) {
           const portion = positiveModulo(time * 1.4 * direction + j / 3, 1);
           const upperX = cx - ringGap + (lamp.x - 16 - cx + ringGap) * portion;
@@ -8075,8 +8221,15 @@
       ctx.fillStyle = '#8de2e6'; ctx.fillText('青：銜鐵位移', chart.x + 10, chart.y + chart.height * .63);
     }
 
+    // lightness keeps the old HSL-style scale: 52 = the pure spectral colour,
+    // lower is darker, higher mixes toward white.
     function spectralColor(wavelength, lightness = 52) {
-      return `hsl(${Math.round((700 - wavelength) * .9)} 94% ${lightness}%)`;
+      const rgb = visibleWavelengthRgb(wavelength);
+      const level = lightness / 52;
+      const out = level <= 1
+        ? rgb.map(value => Math.round(value * level))
+        : rgb.map(value => Math.round(value + (255 - value) * Math.min(1, (level - 1) * 1.2)));
+      return `rgb(${out.join(',')})`;
     }
 
     function raySegmentHit(point, direction, a, b) {
@@ -8330,16 +8483,42 @@
       ctx.lineTo(hit.x, scene.y + scene.h - 24);
       ctx.stroke();
       ctx.restore();
+      // Ray colours follow the site rule (incident blue, reflected orange, refracted green); the
+      // polarisation is shown by symbols: s = dots (E out of the plane), p = strokes across the ray (E in the plane).
+      const share = mode === 'both' ? .5 : 1;
+      const incidentS = mode !== 'p' ? share : 0;
+      const incidentP = mode !== 's' ? share : 0;
+      const reflectedS = incidentS * rs;
+      const reflectedP = incidentP * rp;
+      const reflectedTotal = reflectedS + reflectedP;
       drawBeam(ctx, start, hit, '#2563eb', 5);
-      const reflectedS = mode !== 'p' ? rs * (mode === 'both' ? .5 : 1) : 0;
-      const reflectedP = mode !== 's' ? rp * (mode === 'both' ? .5 : 1) : 0;
-      if (reflectedS > .00001) drawBeam(ctx, hit, reflect, '#2563eb', 2 + Math.sqrt(reflectedS) * 10, Math.max(.2, Math.sqrt(reflectedS)));
-      if (reflectedP > .00001) drawBeam(ctx, hit, reflect, '#ea580c', 1.5 + Math.sqrt(reflectedP) * 7, Math.max(.18, Math.sqrt(reflectedP)));
-      if (transmit) drawBeam(ctx, hit, transmit, '#0f766e', 3.5, .8);
-      const reflectMid = pointOnSegment(hit, reflect, .64);
-      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(reflectMid.x, reflectMid.y, 13, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
-      drawCenteredText(ctx, mode === 'p' ? 'p' : 's', reflectMid.x, reflectMid.y, '#2563eb', 13);
+      if (reflectedTotal > .00001) drawBeam(ctx, hit, reflect, '#ea580c', 1.5 + Math.sqrt(reflectedTotal) * 10, Math.max(.2, Math.sqrt(reflectedTotal)));
+      if (transmit) drawBeam(ctx, hit, transmit, '#15803d', 3.5, .8);
+      const polarizationMarks = (from, to, sAmount, pAmount) => {
+        const angle = Math.atan2(to.y - from.y, to.x - from.x);
+        [.3, .52, .74].forEach((fraction, index) => {
+          const point = pointOnSegment(from, to, fraction);
+          const offset = (index - 1) * 0;
+          if (sAmount > .004) {
+            ctx.save(); ctx.globalAlpha = Math.min(1, .25 + Math.sqrt(sAmount));
+            ctx.fillStyle = '#7c3aed'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(point.x + offset, point.y, compact ? 3.5 : 4.5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+            ctx.restore();
+          }
+          if (pAmount > .004) {
+            const p2 = pointOnSegment(from, to, fraction + .1);
+            const half = (compact ? 8 : 11) * Math.min(1, .35 + Math.sqrt(pAmount));
+            const nx = -Math.sin(angle), ny = Math.cos(angle);
+            ctx.save(); ctx.globalAlpha = Math.min(1, .25 + Math.sqrt(pAmount));
+            ctx.strokeStyle = '#b45309'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(p2.x - nx * half, p2.y - ny * half); ctx.lineTo(p2.x + nx * half, p2.y + ny * half); ctx.stroke();
+            ctx.restore();
+          }
+        });
+      };
+      polarizationMarks(start, hit, incidentS, incidentP);
+      polarizationMarks(hit, reflect, reflectedS, reflectedP);
+      if (transmit) polarizationMarks(hit, transmit, incidentS * (1 - rs), incidentP * (1 - rp));
       if (Math.abs(incidence - brewster) < .035 && transmit) {
         ctx.save(); ctx.strokeStyle = '#a14f79'; ctx.lineWidth = 2;
         const a = Math.atan2(reflect.y - hit.y, reflect.x - hit.x);
@@ -8358,7 +8537,7 @@
         if (transmit) drawSceneLabel(ctx, transmit.x + 7, transmit.y + 10, '折射光');
       }
       drawSceneLabel(ctx, scene.x + 15, scene.y + scene.h - 78,
-        Math.abs(incidence - brewster) < .035 ? '反射與折射方向垂直；p 反射消失，留下 s' : '調角度，觀察橘色 p 反射降到零');
+        Math.abs(incidence - brewster) < .035 ? '反射與折射方向垂直；p 反射消失，只剩 s（點）' : '紫點＝s 偏振，金色短線＝p 偏振；調角度讓 p 反射消失');
 
       const chart = compact ? { x: 34, y: h * .65, w: w - 58, h: h * .24 } : { x: w * .66, y: h * .18, w: w * .29, h: h * .57 };
       const chartMax = .55;
@@ -8369,7 +8548,7 @@
       ctx.lineTo(chart.x, chart.y + chart.h);
       ctx.lineTo(chart.x + chart.w, chart.y + chart.h);
       ctx.stroke();
-      [['s', '#2563eb'], ['p', '#ea580c']].forEach(([polarization, color]) => {
+      [['s', '#7c3aed'], ['p', '#b45309']].forEach(([polarization, color]) => {
         ctx.strokeStyle = color;
         ctx.lineWidth = 2.5;
         ctx.beginPath();
@@ -8391,6 +8570,14 @@
       ctx.moveTo(brewsterX, chart.y);
       ctx.lineTo(brewsterX, chart.y + chart.h);
       ctx.stroke();
+      // Going from the denser medium, past θc = sin⁻¹(n₂/n₁) both reflectances reach 1 (total internal reflection).
+      const criticalDeg = n1 > n2 ? Math.asin(n2 / n1) * 180 / Math.PI : null;
+      if (criticalDeg !== null && criticalDeg < 85) {
+        const criticalX = chart.x + criticalDeg / 85 * chart.w;
+        ctx.strokeStyle = '#be123c';
+        ctx.beginPath(); ctx.moveTo(criticalX, chart.y); ctx.lineTo(criticalX, chart.y + chart.h); ctx.stroke();
+        if (!compact) drawSceneLabel(ctx, criticalX + 3, chart.y + 36, `θc ${criticalDeg.toFixed(1)}°`);
+      }
       ctx.setLineDash([]);
       ctx.strokeStyle = '#334155';
       ctx.beginPath();
@@ -8398,7 +8585,7 @@
       ctx.lineTo(markerX, chart.y + chart.h);
       ctx.stroke();
       ctx.restore();
-      drawSceneLabel(ctx, chart.x, chart.y - 28, '反射率 R：藍 s ／橘 p');
+      drawSceneLabel(ctx, chart.x, chart.y - 28, '反射率 R：紫 s ／金 p（縱軸到 55%）');
       drawSceneLabel(ctx, chart.x + chart.w, chart.y + chart.h + 7, '85°', 'right');
       if (!compact) drawSceneLabel(ctx, brewsterX + 3, chart.y + 3, 'θB');
       setText('brewster-n1-out', n1.toFixed(2));
@@ -8409,7 +8596,7 @@
       $('brewster-rp').innerHTML = `p 反射率 = ${(rp * 100).toFixed(2)}%<small>電場平行入射面</small>`;
       $('brewster-status').innerHTML = transmitted === null ? '全反射<small>兩種偏振的反射率皆為 100%</small>'
         : Math.abs(incidence - brewster) < .003 ? 'p 反射光消失<small>反射光只剩 s 偏振；反射與折射方向垂直</small>'
-          : '未達布魯斯特角<small>調整角度，觀察橘色 p 曲線降為零</small>';
+          : '未達布魯斯特角<small>調整角度，觀察金色 p 曲線降為零</small>';
     }
 
     function thinFilmResult(wavelength, nFilm, nSubstrate, incidence) {
@@ -9217,7 +9404,7 @@
       setText('cyc-speed-out', `${number('cyc-speed').toFixed(2)}x`);
       $('cyc-energy').innerHTML = `動能 ${energyNow.toFixed(2)} MeV<small>${inGap ? '狹縫電場中增減動能' : `第 ${index + 1} 次跨越間隙後`}；${math('\\Delta K=qV\\cos\\phi')}</small>`;
       $('cyc-radius').innerHTML = `軌道半徑 ${arc.radius.toFixed(2)} m<small>${math('r=mv/(qB)')}；速率 ${(speedNow / 1e6).toFixed(1)} × 10⁶ m/s</small>`;
-      $('cyc-frequency').innerHTML = `共振頻率 ${fc.toFixed(2)} MHz<small>${math('f_c=qB/(2\\pi m)')}；射頻 ${(fc * (1 + detune / 100)).toFixed(2)} MHz</small>`;
+      $('cyc-frequency').innerHTML = `共振頻率 ${fc.toFixed(2)} MHz<small>${math('f_c=qB/(2\\pi m)')}；射頻 ${(fc * (1 + detune / 100)).toFixed(2)} MHz；半徑 0.68 m 時 ${math('K_{max}=q^2B^2R^2/2m')} = ${((1.602176634e-19 * B * .68) ** 2 / (2 * 1.67262192369e-27) / 1.602176634e-13).toFixed(1)} MeV</small>`;
       const detuned = Math.abs(detune) > 1.5;
       $('cyc-status').classList.toggle('warning', detuned || arc.gain < 0);
       $('cyc-status').innerHTML = arc.gain < 0 ? '失相：間隙減速<small>電場方向與粒子速度相反</small>'
@@ -9324,7 +9511,7 @@
         const speedRatio = Math.max(0, Math.min(1, (speedNow - arcs[0].speed) / Math.max(1, maxSpeed - arcs[0].speed)));
         const length = ((compact ? 20 : 26) + (compact ? 17 : 29) * speedRatio) / zoom;
         drawArrow(ctx, particleX + tangent.x * 12 / zoom, particleY + tangent.y * 12 / zoom,
-          particleX + tangent.x * length, particleY + tangent.y * length, '#b64b35', 1 / zoom);
+          particleX + tangent.x * length, particleY + tangent.y * length, css('--green'), 1 / zoom);
       }
       instrumentParticle(ctx, particleX, particleY, '#147f75', (compact ? 6 : 8) / zoom);
       ctx.fillStyle = '#345965'; ctx.font = `700 ${(compact ? 12 : 15) / zoom}px "Times New Roman", "Tinos", "DFKai-SB", serif`; ctx.textAlign = 'center';
@@ -9332,7 +9519,7 @@
       ctx.fillText('D', cx + outer * .5, cy - outer * .48);
       ctx.fillStyle = '#637e85'; ctx.font = `${12 / zoom}px "Times New Roman", "Tinos", "DFKai-SB", serif`;
       ctx.fillText('磁場朝向紙外：點記號', cx, cy + outer + 31);
-      ctx.fillText($('cyc-show-intervals').checked ? '每個半圈內：小點等時間間隔' : '紅色箭頭：切線速度', cx, cy + outer + 48);
+      ctx.fillText($('cyc-show-intervals').checked ? '每個半圈內：小點等時間間隔' : '綠色箭頭：切線速度', cx, cy + outer + 48);
       ctx.restore();
       const chart = compact
         ? { x: w * .08, y: h * .74, width: w * .84, height: h * .17 }
@@ -9507,7 +9694,7 @@
       const simTime = (time * 2e-6) % (Math.max(.02 / Math.max(velocity * 1000, 1000), 3e-6) * 2.5);
       const drawPath = (testVelocity, selected) => {
         const track = selected ? path : selectorPath(E, B, testVelocity);
-        const color = selected ? '#087a70' : testVelocity > target ? '#3776b7' : '#d27747';
+        const color = selected ? '#087a70' : testVelocity > target ? '#be123c' : '#d27747';
         ctx.save();
         ctx.beginPath(); ctx.rect(left, center - half, right - left, 2 * half); ctx.clip();
         ctx.strokeStyle = color;
@@ -9528,10 +9715,10 @@
             const xx = xMap(p.x), yy = yMap(p.y);
             const delta = velocity * B - E;
             if (Math.abs(delta) < .05) {
-              drawArrow(ctx, xx - 14, yy - 3, xx - 14, yy - 35, '#3776b7');
+              drawArrow(ctx, xx - 14, yy - 3, xx - 14, yy - 35, '#be123c');
               drawArrow(ctx, xx + 14, yy + 3, xx + 14, yy + 35, '#d27747');
             } else {
-              drawArrow(ctx, xx + 13, yy, xx + 13, yy + (delta > 0 ? -36 : 36), delta > 0 ? '#3776b7' : '#d27747');
+              drawArrow(ctx, xx + 13, yy, xx + 13, yy + (delta > 0 ? -36 : 36), delta > 0 ? '#be123c' : '#d27747');
             }
           }
         }
@@ -9563,7 +9750,7 @@
       ctx.fillText('同一裝置 · 不同入射速率', 20, labelY);
       if (!compact) {
         ctx.fillStyle = '#d27747'; ctx.fillText('慢：電場力佔優勢', 20, labelY + 23);
-        ctx.fillStyle = '#3776b7'; ctx.fillText('快：磁場力佔優勢', 20, labelY + 44);
+        ctx.fillStyle = '#be123c'; ctx.fillText('快：磁場力佔優勢', 20, labelY + 44);
       }
       ctx.fillStyle = '#728c93'; ctx.fillRect(20, h - 17, w - 40, 4);
       ctx.fillStyle = '#0f766e'; ctx.fillRect(20, h - 17, (w - 40) * Math.min(1, simTime / Math.max(path.duration, 1e-6)), 4);
@@ -10043,7 +10230,7 @@
           }
           ctx.fillStyle = '#315463'; ctx.font = `700 ${compact ? 10 : 12}px "Times New Roman", "Tinos", "DFKai-SB", serif`;
           ctx.fillText('眼中視野', view.x + 10, view.y + 18);
-          $('mirage-status').innerHTML = '倒立的實像<small>同一物點的小光束在眼前會聚；眼睛接收會聚後的光</small>';
+          $('mirage-status').innerHTML = '看到地面下方的倒影<small>沿進眼方向回推在地面下（課本稱倒立虛像）；光束其實先在眼前會聚</small>';
         } else {
           $('mirage-status').innerHTML = '目前沒有完整倒像<small>可調整熱層強度或厚度</small>';
         }
@@ -10081,6 +10268,19 @@
       return { incidence: i, refraction: r, bow: Math.PI - (Math.PI + 2 * i - 4 * r) };
     }
 
+    // Secondary bow: two internal reflections. Minimum deviation where cos²i = (n²−1)/8,
+    // D = 2(i − r) + 2(π − 2r); the bow sits D − π from the antisolar point (≈ 51°).
+    function secondaryRainbowAngle(index) {
+      const i = Math.acos(Math.sqrt((index * index - 1) / 8));
+      const r = Math.asin(Math.sin(i) / index);
+      return 2 * (i - r) + 2 * (Math.PI - 2 * r) - Math.PI;
+    }
+
+    // Refractive index of water across the visible range (Cauchy fit, n(589 nm) ≈ 1.333).
+    function waterIndex(nm) {
+      return 1.3242 + 3046 / (nm * nm);
+    }
+
     function drawRainbow() {
       const { ctx, w, h } = resizeCanvas($('rainbow-canvas'));
       clearCanvas(ctx, w, h);
@@ -10094,7 +10294,7 @@
       setText('rainbow-speed-out', `${number('rainbow-speed').toFixed(2)}x`);
       $('rainbow-red').innerHTML = `紅光約 ${(red.bow * 180 / Math.PI).toFixed(1)}°<small>相對反太陽點的主虹半徑</small>`;
       $('rainbow-violet').innerHTML = `紫光約 ${(violet.bow * 180 / Math.PI).toFixed(1)}°<small>紅外紫內；角度非水滴大小決定</small>`;
-      $('rainbow-status').innerHTML = sunAngle > 42 ? '太陽過高<small>地面觀察者看不到主虹弧</small>' : '可見主虹<small>太陽在背後，雨滴在前方</small>';
+      $('rainbow-status').innerHTML = sunAngle > 42 ? '太陽過高<small>地面觀察者看不到主虹弧</small>' : `虹頂仰角約 ${(42 - sunAngle).toFixed(0)}°<small>副虹約 ${(51 - sunAngle).toFixed(0)}°；太陽越低，虹越高</small>`;
       ctx.fillStyle = '#d9edf5'; ctx.fillRect(0, 0, w, h);
       drawSceneLabel(ctx, 18, 15, '單一水滴放大：一次內反射');
       ctx.fillStyle = 'rgba(197,234,245,.74)'; ctx.strokeStyle = '#5aafc7'; ctx.lineWidth = 3;
@@ -10125,15 +10325,46 @@
         if (!compact) drawSceneLabel(ctx, drop.x - drop.r, drop.y + drop.r + 18, '入射折射 → 內反射 → 出射折射');
       }
       if ($('rainbow-show-arc').checked) {
-        const origin = { x: w * (compact ? .66 : .77), y: h * .77 + sunAngle / 40 * h * .18 };
-        const arcScale = Math.min(w * (compact ? .29 : .22), h * .45) / (red.bow * 180 / Math.PI);
-        for (const [n, color] of [[1.331, '#cf4a49'], [1.334, '#ed9a41'], [1.337, '#e6cb50'], [1.339, '#51a578'], [1.341, '#4587c2'], [1.343, '#7358aa']]) {
-          const radius = rainbowAngle(n).bow * 180 / Math.PI * arcScale;
-          ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(origin.x, origin.y, radius, Math.PI, 2 * Math.PI); ctx.stroke();
+        // Sky view: angles to scale. The antisolar point lies as far below the horizon as the Sun is above it.
+        const sky = { x: compact ? w * .44 : w * .53, y: 0, w: compact ? w * .56 : w * .47, h };
+        const horizonY = h * .80;
+        const arcScale = Math.min(sky.w * .48, horizonY * .92) / 54;
+        const origin = { x: sky.x + sky.w * .5, y: horizonY + sunAngle * arcScale };
+        ctx.save();
+        ctx.beginPath(); ctx.rect(sky.x, 0, sky.w, horizonY); ctx.clip();
+        const skyFill = ctx.createLinearGradient(0, 0, 0, horizonY);
+        skyFill.addColorStop(0, '#6f8796'); skyFill.addColorStop(1, '#a9bcc6');
+        ctx.fillStyle = skyFill; ctx.fillRect(sky.x, 0, sky.w, horizonY);
+        const primaryR = rainbowAngle(waterIndex(410)).bow * 180 / Math.PI * arcScale;
+        const secondaryR = secondaryRainbowAngle(waterIndex(700)) * 180 / Math.PI * arcScale;
+        // Inside the primary bow the sky is brighter; between the bows lies Alexander's dark band.
+        ctx.fillStyle = 'rgba(255,255,255,.20)';
+        ctx.beginPath(); ctx.arc(origin.x, origin.y, primaryR, 0, 2 * Math.PI); ctx.fill();
+        ctx.fillStyle = 'rgba(28,40,52,.20)';
+        ctx.beginPath(); ctx.arc(origin.x, origin.y, secondaryR, 0, 2 * Math.PI);
+        ctx.arc(origin.x, origin.y, rainbowAngle(waterIndex(700)).bow * 180 / Math.PI * arcScale, 0, 2 * Math.PI, true); ctx.fill();
+        const bands = [700, 640, 600, 575, 540, 500, 465, 430];
+        for (const nm of bands) {
+          ctx.strokeStyle = spectralColor(nm); ctx.lineWidth = Math.max(2.5, arcScale * .26);
+          ctx.globalAlpha = .9;
+          ctx.beginPath(); ctx.arc(origin.x, origin.y, rainbowAngle(waterIndex(nm)).bow * 180 / Math.PI * arcScale, 0, 2 * Math.PI); ctx.stroke();
+          ctx.globalAlpha = .45;
+          ctx.beginPath(); ctx.arc(origin.x, origin.y, secondaryRainbowAngle(waterIndex(nm)) * 180 / Math.PI * arcScale, 0, 2 * Math.PI); ctx.stroke();
         }
-        ctx.fillStyle = '#233e53'; ctx.beginPath(); ctx.arc(origin.x, origin.y, 6, 0, 2 * Math.PI); ctx.fill();
-        drawSceneLabel(ctx, origin.x, h - 41, sunAngle > 42 ? '主虹位於地平線下' : '反太陽點', 'center');
-        if (!compact) drawSceneLabel(ctx, Math.min(w - 155, origin.x + 20), 20, '紅外 / 紫內');
+        ctx.restore();
+        ctx.fillStyle = '#7c8a61'; ctx.fillRect(sky.x, horizonY, sky.w, h - horizonY);
+        ctx.strokeStyle = '#4b5a3a'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(sky.x, horizonY); ctx.lineTo(sky.x + sky.w, horizonY); ctx.stroke();
+        // Antisolar point (below the horizon when the Sun is up) and the observer's shadow direction.
+        ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(origin.x, horizonY); ctx.lineTo(origin.x, Math.min(h - 4, origin.y)); ctx.stroke(); ctx.setLineDash([]);
+        if (origin.y < h - 6) { ctx.fillStyle = '#233e53'; ctx.beginPath(); ctx.arc(origin.x, origin.y, 5, 0, 2 * Math.PI); ctx.fill(); }
+        drawSceneLabel(ctx, sky.x + 10, horizonY + 10, `地平線；反太陽點在下方 ${sunAngle}°`);
+        if (!compact) {
+          drawSceneLabel(ctx, sky.x + 10, 14, '主虹 42°：紅外紫內');
+          drawSceneLabel(ctx, sky.x + sky.w - 10, 52, '副虹 51°：顏色相反、較暗', 'right');
+          drawSceneLabel(ctx, sky.x + sky.w - 10, 86, '兩虹之間：亞歷山大暗帶', 'right');
+        }
       }
     }
 
@@ -10152,7 +10383,7 @@
       setText('skater-speed-out', `${number('skater-speed').toFixed(2)}x`);
       $('skater-inertia').innerHTML = `轉動慣量 ${math('I')} = ${inertia.toFixed(2)} kg·m²<small>手臂越靠近轉軸，${math('I')} 越小</small>`;
       $('skater-omega').innerHTML = `角速度 ${math('\\omega')} = ${omega.toFixed(2)} rad/s<small>收手前為 1.80 rad/s</small>`;
-      $('skater-angular').innerHTML = `角動量 ${math('L')} = ${angularMomentum.toFixed(2)} kg·m²/s<small>外力矩近似為零，${math('L')} 不變</small>`;
+      $('skater-angular').innerHTML = `角動量 ${math('L')} = ${angularMomentum.toFixed(2)} kg·m²/s<small>外力矩近似為零，${math('L')} 不變；轉動動能 ${math('K=L^2/2I')} = ${(angularMomentum * angularMomentum / (2 * inertia)).toFixed(1)} J，收手時增加（手臂做功）</small>`;
       $('skater-period').innerHTML = `轉一圈需 ${(2 * Math.PI / omega).toFixed(2)} s<small>收手前為 3.49 s</small>`;
       const floor = ctx.createRadialGradient(cx, cy, radius * .25, cx, cy, radius * 2.3);
       floor.addColorStop(0, '#ffffff');
@@ -10345,7 +10576,8 @@
     }
 
     function drawActive() {
-      if (activeModule === 'standing') drawStanding();
+      if (pluginLabs[activeModule]) pluginLabs[activeModule].draw(simApi);
+      else if (activeModule === 'standing') drawStanding();
       else if (activeModule === 'drive') drawWaveDrive();
       else if (activeModule === 'sound') drawSoundChain();
       else if (activeModule === 'doppler') drawDoppler();
@@ -10468,7 +10700,8 @@
         return option;
       }));
       select.value = lab;
-      if (category === 'imaging') {
+      if (pluginLabs[lab]) setTab(lab);
+      else if (category === 'imaging') {
         if (lab === 'aberration') setTab('aberration');
         else { setTab('optics'); setOpticsMode(lab); }
       }
@@ -10696,7 +10929,7 @@
         setText('mirage-heat-label', activeMirageScene === 'sea' ? '冷海面逆溫強度' : '近地熱層強度');
         setText('mirage-intro', activeMirageScene === 'sea'
           ? '冷海面使下層空氣較冷，暖空氣留在上方；調整逆溫強度，觀察實際光路如何彎向海面，以及船隻何時抬升或形成上方倒像。'
-          : '逐層計算折射與轉向；樹上各點的光束若在眼前交會，會形成一條傾斜的實像焦線。光線交會後繼續進眼，眼睛仍能看見倒立影像。折射率差與圖上距離均為教學放大示意。');
+          : '逐層計算折射與轉向；樹上各點的光束若在眼前交會，會形成一條傾斜的實像焦線。光線交會後繼續進眼；眼睛沿進眼方向回推，看到地面下方的倒影（課本稱為倒立虛像）。折射率差與圖上距離均為教學放大示意。');
         $('mirage-canvas').setAttribute('aria-label', activeMirageScene === 'sea'
           ? '冷海面上方逆溫層中的船隻光線依折射率梯度彎曲，實線為實際光路，紫虛線為視線直線回推。'
           : '熱路面上方的折射光路與樹的下蜃景。');
@@ -11135,6 +11368,7 @@
 
     $('global-reset').addEventListener('click', () => {
       time = 0;
+      if (pluginLabs[activeModule]?.reset) pluginLabs[activeModule].reset(simApi);
       if (activeModule === 'optics' && activeOptics === 'camera' && cameraTracking) {
         cameraTrackPhase = 0;
         $('camera-object').value = '5';
@@ -11160,8 +11394,12 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'stage-expand';
-      button.textContent = '全螢幕';
-      button.setAttribute('aria-label', '放大目前實驗畫面');
+      const expandIcons = { open: '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" style="vertical-align:middle"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>', close: '<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" style="vertical-align:middle"><path d="M4 4l12 12M16 4L4 16" fill="none" stroke="currentColor" stroke-width="2"/></svg>' };
+      button.innerHTML = expandIcons.open;
+      button.dataset.iconOpen = expandIcons.open;
+      button.dataset.iconClose = expandIcons.close;
+      button.title = '全螢幕';
+      button.setAttribute('aria-label', '放大目前實驗畫面（全螢幕）');
       button.addEventListener('click', () => {
         if (document.fullscreenElement === stage) document.exitFullscreen();
         else stage.requestFullscreen();
@@ -11170,12 +11408,17 @@
     });
     document.addEventListener('fullscreenchange', () => {
       document.querySelectorAll('.stage-expand').forEach(button => {
-        button.textContent = button.parentElement === document.fullscreenElement ? '離開全螢幕' : '全螢幕';
+        const full = button.parentElement === document.fullscreenElement;
+        button.innerHTML = full ? button.dataset.iconClose : button.dataset.iconOpen;
+        button.title = full ? '離開全螢幕' : '全螢幕';
       });
       requestAnimationFrame(drawActive);
     });
 
     window.addEventListener('resize', drawActive);
+    for (const plugin of Object.values(pluginLabs)) {
+      try { plugin.init?.(simApi); } catch (error) { console.error(error); }
+    }
 
     $('skater-out').addEventListener('click', () => { $('skater-arms').value = '100'; drawActive(); });
     $('skater-in').addEventListener('click', () => { $('skater-arms').value = '0'; drawActive(); });
@@ -11190,8 +11433,8 @@
       button.addEventListener('click', () => {
         $('eye-condition').value = button.dataset.eyeCondition;
         $('eye-correction').value = button.dataset.eyeCorrection;
-        $('eye-object-distance').value = '80';
-        $('eye-accommodation').value = '55';
+        $('eye-object-distance').value = '200';
+        $('eye-accommodation').value = '0';
         syncEyeCases();
         drawActive();
       });
