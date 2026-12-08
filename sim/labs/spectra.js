@@ -220,7 +220,7 @@
     panel(ctx, x, y, w, h);
     text(ctx, '氫原子能階  Eₙ = −13.6 / n²（eV）', x + 12, y + 16, '#1f2933', 13, 'left', 'bold');
     const left = x + 70, right = x + w - 70;
-    const topY = y + 42, n2Y = y + h - 62, n1Y = y + h - 18;
+    const topY = y + 42, n2Y = y + h - 96, n1Y = y + h - 22;   // n=1 與 n=2 之間留空間給名稱與紫外光子
     const yOf = n => n === 1 ? n1Y : n === Infinity ? topY : n2Y + (energyH(n) - energyH(2)) / (0 - energyH(2)) * (topY - n2Y);
     // 斷軸記號（n=1 與 n=2 間距很大，畫圖時壓縮）
     ctx.save();
@@ -294,12 +294,12 @@
       const photon = (start, color, nm, label) => {
         if (p < start || p > start + .45) return;
         const k = (p - start) / .45;
-        const px = ax + 14 + k * Math.min(170, right - ax), py = (start < .7 ? yOf(2) + yOf(line.up) : yOf(1) + yOf(2)) / 2 - 10;
+        const px = ax + 14 + k * Math.min(170, right - ax), py = start < .7 ? (yOf(2) + yOf(line.up)) / 2 - 10 : (yOf(1) + yOf(2)) / 2 + 4;
         ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 2.2; ctx.globalAlpha = 1 - k * .6; ctx.beginPath();
         const wl = Math.max(5, nm / 45);
         for (let s = 0; s <= 36; s += 1) { const yy = py + 6 * Math.sin(s / wl * Math.PI * 2) * Math.sin(Math.PI * s / 36); if (!s) ctx.moveTo(px + s, yy); else ctx.lineTo(px + s, yy); }
         ctx.stroke(); ctx.restore();
-        if (label) text(ctx, label, px + 18, py - 14, color, 11, 'center');
+        if (label) text(ctx, label, px + 18, start < .7 ? py - 14 : py + 18, color, 13, 'center');
       };
       photon(.47, api.wavelengthColor(line.nm, 44), line.nm, `${nmLabel(line.nm)} nm`);
       photon(.82, UV_COLOR, 121.6, '121.6 nm 紫外');

@@ -375,7 +375,7 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
       const gz = S.ghost.z[gi], lane = a + 0.062;
       drawMagnet(ctx, P, gz, lane, sgn, true);
       const head = P(range.x0 + 0.004, lane);
-      text(ctx, p.closed ? '對照：斷路' : '對照：閉合', head.x, head.y + 8, '#64748b', { size: 12, align: 'center', base: 'top' });
+      text(ctx, p.closed ? '對照：斷路' : '對照：閉合', head.x, head.y + 8, '#64748b', { size: 13, align: 'center', base: 'top' });
       api.strokeSegment(ctx, P(zc, MAG_HW + 0.004), P(gz, lane - MAG_HW - 0.004), '#94a3b8', 1, [3, 4]);
     }
 
@@ -439,8 +439,8 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
     ctx.restore();
     const labelOff = vertical ? { x: -16, y: 0, align: 'right' } : { x: 0, y: 22, align: 'center' };
     const rc = P((res0 + res1) / 2, y2), sc2 = P((sw0 + sw1) / 2, y2);
-    text(ctx, `R = ${p.R.toFixed(1)} Ω`, rc.x + labelOff.x, rc.y + labelOff.y, '#334155', { size: 12, align: labelOff.align, bold: true, halo: '#f8fafc' });
-    text(ctx, p.closed ? '開關（閉合）' : '開關（打開）', sc2.x + labelOff.x, sc2.y + labelOff.y, p.closed ? '#334155' : '#be123c', { size: 12, align: labelOff.align, bold: true, halo: '#f8fafc' });
+    text(ctx, `R = ${p.R.toFixed(1)} Ω`, rc.x + labelOff.x, rc.y + labelOff.y, '#334155', { size: 13, align: labelOff.align, bold: true, halo: '#f8fafc' });
+    text(ctx, p.closed ? '開關（閉合）' : '開關（打開）', sc2.x + labelOff.x, sc2.y + labelOff.y, p.closed ? '#334155' : '#be123c', { size: 13, align: labelOff.align, bold: true, halo: '#f8fafc' });
 
     // 外電路電流箭頭：I > 0 時，電流在外電路由 H 流回 A
     if (Ion) {
@@ -472,9 +472,9 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
       text(ctx, 'G', gc.x, gc.y + rg * 0.5, '#334155', { size: compact ? 11 : 13, bold: true, align: 'center' });
       ctx.restore();
       if (compact) { /* 手機：只標 G */ } else if (vertical) {
-        text(ctx, '檢流計', gc.x - rg - 8, gc.y - 8, '#334155', { size: 12, align: 'right' });
-        text(ctx, '（零點在中央）', gc.x - rg - 8, gc.y + 8, '#334155', { size: 12, align: 'right' });
-      } else text(ctx, '檢流計（零點在中央）', gc.x, gc.y + rg + 12, '#334155', { size: 12, align: 'center' });
+        text(ctx, '檢流計', gc.x - rg - 8, gc.y - 8, '#334155', { size: 13, align: 'right' });
+        text(ctx, '（零點在中央）', gc.x - rg - 8, gc.y + 8, '#334155', { size: 13, align: 'right' });
+      } else text(ctx, '檢流計（零點在中央）', gc.x, gc.y + rg + 12, '#334155', { size: 13, align: 'center' });
     }
 
     // 感應磁極（線圈兩端）
@@ -491,25 +491,29 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
         text(ctx, pole, c.x, c.y + 1, '#ffffff', { size: 14, bold: true, align: 'center' });
       }
       const cap = P(0, a + 0.017);
-      text(ctx, '感應磁極', cap.x, cap.y, '#475569', { size: 12, align: 'center', halo: '#f8fafc' });
+      text(ctx, '感應磁極', cap.x, cap.y, '#475569', { size: 13, align: 'center', halo: '#f8fafc' });
     }
 
     // 磁力（紅）與速度（綠）
-    const half = MAG_HW + 0.008;
+    const half = MAG_HW + 0.012;
+    // 白色襯底，讓箭頭在磁力線上也看得清楚
+    const backing = (from, to) => api.strokeSegment(ctx, from, to, 'rgba(248,250,252,.92)', 8);
     if (p.closed && Math.abs(st.F) > 0.01 * S.fRef) {
       const len = Math.min(90, 14 + 70 * Math.abs(st.F) / S.fRef) / sc;
       const s = Math.sign(st.F);
       const from = P(zc, half), to = P(zc + s * len, half);
-      api.drawArrow(ctx, from.x, from.y, to.x, to.y, '#be123c', 1.1);
-      text(ctx, '磁力', to.x + (vertical ? 8 : 0), to.y + (vertical ? 0 : -12), '#be123c', { size: 13, bold: true, align: vertical ? 'left' : 'center', halo: '#f8fafc' });
+      backing(from, to); api.drawArrow(ctx, from.x, from.y, to.x, to.y, '#be123c', 1.1);
+      text(ctx, '磁力', to.x + (vertical ? 8 : 0), to.y + (vertical ? 0 : -14), '#be123c', { size: 14, bold: true, align: vertical ? 'left' : 'center', halo: '#f8fafc' });
     }
     if (Math.abs(st.v) > 0.01) {
       const vRef = mode === 'drop' ? 2.4 : 1;
       const len = Math.min(95, 12 + 70 * Math.abs(st.v) / vRef) / sc;
       const s = Math.sign(st.v);
       const from = P(zc, -half), to = P(zc + s * len, -half);
-      api.drawArrow(ctx, from.x, from.y, to.x, to.y, '#15803d', 1.1);
-      text(ctx, `v = ${Math.abs(st.v).toFixed(2)} m/s`, to.x + (vertical ? -8 : 0), to.y + (vertical ? 0 : 14), '#15803d', { size: 12, bold: true, align: vertical ? 'right' : 'center', halo: '#f8fafc' });
+      backing(from, to); api.drawArrow(ctx, from.x, from.y, to.x, to.y, '#15803d', 1.1);
+      // 水平時把速度標在箭頭尾端外側，避免壓到線圈
+      if (vertical) text(ctx, `v = ${Math.abs(st.v).toFixed(2)} m/s`, to.x - 8, to.y, '#15803d', { size: 14, bold: true, align: 'right', halo: '#f8fafc' });
+      else text(ctx, `v = ${Math.abs(st.v).toFixed(2)} m/s`, from.x - s * 8, from.y, '#15803d', { size: 14, bold: true, align: s > 0 ? 'right' : 'left', halo: '#f8fafc' });
     }
 
     // 說明標籤（來拒去留）
@@ -572,9 +576,9 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
       // 手機：兩條水平長條放在場景底部
       const x0 = box.x + 62, len = box.w - 80, y = box.y + box.h - 72, hb = 11;
       const toW = e => e / maxU * len;
-      text(ctx, 'mgΔh', x0 - 6, y + hb / 2, '#2563eb', { size: 12, bold: true, align: 'right' });
+      text(ctx, 'mgΔh', x0 - 6, y + hb / 2, '#2563eb', { size: 13, bold: true, align: 'right' });
       ctx.fillStyle = '#2563eb'; ctx.fillRect(x0, y, toW(dU), hb);
-      text(ctx, 'K + 熱', x0 - 6, y + hb + 6 + hb / 2, '#1f2933', { size: 12, bold: true, align: 'right' });
+      text(ctx, 'K + 熱', x0 - 6, y + hb + 6 + hb / 2, '#1f2933', { size: 13, bold: true, align: 'right' });
       ctx.fillStyle = '#ea580c'; ctx.fillRect(x0, y + hb + 6, toW(K), hb);
       ctx.fillStyle = '#be123c'; ctx.fillRect(x0 + toW(K), y + hb + 6, toW(Q), hb);
       text(ctx, `位能減少 ${(dU * 1000).toFixed(1)} = 動能 ${(K * 1000).toFixed(1)} + 熱 ${(Q * 1000).toFixed(1)} mJ`, x0, y + 2 * hb + 18, '#475569', { size: 11 });
@@ -583,7 +587,7 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
     const bw = compact ? 26 : 34, gap = compact ? 12 : 18;
     const bx = box.x + box.w - (compact ? 118 : 160), top = box.y + 64, bh = compact ? 120 : 180;
     const toH = e => e / maxU * bh;
-    text(ctx, '能量（mJ）', bx, top - 16, '#475569', { size: 12, bold: true });
+    text(ctx, '能量（mJ）', bx, top - 16, '#475569', { size: 13, bold: true });
     // 位能減少
     ctx.fillStyle = '#2563eb'; ctx.fillRect(bx, top + bh - toH(dU), bw, toH(dU));
     // 動能 + 焦耳熱
@@ -594,10 +598,10 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
     ctx.strokeRect(bx - 0.5, top + bh - toH(dU) - 0.5, bw + 1, toH(dU) + 1);
     ctx.strokeRect(x2 - 0.5, top + bh - toH(K + Q) - 0.5, bw + 1, toH(K + Q) + 1);
     api.strokeSegment(ctx, { x: bx - 6, y: top + bh }, { x: x2 + bw + 6, y: top + bh }, '#94a3b8', 1);
-    text(ctx, 'mgΔh', bx + bw / 2, top + bh + 12, '#2563eb', { size: 12, bold: true, align: 'center' });
-    text(ctx, 'K + 熱', x2 + bw / 2, top + bh + 12, '#1f2933', { size: 12, bold: true, align: 'center' });
+    text(ctx, 'mgΔh', bx + bw / 2, top + bh + 12, '#2563eb', { size: 13, bold: true, align: 'center' });
+    text(ctx, 'K + 熱', x2 + bw / 2, top + bh + 12, '#1f2933', { size: 13, bold: true, align: 'center' });
     const lines = [['#2563eb', `位能減少 ${(dU * 1000).toFixed(1)}`], ['#ea580c', `動能 K ${(K * 1000).toFixed(1)}`], ['#be123c', `電阻生熱 ${(Q * 1000).toFixed(1)}`]];
-    lines.forEach(([c, s], k) => text(ctx, s, bx - 4, top + bh + 32 + k * 17, c, { size: 12, bold: true }));
+    lines.forEach(([c, s], k) => text(ctx, s, bx - 4, top + bh + 32 + k * 17, c, { size: 13, bold: true }));
   }
 
   // ---------- 圖表 ----------
@@ -634,7 +638,7 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
     for (const v of ticks) {
       const y = toY(v);
       api.strokeSegment(ctx, { x: left, y }, { x: right, y }, v === 0 ? '#94a3b8' : '#e2e8f0', 1);
-      text(ctx, v === 0 ? '0' : withUnit(v, it.ref, it.unit, 2), left - 5, y, '#475569', { size: 12, align: 'right' });
+      text(ctx, v === 0 ? '0' : withUnit(v, it.ref, it.unit, 2), left - 5, y, '#475569', { size: 13, align: 'right' });
     }
     const tStep = span > 1.5 ? 0.5 : 0.1;
     for (let tt = 0; tt <= span + 1e-9; tt += tStep) {
@@ -670,7 +674,7 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
     api.strokeSegment(ctx, { x, y: top }, { x, y: bottom }, '#64748b', 1, [3, 3]);
     ctx.fillStyle = it.color; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, TAU); ctx.fill();
     ctx.restore();
-    if (S.ghost && it.key === 'eps') text(ctx, `灰色虛線：${S.p.closed ? '斷路' : '閉合'}對照`, right - 4, box.y + 13, '#64748b', { size: 12, align: 'right' });
+    if (S.ghost && it.key === 'eps') text(ctx, `灰色虛線：${S.p.closed ? '斷路' : '閉合'}對照`, right - 4, box.y + 13, '#64748b', { size: 13, align: 'right' });
   }
 
   function drawSeries(ctx, sim, key, toX, toY, color, width, dash, alpha, tEnd) {

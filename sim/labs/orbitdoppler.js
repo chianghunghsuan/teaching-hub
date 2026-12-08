@@ -264,7 +264,7 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
       const pl = { x: cx - Rp * Math.cos(phi), y: cy + Rp * Math.sin(phi) };
       api.strokeSegment(ctx, star, pl, '#cbd5e1', 1, [3, 4]);
       ctx.fillStyle = '#475569'; ctx.beginPath(); ctx.arc(pl.x, pl.y, 6, 0, TAU); ctx.fill();
-      text(ctx, '行星', pl.x + 10, pl.y - 10, '#475569', { size: 12, bold: true, halo: '#fff' });
+      text(ctx, '行星', pl.x + 10, pl.y - 10, '#475569', { size: 13, bold: true, halo: '#fff' });
       text(ctx, '恆星的擺動圓已放大（實際約為行星軌道的 m_p/M★）', box.x + 12, box.y + box.h - 14, 'rgba(194,65,12,.95)', { size: 12 });
     }
 
@@ -283,7 +283,7 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
     ctx.fillRect(-4, -8, 22, 16);
     ctx.fillRect(18, -10, 6, 20);
     ctx.restore();
-    text(ctx, '遠方的望遠鏡（地球）', cx + 18, bottomY + 14, '#334155', { size: 12, bold: true });
+    text(ctx, '遠方的望遠鏡（地球）', cx + 18, bottomY + 14, '#334155', { size: 13, bold: true });
 
     // 恆星與速度
     const glow = ctx.createRadialGradient(star.x, star.y, 2, star.x, star.y, 20);
@@ -301,12 +301,14 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
       if (Math.abs(radialLen) > 4) {
         api.drawArrow(ctx, star.x, star.y, star.x, star.y - radialLen, radColor, 1);
         const tag = (radialLen > 0 ? '視向分量（遠離）' : '視向分量（接近）') + (m.incl < 1.55 ? '×sin i' : '');
-        text(ctx, tag, star.x - 8, star.y - radialLen * 0.6, radColor, { size: 12, bold: true, align: 'right', halo: '#fff' });
+        ctx.save(); ctx.font = `700 13px ${FONT}`; const tagW = ctx.measureText(tag).width; ctx.restore();
+        const tagLeft = star.x - 8 - tagW < box.x + 6;   // 靠左邊時改放右側，免得被裁掉
+        text(ctx, tag, tagLeft ? star.x + 8 : star.x - 8, star.y - radialLen * 0.6, radColor, { size: 13, bold: true, align: tagLeft ? 'left' : 'right', halo: '#fff' });
       }
       if (Math.abs(vx * L) > 4) {
         api.strokeSegment(ctx, star, { x: tip.x, y: star.y }, '#15803d', 1.6, [5, 4]);
         api.strokeSegment(ctx, { x: tip.x, y: star.y }, tip, '#15803d', 1, [2, 3], 0.6);
-        text(ctx, '切向分量', (star.x + tip.x) / 2, star.y + (vy > 0 ? -12 : 14), '#15803d', { size: 12, align: 'center', halo: '#fff' });
+        text(ctx, '切向分量', (star.x + tip.x) / 2, star.y + (vy > 0 ? -12 : 14), '#15803d', { size: 13, align: 'center', halo: '#fff' });
       }
     }
     api.drawArrow(ctx, star.x, star.y, tip.x, tip.y, '#15803d', 1.15);
@@ -316,7 +318,7 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
     const ib = { x: box.x + box.w - insetW - 10, y: box.y + 34, w: insetW, h: insetH };
     ctx.fillStyle = '#f8fafc'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.roundRect(ib.x, ib.y, ib.w, ib.h, 6); ctx.fill(); ctx.stroke();
-    text(ctx, `側視：傾角 i = ${Math.round(m.incl * 180 / Math.PI)}°`, ib.x + 8, ib.y + 12, '#475569', { size: 12, bold: true });
+    text(ctx, `側視：傾角 i = ${Math.round(m.incl * 180 / Math.PI)}°`, ib.x + 8, ib.y + 12, '#475569', { size: 13, bold: true });
     const ic = { x: ib.x + ib.w * 0.38, y: ib.y + ib.h * 0.6 };
     const half = Math.min(ib.w, ib.h) * 0.3;
     // 軌道面法線與視線（→地球）夾角 = i；軌道面與法線垂直
@@ -346,20 +348,20 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
     ctx.save();
     ctx.fillStyle = 'rgba(190,18,60,.06)'; ctx.fillRect(left, top, right - left, midY - top);
     ctx.fillStyle = 'rgba(37,99,235,.06)'; ctx.fillRect(left, midY, right - left, bottom - midY);
-    text(ctx, '遠離（紅移）', right - 6, top + 11, '#be123c', { size: 12, align: 'right' });
-    text(ctx, '接近（藍移）', right - 6, bottom - 11, '#2563eb', { size: 12, align: 'right' });
+    text(ctx, '遠離（紅移）', right - 6, top + 11, '#be123c', { size: 13, align: 'right' });
+    text(ctx, '接近（藍移）', right - 6, bottom - 11, '#2563eb', { size: 13, align: 'right' });
     for (const f of [0.5, 1, 1.5]) api.strokeSegment(ctx, { x: toX(f), y: top }, { x: toX(f), y: bottom }, '#e2e8f0', 1);
     for (const s of [-1, 1]) {
       const y = toY(s * m.v);
       api.strokeSegment(ctx, { x: left, y }, { x: right, y }, '#e2e8f0', 1, [4, 4]);
-      text(ctx, speedText(s * m.v, true), left - 5, y, '#475569', { size: 12, align: 'right' });
+      text(ctx, speedText(s * m.v, true), left - 5, y, '#475569', { size: 13, align: 'right' });
     }
     api.strokeSegment(ctx, { x: left, y: midY }, { x: right, y: midY }, '#94a3b8', 1);
-    text(ctx, '0', left - 5, midY, '#475569', { size: 12, align: 'right' });
+    text(ctx, '0', left - 5, midY, '#475569', { size: 13, align: 'right' });
     ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.strokeRect(left, top, right - left, bottom - top);
     const tl = m.mode === 'planet' ? ['0', 'P/2', 'P', '3P/2', '2P'] : ['0', 'T/2', 'T', '3T/2', '2T'];
-    tl.forEach((s, k) => text(ctx, s, toX(k / 2), bottom + 12, '#475569', { size: 12, align: 'center' }));
-    if (m.mode === 'planet') text(ctx, `真實週期 P = ${periodText(m.P)}`, left + 8, top + 11, '#475569', { size: 12, bold: true, halo: '#ffffff' });
+    tl.forEach((s, k) => text(ctx, s, toX(k / 2), bottom + 12, '#475569', { size: 13, align: 'center' }));
+    if (m.mode === 'planet') text(ctx, `真實週期 P = ${periodText(m.P)}`, left + 8, top + 11, '#475569', { size: 13, bold: true, halo: '#ffffff' });
     // 曲線
     ctx.strokeStyle = '#15803d'; ctx.lineWidth = 2.2; ctx.beginPath();
     for (let j = 0; j <= 300; j++) {

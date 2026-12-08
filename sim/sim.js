@@ -1,3 +1,16 @@
+    // 畫布字級下限：任何小於 12px 的字一律放大到 12px（坐標刻度可用 12px，其餘標籤用 13px 以上）。
+    (() => {
+      const proto = CanvasRenderingContext2D.prototype;
+      const font = Object.getOwnPropertyDescriptor(proto, 'font');
+      if (!font || !font.set) return;
+      Object.defineProperty(proto, 'font', {
+        configurable: true,
+        get() { return font.get.call(this); },
+        set(value) {
+          font.set.call(this, String(value).replace(/(\d+(?:\.\d+)?)px/, (match, size) => Number(size) < 12 ? '12px' : match));
+        }
+      });
+    })();
     const $ = id => document.getElementById(id);
     const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
     let activeModule = 'standing';
@@ -828,7 +841,7 @@
         ctx.fill();
       });
       ctx.globalAlpha = 1;
-      ctx.font = '700 12px "Times New Roman", "Tinos", "DFKai-SB", serif';
+      ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#a45737';
       if (emissions.length) ctx.fillText(sourceMoves ? '橘點保留每次發波的位置' : '固定發波位置', w * .50, h - 18);
@@ -1617,7 +1630,7 @@
         ctx.beginPath(); ctx.moveTo(barX, barTop); ctx.lineTo(barX, barTop + barPx);
         ctx.moveTo(barX - 5, barTop); ctx.lineTo(barX + 5, barTop);
         ctx.moveTo(barX - 5, barTop + barPx); ctx.lineTo(barX + 5, barTop + barPx); ctx.stroke();
-        ctx.fillStyle = '#e2e8f0'; ctx.font = '700 12px "Times New Roman", "Tinos", "DFKai-SB", serif';
+        ctx.fillStyle = '#e2e8f0'; ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif';
         ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
         ctx.fillText(`屏上 ${barMm} mm`, barX - 9, barTop + barPx / 2);
         ctx.restore();
@@ -1874,7 +1887,7 @@
         if (view !== 'first') curve((u1, u2) => u2, 'rgba(164,82,41,.45)', 1.4);
         if (view === 'sum') curve((u1, u2) => u1 + u2, '#d71f4e', 2.4);
         ctx.fillStyle = '#d71f4e'; ctx.beginPath(); ctx.arc(px0 + pw, mid - displacement(probeX, probeY) / amp * ph / 2, 4, 0, 2 * Math.PI); ctx.fill();
-        ctx.font = '700 12px "Times New Roman", "Tinos", "DFKai-SB", serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+        ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
         ctx.fillStyle = '#334155'; ctx.fillText('觀測點位移–時間（最近 6 s）', gx + 12, gy + 18);
         ctx.font = '600 11px "Times New Roman", "Tinos", "DFKai-SB", serif';
         ctx.fillStyle = '#135f75'; ctx.fillText('S1', gx + gw - 92, gy + 18);
@@ -2155,7 +2168,7 @@
       ctx.moveTo(x2, y - 6);
       ctx.lineTo(x2, y + 6);
       ctx.stroke();
-      ctx.font = '700 12px "Times New Roman", "Tinos", "DFKai-SB", serif';
+      ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
       ctx.lineWidth = 4;
@@ -2250,7 +2263,7 @@
       const middle = start + delta / 2;
       const labelX = point.x + Math.cos(middle) * (radius + 11);
       const labelY = point.y + Math.sin(middle) * (radius + 11);
-      ctx.font = '700 12px "Times New Roman", "Tinos", "DFKai-SB", serif';
+      ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineWidth = 4;
@@ -3195,7 +3208,7 @@
           ctx.strokeStyle = 'rgba(15,118,110,.82)';
           ctx.fillStyle = 'rgba(15,118,110,.9)';
           ctx.lineWidth = 2;
-          ctx.font = '700 12px "Times New Roman", "Tinos", "DFKai-SB", serif';
+          ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif';
           ctx.textAlign = 'center';
           [objectX, mirrorX, imageX].forEach(markX => {
             ctx.beginPath();
@@ -3229,7 +3242,7 @@
           ctx.strokeStyle = 'rgba(15,118,110,.82)';
           ctx.fillStyle = 'rgba(15,118,110,.9)';
           ctx.lineWidth = 2;
-          ctx.font = '700 12px "Times New Roman", "Tinos", "DFKai-SB", serif';
+          ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif';
           ctx.textAlign = 'right';
           [objectY, surfaceY, imageY].forEach(markY => {
             ctx.beginPath();
@@ -3331,7 +3344,7 @@
       ctx.stroke();
       ctx.setLineDash([]);
       if (label) {
-        ctx.font = '700 12px "Times New Roman", "Tinos", "DFKai-SB", serif';
+        ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
         ctx.fillText(label, point.x, point.y + 14);
@@ -4057,7 +4070,7 @@
       ctx.lineTo(labelPoint.x, labelPoint.y);
       ctx.stroke();
       ctx.fillStyle = '#334155';
-      ctx.font = '700 12px "Times New Roman", "Tinos", "DFKai-SB", serif';
+      ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif';
       ctx.textAlign = align;
       ctx.textBaseline = 'bottom';
       ctx.fillText(label, labelPoint.x, labelPoint.y - 3);
@@ -4494,7 +4507,7 @@
           }
           ctx.stroke();
           ctx.fillStyle = series.color;
-          ctx.font = '700 12px "Times New Roman", "Tinos", "DFKai-SB", serif';
+          ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif';
           ctx.fillText(series.label, graphLeft + 5, series.mid - graphAmp - 8);
           ctx.beginPath();
           ctx.arc(graphRight, series.mid - series.fn(theta) * graphAmp, 5.5, 0, Math.PI * 2);
@@ -5242,7 +5255,7 @@
       ctx.stroke();
       ctx.restore();
       if (!compact) {
-        ctx.fillStyle = '#0f766e'; ctx.font = '700 12px "Times New Roman", "Tinos", "DFKai-SB", serif';
+        ctx.fillStyle = '#0f766e'; ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif';
         ctx.fillText('繩端', Math.min(w - 46, freeX + 12), Math.min(h - 18, freeY + 10));
       }
 
@@ -5781,7 +5794,7 @@
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = '#dbeafe';
-      ctx.font = '700 12px "Times New Roman", "Tinos", "DFKai-SB", serif';
+      ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif';
       ctx.fillText('光纖：反覆全反射把光留在芯層', left + 13, top + boxH - 10);
       ctx.restore();
     }
@@ -6093,7 +6106,7 @@
         ctx.fillStyle = '#fef3c7';
         ctx.beginPath(); ctx.arc(pupil.x + aperture + 13, pupil.y, 4 + brightness * 7, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.fillStyle = '#cbd5e1'; ctx.font = '700 12px "Times New Roman", "Tinos", "DFKai-SB", serif';
+      ctx.fillStyle = '#cbd5e1'; ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif';
       ctx.fillText('光束中心偏移（圖上放大）', scene.x + 14, scene.y + scene.h - 42);
       ctx.fillText('灰線未進瞳孔；黃線進入', scene.x + 14, scene.y + scene.h - 20);
 
@@ -6129,7 +6142,7 @@
           if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
         ctx.stroke();
-        ctx.font = '700 12px "Times New Roman", "Tinos", "DFKai-SB", serif';
+        ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif';
         ctx.fillStyle = '#facc15'; ctx.fillText('— 恆星（點光源）', gx + gw - 165, graph.y + 30);
         ctx.fillStyle = '#fb923c'; ctx.fillText('— 行星 ' + (planetLight * 100).toFixed(0) + '%（視圓面平均）', gx + gw - 165, graph.y + 48);
         ctx.fillStyle = '#fdba74';
@@ -8054,7 +8067,7 @@
       for (const [x, name] of [[ax, 'A'], [bx, 'B']]) {
         ctx.fillStyle = '#bd774b'; ctx.strokeStyle = '#6d4c39'; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(x, topY, 5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#52636d'; ctx.font = '700 12px "Times New Roman", "Tinos", serif';
+        ctx.fillStyle = '#52636d'; ctx.font = '700 13px "Times New Roman", "Tinos", serif';
         ctx.textAlign = 'center'; ctx.fillText(name, x, topY - 12);
       }
       if (Math.abs(current) > .005) {
@@ -8533,6 +8546,37 @@
         if (rayRed.end && rayViolet.end) {
           drawSceneLabel(ctx, screenX - 12, rayRed.end.y - 16, '700 nm 紅', 'right');
           drawSceneLabel(ctx, screenX - 12, rayViolet.end.y + 18, '400 nm 紫', 'right');
+          // 左下角放大屏幕上的光譜：色帶在真實屏幕上只有幾毫米寬
+          const spread = Math.abs(rayViolet.end.y - rayRed.end.y);
+          const zoom = { x: 18, y: h * .60, w: Math.min(w * .30, 330), h: h * .33 };
+          if (spread > .5) {
+            const mag = Math.max(2, Math.round(zoom.h * .62 / spread));
+            const middle = (rayRed.end.y + rayViolet.end.y) / 2;
+            ctx.save();
+            ctx.fillStyle = '#132334'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.roundRect(zoom.x, zoom.y, zoom.w, zoom.h, 8); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.rect(zoom.x, zoom.y + 34, zoom.w, zoom.h - 38); ctx.clip();
+            const stripX = zoom.x + 24, stripW = zoom.w * .46;
+            const yOf = y => zoom.y + 34 + (zoom.h - 38) / 2 + (y - middle) * mag;
+            rays.forEach(ray => {
+              if (!ray.end) return;
+              const y = yOf(ray.end.y);
+              ctx.strokeStyle = spectralColor(ray.lambda); ctx.lineWidth = Math.max(3, (zoom.h * .62) / rays.length + 1);
+              ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 6;
+              ctx.beginPath(); ctx.moveTo(stripX, y); ctx.lineTo(stripX + stripW, y); ctx.stroke();
+            });
+            ctx.shadowBlur = 0;
+            ctx.font = '13px "Times New Roman", "Tinos", "DFKai-SB", serif'; ctx.fillStyle = '#e2e8f0';
+            ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+            ctx.fillText('700 nm 紅', stripX + stripW + 10, yOf(rayRed.end.y));
+            ctx.fillText('400 nm 紫', stripX + stripW + 10, yOf(rayViolet.end.y));
+            ctx.restore();
+            ctx.save();
+            ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif'; ctx.fillStyle = '#e2e8f0';
+            ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+            ctx.fillText(`屏幕上的光譜（放大 ×${mag}）`, zoom.x + 12, zoom.y + 18);
+            ctx.restore();
+          }
         }
       } else if (rayRed.end && rayViolet.end) {
         const zoom = { x: 18, y: h * .69, w: w - 36, h: h * .21 };
@@ -8672,7 +8716,9 @@
         if (transmit) drawSceneLabel(ctx, transmit.x + 7, transmit.y + 10, '折射光');
       }
       drawSceneLabel(ctx, scene.x + 15, scene.y + scene.h - 78,
-        Math.abs(incidence - brewster) < .035 ? '反射與折射方向垂直；p 反射消失，只剩 s（點）' : '紫點＝s 偏振，金色短線＝p 偏振；調角度讓 p 反射消失');
+        Math.abs(incidence - brewster) < .035
+          ? (compact ? '反射⊥折射：p 反射消失' : '反射與折射方向垂直；p 反射消失，只剩 s（點）')
+          : (compact ? '紫點＝s，金短線＝p' : '紫點＝s 偏振，金色短線＝p 偏振；調角度讓 p 反射消失'));
 
       const chart = compact ? { x: 34, y: h * .65, w: w - 58, h: h * .24 } : { x: w * .66, y: h * .18, w: w * .29, h: h * .57 };
       const chartMax = .55;
@@ -9133,17 +9179,19 @@
             const atNearFocus = y + (near.focus - ray.surface) * ray.outgoing.y / ray.outgoing.x;
             spread = Math.max(spread, Math.abs(atNearFocus));
           }
-          return Math.min(38, 4 + spread * scale * .8);
+          return spread;   // 近軸焦平面上的最大偏離（cm）
         };
         [['全口徑', .96], ['縮光圈', .33]].forEach(([label, limit], i) => {
           const x = inset.x + inset.w * (i ? .75 : .25);
           const y = inset.y + inset.h * .55;
-          const blur = spot(limit);
+          const spread = spot(limit);
+          const blur = Math.min(38, 4 + spread * scale * .8);
+          drawBlurSpotReadout(ctx, x, y, spread, compact, inset);
           const glow = ctx.createRadialGradient(x, y, 0, x, y, blur);
           glow.addColorStop(0, '#fff'); glow.addColorStop(.2, 'rgba(179,224,248,.9)');
           glow.addColorStop(1, 'rgba(100,183,230,0)');
           ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, blur, 0, 2 * Math.PI); ctx.fill();
-          ctx.fillStyle = '#e2eef5'; ctx.font = `700 ${compact ? 11 : 13}px "Times New Roman", "Tinos", "DFKai-SB", serif`;
+          ctx.fillStyle = '#e2eef5'; ctx.font = `700 13px "Times New Roman", "Tinos", "DFKai-SB", serif`;
           ctx.textAlign = 'center'; ctx.fillText(label, x, inset.y + 22);
         });
         ctx.strokeStyle = '#688392'; ctx.beginPath();
@@ -9158,6 +9206,18 @@
         ? '軸上平行光共焦<small>離軸入射不保證無其他像差</small>'
         : centralOnly ? '縮小光圈<small>邊緣光被擋住，焦點範圍縮小</small>'
           : '球面像差<small>邊緣光比近軸光更靠近鏡面聚焦</small>';
+    }
+
+    // 焦點放大圖：十字準線＋模糊圈直徑（在近軸焦平面上量）
+    function drawBlurSpotReadout(ctx, x, y, spreadCm, compact, inset) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148,180,196,.35)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x - 44, y); ctx.lineTo(x + 44, y); ctx.moveTo(x, y - 30); ctx.lineTo(x, y + 30); ctx.stroke();
+      const mm = spreadCm * 20;   // 直徑：2 × 偏離，cm → mm
+      ctx.font = '13px "Times New Roman", "Tinos", "DFKai-SB", serif'; ctx.fillStyle = '#b9d3e0';
+      ctx.textAlign = compact ? 'center' : 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(mm < .05 ? '模糊圈 ≈ 0（共焦）' : `模糊圈直徑 ≈ ${mm.toFixed(mm < 1 ? 2 : 1)} mm`, compact ? x : x + 52, compact ? inset.y + inset.h - 12 : y);
+      ctx.restore();
     }
 
     function drawAberration() {
@@ -9293,12 +9353,14 @@
         cases.forEach(([label, limit], i) => {
           const x = inset.x + inset.w * (i ? .75 : .25);
           const y = inset.y + inset.h * .53;
-          const blur = Math.min(38, 4 + blurAt(limit) * 18);
+          const spread = blurAt(limit);
+          const blur = Math.min(38, 4 + spread * 18);
+          drawBlurSpotReadout(ctx, x, y, spread, compact, inset);
           const glow = ctx.createRadialGradient(x, y, 0, x, y, blur);
           glow.addColorStop(0, '#ffffff'); glow.addColorStop(.15, 'rgba(188,225,255,.9)'); glow.addColorStop(1, 'rgba(85,172,237,0)');
           ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, blur, 0, 2 * Math.PI); ctx.fill();
-          ctx.fillStyle = '#dceef8'; ctx.font = `700 ${compact ? 10 : 13}px "Times New Roman", "Tinos", "DFKai-SB", serif`;
-          ctx.textAlign = 'center'; ctx.fillText(label, x, inset.y + 22);
+          ctx.fillStyle = '#dceef8'; ctx.font = `700 13px "Times New Roman", "Tinos", "DFKai-SB", serif`;
+          ctx.textAlign = 'center'; ctx.fillText(compact ? label.split('：')[0] : label, x, inset.y + 22);
         });
         ctx.strokeStyle = '#6b8896'; ctx.beginPath(); ctx.moveTo(inset.x + inset.w / 2, inset.y + 10); ctx.lineTo(inset.x + inset.w / 2, inset.y + inset.h - 10); ctx.stroke();
       }
@@ -9879,7 +9941,7 @@
       ctx.fillStyle = '#2c5561';
       ctx.fillRect(right, center - half, compact ? 9 : 13, half - 12);
       ctx.fillRect(right, center + 12, compact ? 9 : 13, half - 12);
-      ctx.fillStyle = '#53727b'; ctx.font = '700 12px "Times New Roman", "Tinos", "DFKai-SB", serif';
+      ctx.fillStyle = '#53727b'; ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif';
       ctx.fillText('出口狹縫', right - (compact ? 25 : 0), center + half + 39);
       ctx.fillStyle = '#326778'; ctx.fillRect(left - 10, center - 16, 10, 32);
       instrumentParticle(ctx, left - 10, center, '#087a70', 4);
@@ -10429,7 +10491,8 @@
       const sunAngle = number('rainbow-sun');
       const red = rainbowAngle(1.331);
       const violet = rainbowAngle(1.343);
-      const drop = { x: w * (compact ? .31 : .30), y: h * .42, r: Math.min(w * (compact ? .22 : .17), h * .28) * number('rainbow-size') / 100 };
+      // Phones stack the two views: the drop on top, the sky below.
+      const drop = compact ? { x: w * .5, y: h * .25, r: Math.min(w * .3, h * .17) * number('rainbow-size') / 100 } : { x: w * .30, y: h * .42, r: Math.min(w * .17, h * .28) * number('rainbow-size') / 100 };
       setText('rainbow-sun-out', `${sunAngle}°`);
       setText('rainbow-size-out', `${number('rainbow-size')}%`);
       setText('rainbow-speed-out', `${number('rainbow-speed').toFixed(2)}x`);
@@ -10463,19 +10526,20 @@
           const k = Math.min(3, Math.floor(stage)); const t = stage - k;
           instrumentParticle(ctx, points[k].x + (points[k + 1].x - points[k].x) * t, points[k].y + (points[k + 1].y - points[k].y) * t, color, 5);
         });
-        if (!compact) drawSceneLabel(ctx, drop.x - drop.r, drop.y + drop.r + 18, '入射折射 → 內反射 → 出射折射');
+        if (compact) drawSceneLabel(ctx, w - 14, drop.y + drop.r + 12, '入射折射 → 內反射 → 出射折射', 'right');
+        else drawSceneLabel(ctx, drop.x - drop.r, drop.y + drop.r + 18, '入射折射 → 內反射 → 出射折射');
       }
       if ($('rainbow-show-arc').checked) {
         // Sky view: angles to scale. The antisolar point lies as far below the horizon as the Sun is above it.
-        const sky = { x: compact ? w * .44 : w * .53, y: 0, w: compact ? w * .56 : w * .47, h };
-        const horizonY = h * .80;
-        const arcScale = Math.min(sky.w * .48, horizonY * .92) / 54;
+        const sky = compact ? { x: 0, y: h * .52, w } : { x: w * .53, y: 0, w: w * .47 };
+        const horizonY = sky.y + (h - sky.y) * .80;
+        const arcScale = Math.min(sky.w * .48, (horizonY - sky.y) * .92) / 54;
         const origin = { x: sky.x + sky.w * .5, y: horizonY + sunAngle * arcScale };
         ctx.save();
-        ctx.beginPath(); ctx.rect(sky.x, 0, sky.w, horizonY); ctx.clip();
-        const skyFill = ctx.createLinearGradient(0, 0, 0, horizonY);
+        ctx.beginPath(); ctx.rect(sky.x, sky.y, sky.w, horizonY - sky.y); ctx.clip();
+        const skyFill = ctx.createLinearGradient(0, sky.y, 0, horizonY);
         skyFill.addColorStop(0, '#6f8796'); skyFill.addColorStop(1, '#a9bcc6');
-        ctx.fillStyle = skyFill; ctx.fillRect(sky.x, 0, sky.w, horizonY);
+        ctx.fillStyle = skyFill; ctx.fillRect(sky.x, sky.y, sky.w, horizonY - sky.y);
         const primaryR = rainbowAngle(waterIndex(410)).bow * 180 / Math.PI * arcScale;
         const secondaryR = secondaryRainbowAngle(waterIndex(700)) * 180 / Math.PI * arcScale;
         // Inside the primary bow the sky is brighter; between the bows lies Alexander's dark band.
@@ -10501,7 +10565,8 @@
         ctx.beginPath(); ctx.moveTo(origin.x, horizonY); ctx.lineTo(origin.x, Math.min(h - 4, origin.y)); ctx.stroke(); ctx.setLineDash([]);
         if (origin.y < h - 6) { ctx.fillStyle = '#233e53'; ctx.beginPath(); ctx.arc(origin.x, origin.y, 5, 0, 2 * Math.PI); ctx.fill(); }
         drawSceneLabel(ctx, sky.x + 10, horizonY + 10, `地平線；反太陽點在下方 ${sunAngle}°`);
-        if (!compact) {
+        if (compact) drawSceneLabel(ctx, sky.x + 10, sky.y + 10, '主虹 42° 紅外紫內；副虹 51° 顏色相反');
+        else {
           drawSceneLabel(ctx, sky.x + 10, 14, '主虹 42°：紅外紫內');
           drawSceneLabel(ctx, sky.x + sky.w - 10, 52, '副虹 51°：顏色相反、較暗', 'right');
           drawSceneLabel(ctx, sky.x + sky.w - 10, 86, '兩虹之間：亞歷山大暗帶', 'right');
@@ -10852,6 +10917,36 @@
       else setTab(lab);
       setSiteView('physics', false);
       if (updateUrl) history.replaceState(null, '', `${location.pathname}${location.search}#lab=${lab}`);
+      renderLabExtras(lab);
+    }
+
+    // 實驗下方的共用區塊：缺少教師提示者補上提示，再列出相關實驗與生活中的例子（資料在 lab-notes.js）
+    const labTitles = new Map(Object.values(categoryLabs).flat().map(([id, label]) => [id, label]));
+    function renderLabExtras(lab) {
+      let box = $('lab-extras');
+      if (!box) {
+        box = document.createElement('section');
+        box.id = 'lab-extras';
+        box.className = 'lab-extras';
+        box.addEventListener('click', event => {
+          const link = event.target.closest('a[data-lab]');
+          if (!link) return;
+          event.preventDefault();
+          navigateLab(link.dataset.lab);
+          document.querySelector('.topbar')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+      const info = (window.SIM_NOTES || {})[lab];
+      const panel = $(`panel-${activeModule}`);
+      if (!info || !panel) { box.remove(); return; }
+      const escape = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+      const related = (info.related || []).filter(([id]) => labTitles.has(id));
+      const life = info.life || [];
+      box.innerHTML = (info.note ? `<section class="teacher-note">${info.note}</section>` : '') +
+        (related.length || life.length ? `<div class="lab-links">${related.length ? `<div><h3>相關實驗</h3><div class="related-list">${related.map(([id, reason]) =>
+          `<a class="related-chip" href="#lab=${id}" data-lab="${id}"><strong>${escape(labTitles.get(id))}</strong><span>${escape(reason)}</span></a>`).join('')}</div></div>` : ''}` +
+          `${life.length ? `<div><h3>生活中的例子</h3><ul class="life-list">${life.map(item => `<li>${escape(item)}</li>`).join('')}</ul></div>` : ''}</div>` : '');
+      panel.append(box);
     }
 
     function setOpticsMode(name) {
@@ -11270,6 +11365,20 @@
     document.querySelectorAll('input, select').forEach(input => {
       input.addEventListener('input', drawActive);
       input.addEventListener('change', drawActive);
+    });
+    // 通用情境按鈕：data-set='{"控制項 id": 值, …}'，依序設定並觸發各控制項自己的事件
+    document.addEventListener('click', event => {
+      const button = event.target.closest('button[data-set]');
+      if (!button) return;
+      let values;
+      try { values = JSON.parse(button.dataset.set); } catch { return; }
+      for (const [id, value] of Object.entries(values)) {
+        const control = $(id);
+        if (!control) continue;
+        control.value = value;
+        control.dispatchEvent(new Event('input', { bubbles: true }));
+        control.dispatchEvent(new Event('change', { bubbles: true }));
+      }
     });
     $('wave2d-canvas').addEventListener('pointerdown', event => {
       const rect = event.currentTarget.getBoundingClientRect();

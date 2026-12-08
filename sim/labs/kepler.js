@@ -306,13 +306,12 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
     const pp = P(rp, 0), pa = P(-ra, 0);
     for (const [pt, label, right] of [[pp, `近日點 ${fmt(rp)} AU`, true], [pa, `遠日點 ${fmt(ra)} AU`, false]]) {
       ctx.fillStyle = '#1f2933'; ctx.beginPath(); ctx.arc(pt.x, pt.y, 3, 0, TAU); ctx.fill();
-      ctx.font = `12px ${FONT}`; ctx.fillStyle = '#475569';
-      ctx.textBaseline = 'top';
-      ctx.textAlign = right ? 'left' : 'right';
-      let tx = right ? pt.x + 6 : pt.x - 6;
-      const tw = ctx.measureText(label).width;
+      // 標籤放在軸線下方、用白底標籤框，壓在扇形上也看得清楚
+      ctx.font = `700 13px ${FONT}`;
+      const tw = ctx.measureText(label).width + 20;
+      let tx = right ? pt.x + 4 : pt.x - 4;
       if (right) tx = Math.min(tx, box.x + box.w - 6 - tw); else tx = Math.max(tx, box.x + 6 + tw);
-      ctx.fillText(label, tx, pt.y + 8);
+      api.drawSceneLabel(ctx, tx, pt.y + 8, label, right ? 'left' : 'right');
     }
 
     // 太陽
@@ -334,7 +333,9 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
       ctx.save(); ctx.font = `700 13px ${FONT}`; ctx.fillStyle = '#15803d';
       ctx.textAlign = ux >= 0 ? 'left' : 'right'; ctx.textBaseline = uy > 0 ? 'top' : 'bottom';
       ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 4; ctx.lineJoin = 'round';
-      const vt = `v = ${fmt(now.v * AUYR_KMS)} km/s`, vx = tip.x + (ux >= 0 ? 6 : -6), vy = tip.y + (uy > 0 ? 4 : -4);
+      const vt = `v = ${fmt(now.v * AUYR_KMS)} km/s`, vw = ctx.measureText(vt).width, vy = tip.y + (uy > 0 ? 4 : -4);
+      let vx = tip.x + (ux >= 0 ? 6 : -6);
+      if (ux >= 0) vx = Math.min(vx, box.x + box.w - 6 - vw); else vx = Math.max(vx, box.x + 6 + vw);
       ctx.strokeText(vt, vx, vy); ctx.fillText(vt, vx, vy);
       ctx.restore();
     }
@@ -421,10 +422,11 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
     const cx = toX(a ** 3), cyy = toY(T * T);
     ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 2.4;
     ctx.beginPath(); ctx.arc(cx, cyy, 8, 0, TAU); ctx.stroke();
-    // 圖例：目前軌道（放在左上角，避免和行星名稱重疊）
-    ctx.beginPath(); ctx.arc(left + 15, top + 33, 6, 0, TAU); ctx.stroke();
-    ctx.fillStyle = '#ea580c'; ctx.font = `700 13px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText(`目前軌道 a = ${fmt(a)} AU`, left + 27, top + 33);
+    // 圖例：目前軌道（放在右下角：行星都在對角線上，右下角是空的）
+    ctx.fillStyle = '#ea580c'; ctx.font = `700 13px ${FONT}`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    const legend = `目前軌道 a = ${fmt(a)} AU`, legendW = ctx.measureText(legend).width;
+    ctx.fillText(legend, right - 8, bottom - 14);
+    ctx.beginPath(); ctx.arc(right - 20 - legendW, bottom - 14, 6, 0, TAU); ctx.stroke();
     ctx.restore();
   }
 

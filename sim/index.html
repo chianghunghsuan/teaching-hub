@@ -39,6 +39,7 @@
           <button type="button" class="tab" data-category="physical" role="tab" aria-selected="false">物理光學</button>
           <button type="button" class="tab" data-category="imaging" role="tab" aria-selected="false">成像</button>
           <button type="button" class="tab" data-category="mechanics" role="tab" aria-selected="false">力學</button>
+          <button type="button" class="tab" data-category="thermal" role="tab" aria-selected="false">熱學</button>
           <button type="button" class="tab" data-category="electromagnetism" role="tab" aria-selected="false">電磁</button>
           <button type="button" class="tab" data-category="astronomy" role="tab" aria-selected="false">天文</button>
           <button type="button" class="tab" data-category="modern" role="tab" aria-selected="false">近代物理</button>
@@ -225,6 +226,7 @@
             <input id="dop-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.5">
           </div>
         </div>
+        <div class="presets" role="group" aria-label="都卜勒情境"><button type="button" class="preset" data-set='{"dop-mode": "source", "dop-direction": "approach", "dop-c": "16", "dop-vs": "6", "dop-vo": "0"}'>救護車駛近</button><button type="button" class="preset" data-set='{"dop-mode": "source", "dop-direction": "recede", "dop-c": "16", "dop-vs": "6", "dop-vo": "0"}'>救護車遠離</button><button type="button" class="preset" data-set='{"dop-mode": "observer", "dop-direction": "approach", "dop-c": "16", "dop-vs": "0", "dop-vo": "6"}'>跑向靜止波源</button><button type="button" class="preset" data-set='{"dop-mode": "source", "dop-direction": "approach", "dop-c": "12", "dop-vs": "18", "dop-vo": "0"}'>波源超音速：震波</button></div>
         <section class="teacher-note">
           <p><strong>講法：</strong>先選「波源移動」，指著橘色小點說明每一圈波面都是從過去的位置發出的；再看現在的波源已經往前走，所以前方波面中心彼此更近。接著改成「觀察者移動」，比較波面沒有被壓縮時，觀察者仍會因為穿越波峰速率改變而聽到頻率不同。</p>
           <p><strong>強調：</strong>介質中的波速由介質決定。都卜勒效應改變的是觀察到的頻率與波長，不是聲波在空氣中的速率。</p>
@@ -328,6 +330,7 @@
             <input id="dbl-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.35">
           </div>
         </div>
+        <div class="presets" role="group" aria-label="雙狹縫比較"><button type="button" class="preset" data-set='{"dbl-lambda-in": "650", "dbl-d": "0.35", "dbl-D": "2"}'>紅光 650 nm</button><button type="button" class="preset" data-set='{"dbl-lambda-in": "430", "dbl-d": "0.35", "dbl-D": "2"}'>藍紫光 430 nm</button><button type="button" class="preset" data-set='{"dbl-lambda-in": "550", "dbl-d": "0.7", "dbl-D": "2"}'>縫距加倍</button><button type="button" class="preset" data-set='{"dbl-lambda-in": "550", "dbl-d": "0.35", "dbl-D": "4"}'>屏幕移遠一倍</button><button type="button" class="preset" data-set='{"dbl-lambda-in": "550", "dbl-d": "0.35", "dbl-D": "2", "dbl-a": "0.08"}'>回到預設</button></div>
         <div class="checks">
           <label class="check"><input type="checkbox" id="dbl-show-source" checked>顯示完整發波流程</label>
           <label class="check"><input type="checkbox" id="dbl-show-waves" checked>顯示雙狹縫次波</label>
@@ -550,6 +553,7 @@
             <input id="mirror-particle-speed" type="range" min="0.15" max="1.4" step="0.05" value="0.55">
           </div>
         </div>
+        <div class="presets" role="group" aria-label="凹凸面鏡情境"><button type="button" class="preset" data-set='{"mirror-type": "concave", "mirror-f": "25", "mirror-do": "75"}'>物在 2F 外：倒立縮小</button><button type="button" class="preset" data-set='{"mirror-type": "concave", "mirror-f": "25", "mirror-do": "50"}'>物在 2F：倒立等大</button><button type="button" class="preset" data-set='{"mirror-type": "concave", "mirror-f": "25", "mirror-do": "35"}'>物在 F～2F：倒立放大</button><button type="button" class="preset" data-set='{"mirror-type": "concave", "mirror-f": "25", "mirror-do": "15"}'>物在 F 內：化妝鏡</button><button type="button" class="preset" data-set='{"mirror-type": "convex", "mirror-f": "25", "mirror-do": "60"}'>凸面鏡：路口反光鏡</button></div>
         <div class="checks">
           <label class="check" id="mirror-ray-parallel-label"><input type="checkbox" id="mirror-ray-parallel" checked>第 1 條：平行主軸光線</label>
           <label class="check" id="mirror-ray-vertex-label"><input type="checkbox" id="mirror-ray-vertex" checked>第 2 條：頂點光線</label>
@@ -608,6 +612,7 @@
             <input id="lens-ho" type="range" min="5" max="30" step="1" value="18">
           </div>
         </div>
+        <div class="presets" role="group" aria-label="透鏡情境"><button type="button" class="preset" data-set='{"lens-type": "convex", "lens-f": "25", "lens-do": "75"}'>2F 外：相機</button><button type="button" class="preset" data-set='{"lens-type": "convex", "lens-f": "25", "lens-do": "35"}'>F～2F：投影機</button><button type="button" class="preset" data-set='{"lens-type": "convex", "lens-f": "25", "lens-do": "15"}'>F 內：放大鏡</button><button type="button" class="preset" data-set='{"lens-type": "concave", "lens-f": "25", "lens-do": "45"}'>凹透鏡：近視眼鏡</button></div>
         <div class="checks">
           <label class="check"><input type="checkbox" id="lens-ray-parallel" checked>第 1 條：平行主軸光線</label>
           <label class="check"><input type="checkbox" id="lens-ray-center" checked>第 2 條：通過光心光線</label>
@@ -687,7 +692,7 @@
             </div>
           </div>
           <div class="values" aria-live="polite">
-            <div class="badge" id="tri-angle">3 面鏡｜內夾角 145°<small>人物所在一側的相鄰鏡面夾角</small></div>
+            <div class="badge" id="tri-angle">3 面鏡｜內夾角 108°<small>人物所在一側的相鄰鏡面夾角</small></div>
             <div class="badge" id="tri-order">計算至第 3 次反射<small>共檢查 21 條反射序列</small></div>
             <div class="badge" id="tri-count">可見像計算中<small>重合位置只計一次</small></div>
             <div class="badge" id="tri-status">有限鏡面驗證<small>排除光線打不到鏡面的候選像</small></div>
@@ -701,8 +706,8 @@
               <input id="tri-mirror-count" type="range" min="1" max="7" step="1" value="3">
             </div>
             <div class="control">
-              <label for="tri-angle-in">相鄰面鏡內夾角：<span id="tri-angle-out">145°</span></label>
-              <input id="tri-angle-in" type="range" min="30" max="180" step="1" value="145">
+              <label for="tri-angle-in">相鄰面鏡內夾角：<span id="tri-angle-out">108°</span></label>
+              <input id="tri-angle-in" type="range" min="30" max="180" step="1" value="108">
             </div>
             <div class="control">
               <label for="tri-distance">人物距中鏡：<span id="tri-distance-out">85 cm</span></label>
@@ -773,7 +778,7 @@
         </div>
 
         <div id="optics-view-camera" class="optics-view">
-          <div class="module-head"><div><h2>相機曝光成像</h2><p class="module-copy">頭頂的光在感光元件下方會聚；腳底的光在上方會聚，因此形成倒立實像。鏡頭移動會改變對焦，光圈影響進光量和失焦圈。F、2F 與物距採示意比例；自動光圈是教學預設，不是物距必然決定的值。</p></div></div>
+          <div class="module-head"><div><h2>相機曝光成像</h2><p class="module-copy">頭頂的光在感光元件下方會聚；腳底的光在上方會聚，因此形成倒立實像。鏡頭移動會改變對焦，光圈影響進光量和失焦圈。F、2F 與物距採示意比例；自動光圈是教學預設，不是物距必然決定的值。</p></div><div class="legend"><span style="color:#2679ad"><i class="dot"></i>頭頂發出的光</span><span style="color:#b87934"><i class="dot"></i>腳底（主軸上）發出的光</span><span style="color:#0f766e"><i class="dot"></i>實際成像位置（虛線，失焦時）</span></div></div>
           <div class="values"><div class="badge" id="camera-image-distance">理論像距</div><div class="badge" id="camera-lens-position">鏡頭到感光元件</div><div class="badge" id="camera-blur">散焦圈直徑</div><div class="badge" id="camera-status">對焦狀態</div></div>
           <div class="plot-wrap"><canvas id="camera-canvas" role="img" aria-label="頭頂與腳底光線經鏡頭後，在感光元件形成上下顛倒的人像。"></canvas></div>
           <div class="controls"><div class="control"><label for="camera-object">人物距鏡頭：<span id="camera-object-out">2.00 m</span></label><input id="camera-object" type="range" min="0.35" max="5" step="0.005" value="2"></div><div class="control"><label for="camera-focus">鏡頭到感光元件：<span id="camera-focus-out">51.3 mm</span></label><input id="camera-focus" type="range" min="50" max="59" step="0.1" value="51.3"></div><div class="control"><label for="camera-aperture">光圈直徑：<span id="camera-aperture-out">20 mm</span></label><input id="camera-aperture" type="range" min="5" max="28" step="1" value="20"></div></div>
@@ -905,7 +910,7 @@
         </div>
 
         <div id="mechanics-view-skater" class="topic-view">
-          <div class="module-head"><div><h2>滑冰者收手，為何轉得更快？</h2><p class="module-copy">外力矩很小時，手臂靠近轉軸使轉動慣量 <span data-latex="I"></span> 減小；同一個角動量 <span data-latex="L=I\omega"></span> 對應更大的角速度。追蹤衣服上的亮點，比較每一秒轉過的角度。</p></div></div>
+          <div class="module-head"><div><h2>滑冰者收手，為何轉得更快？</h2><p class="module-copy">外力矩很小時，手臂靠近轉軸使轉動慣量 <span data-latex="I"></span> 減小；同一個角動量 <span data-latex="L=I\omega"></span> 對應更大的角速度。追蹤衣服上的亮點，比較每一秒轉過的角度。</p></div><div class="legend"><span style="color:#178a93"><i class="dot"></i>手臂</span><span style="color:#d6a400"><i class="dot"></i>衣袖亮點（看轉速）</span><span style="color:#dc7747"><i class="dot"></i>伸手時同 1 秒的轉角</span><span style="color:#0f766e"><i class="dot"></i>現在同 1 秒的轉角</span></div></div>
           <div class="values"><div class="badge" id="skater-inertia">轉動慣量 <span data-latex="I"></span> = 0.0 kg·m²</div><div class="badge" id="skater-omega">角速度 <span data-latex="\omega"></span> = 0.0 rad/s</div><div class="badge" id="skater-angular">角動量 <span data-latex="L"></span> = 0.0 kg·m²/s</div><div class="badge" id="skater-period">轉一圈需 0.0 s</div></div>
           <div class="plot-wrap"><canvas id="skater-canvas" role="img" aria-label="滑冰者手臂由伸展收回，身體與亮點明顯加速旋轉，旁邊比較同一秒轉過的角度。"></canvas></div>
           <div class="controls"><div class="control"><label for="skater-arms">手臂伸展程度：<span id="skater-arms-out">100%</span></label><input id="skater-arms" type="range" min="0" max="100" step="1" value="100"></div><div class="control"><label for="skater-speed">播放速度：<span id="skater-speed-out">0.50x</span></label><input id="skater-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.5"></div></div>
@@ -1190,7 +1195,7 @@
       </section>
 
       <section id="panel-mirage" class="panel" role="tabpanel">
-        <div class="module-head"><div><h2>海市蜃樓：熱路面與冷海面</h2><p class="module-copy" id="mirage-intro">逐層計算折射與轉向；樹上各點的光束若在眼前交會，會形成一條傾斜的實像焦線。光線交會後繼續進眼，眼睛仍能看見倒立影像。折射率差與圖上距離均為教學放大示意。</p></div></div>
+        <div class="module-head"><div><h2>海市蜃樓：熱路面與冷海面</h2><p class="module-copy" id="mirage-intro">逐層計算折射與轉向；樹上各點的光束若在眼前交會，會形成一條傾斜的實像焦線。光線交會後繼續進眼，眼睛仍能看見倒立影像。折射率差與圖上距離均為教學放大示意。</p></div><div class="legend"><span style="color:#07829a"><i class="dot"></i>光線</span><span style="color:#d9a077"><i class="dot"></i>層界面折射點</span><span style="color:#c64f45"><i class="dot"></i>轉向（全反射）點</span><span style="color:#c2703d"><i class="dot"></i>暖色層＝熱空氣（n 較小）</span></div></div>
         <div class="lesson-steps" role="group" aria-label="海市蜃樓視圖"><button class="mirage-scene active" type="button" data-mirage-scene="layers" aria-pressed="true">熱路面：逐層折射</button><button class="mirage-scene" type="button" data-mirage-scene="tree" aria-pressed="false">熱路面：樹與倒像</button><button class="mirage-scene" type="button" data-mirage-scene="sea" aria-pressed="false">冷海面：上蜃景</button></div>
         <div class="values"><div class="badge" id="mirage-index">上層與近地折射率差</div><div class="badge" id="mirage-turn">最低光線高度</div><div class="badge" id="mirage-status">下蜃景</div></div>
         <div class="plot-wrap"><canvas id="mirage-canvas" role="img" aria-label="同一樹點的小光束在眼前聚焦後發散進入眼睛，五個物點形成斜的實像焦線；角度視野顯示完整倒立樹像。"></canvas></div>
@@ -1202,7 +1207,7 @@
       </section>
 
       <section id="panel-rainbow" class="panel" role="tabpanel">
-        <div class="module-head"><div><h2>彩虹：水滴內的折射與一次反射</h2><p class="module-copy">陽光由觀察者背後射向水滴。主虹光路依序經過入射折射、滴內一次反射、出射折射；不同顏色由不同角度送回眼睛。</p></div></div>
+        <div class="module-head"><div><h2>彩虹：水滴內的折射與一次反射</h2><p class="module-copy">陽光由觀察者背後射向水滴。主虹光路依序經過入射折射、滴內一次反射、出射折射；不同顏色由不同角度送回眼睛。</p></div><div class="legend"><span style="color:#d74d49"><i class="dot"></i>紅光路徑</span><span style="color:#7256b2"><i class="dot"></i>紫光路徑</span><span style="color:#233e53"><i class="dot"></i>反太陽點</span><span style="color:#475569"><i class="dot" style="background:linear-gradient(90deg,#ff0000,#ffff00,#00c000,#0060ff,#8000ff)"></i>天空：主虹（亮）與副虹（淡）</span></div></div>
         <div class="values"><div class="badge" id="rainbow-red">紅光主虹角度</div><div class="badge" id="rainbow-violet">紫光主虹角度</div><div class="badge" id="rainbow-status">虹頂仰角</div></div>
         <div class="plot-wrap"><canvas id="rainbow-canvas" role="img" aria-label="放大水滴顯示一次內反射光路與紅紫光出射角，另一側顯示以反太陽點為中心的主虹。"></canvas></div>
         <div class="controls"><div class="control"><label for="rainbow-sun">太陽仰角：<span id="rainbow-sun-out">15°</span></label><input id="rainbow-sun" type="range" min="0" max="40" step="1" value="15"></div><div class="control"><label for="rainbow-size">水滴示意大小：<span id="rainbow-size-out">100%</span></label><input id="rainbow-size" type="range" min="65" max="125" step="1" value="100"></div><div class="control"><label for="rainbow-speed">播放速度：<span id="rainbow-speed-out">0.35x</span></label><input id="rainbow-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.35"></div></div>
@@ -1249,7 +1254,7 @@
       </section>
 
       <section id="panel-aberration" class="panel" role="tabpanel">
-        <div class="module-head"><div><h2>球面像差與拋物面鏡</h2><p class="module-copy" id="aberration-copy">用相同的頂點曲率與鏡面口徑，觀察軸上平行光經拋物面反射後是否共焦；再切換球面鏡比較。</p></div></div>
+        <div class="module-head"><div><h2>球面像差與拋物面鏡</h2><p class="module-copy" id="aberration-copy">用相同的頂點曲率與鏡面口徑，觀察軸上平行光經拋物面反射後是否共焦；再切換球面鏡比較。</p></div><div class="legend"><span style="color:#2870b8"><i class="dot"></i>近軸光</span><span style="color:#188f8b"><i class="dot"></i>中間光</span><span style="color:#dc6339"><i class="dot"></i>邊緣光</span><span style="color:#425667"><i class="dot"></i>局部法線（虛線）</span></div></div>
         <div class="lesson-steps" role="group" aria-label="聚焦元件種類">
           <button type="button" class="aberration-mode active" data-aberration="parabola" aria-pressed="true">拋物面鏡</button>
           <button type="button" class="aberration-mode" data-aberration="sphere" aria-pressed="false">球面鏡</button>
@@ -1272,7 +1277,7 @@
       </section>
 
       <section id="panel-film" class="panel" role="tabpanel">
-        <div class="module-head"><div><h2>薄膜干涉</h2><p class="module-copy">上、下表面的反射光沿同方向離開薄膜；圖中膜厚和橫向距離為方便觀察而放大，實際兩束光會重疊。光程差與反射相位決定增強或減弱；反射率計算也包含膜內更高次的反射。</p></div></div>
+        <div class="module-head"><div><h2>薄膜干涉</h2><p class="module-copy">上、下表面的反射光沿同方向離開薄膜；圖中膜厚和橫向距離為方便觀察而放大，實際兩束光會重疊。光程差與反射相位決定增強或減弱；反射率計算也包含膜內更高次的反射。</p></div><div class="legend"><span style="color:#2563eb"><i class="dot"></i>① 上表面反射</span><span style="color:#ea580c"><i class="dot"></i>② 下表面反射</span><span style="color:#15803d"><i class="dot"></i>①＋② 合成</span><span style="color:#126c79"><i class="dot"></i>反射光譜曲線</span></div></div>
         <div class="values" aria-live="polite">
           <div class="badge" id="film-path">往返光程 = 0 nm</div>
           <div class="badge" id="film-phase">相位差 = <span data-latex="0\pi"></span></div>
@@ -1473,7 +1478,7 @@
         </div>
 
         <div id="em-view-bell" class="em-view">
-          <div class="module-head"><div><h2>自斷電電鈴</h2><p class="module-copy">按下按鈕後，接點閉合使線圈通電，電磁鐵吸引銜鐵並敲響鈴碗；銜鐵移動又拉開接點，磁場消退，彈簧把它拉回。接點重新接通後，循環自行重複。</p></div></div>
+          <div class="module-head"><div><h2>自斷電電鈴</h2><p class="module-copy">按下按鈕後，接點閉合使線圈通電，電磁鐵吸引銜鐵並敲響鈴碗；銜鐵移動又拉開接點，磁場消退，彈簧把它拉回。接點重新接通後，循環自行重複。</p></div><div class="legend"><span style="color:#c9953f"><i class="dot"></i>線圈</span><span style="color:#e89548"><i class="dot"></i>線圈電流</span><span style="color:#0e9aa7"><i class="dot"></i>銜鐵位移</span><span style="color:#596970"><i class="dot"></i>鐵芯與銜鐵</span></div></div>
           <div class="values"><div class="badge" id="bell-circuit">電路未通</div><div class="badge" id="bell-current-badge">線圈電流</div><div class="badge" id="bell-field-badge">鐵芯磁性</div><div class="badge" id="bell-strikes">敲擊次數</div></div>
           <div class="plot-wrap"><canvas id="bell-canvas" role="img" aria-label="電鈴的電池、按鈕、線圈、鐵芯、銜鐵、接點、彈簧與鈴碗；按鈕按下後，接點自行通斷並帶動敲擊。下方顯示電流與銜鐵位移。"></canvas></div>
           <div class="presets"><button type="button" class="preset" id="bell-power" aria-pressed="false">按下按鈕</button><button type="button" class="preset" id="bell-reset">重設電鈴</button><label class="check"><input id="bell-audio" type="checkbox">敲擊音效</label></div>
@@ -1537,7 +1542,7 @@
           <div class="checks"><label class="check"><input id="sel-show-comparison" type="checkbox" checked>同時顯示其他速度</label><label class="check"><input id="sel-show-force" type="checkbox" checked>顯示粒子受力</label></div>
         </div>
         <div id="em-view-spectrometer" class="em-view">
-          <div class="module-head"><div><h2>質譜儀：先選速度，再依質量分離</h2><p class="module-copy">離子先穿過 <span data-latex="E"></span> 與 <span data-latex="B"></span> 交叉的速度選擇器，只有 <span data-latex="v=E/B"></span> 的粒子筆直通過。進入均勻磁場後，磁力只改變方向；不同質量畫出不同半徑，落在不同偵測位置。</p></div></div>
+          <div class="module-head"><div><h2>質譜儀：先選速度，再依質量分離</h2><p class="module-copy">離子先穿過 <span data-latex="E"></span> 與 <span data-latex="B"></span> 交叉的速度選擇器，只有 <span data-latex="v=E/B"></span> 的粒子筆直通過。進入均勻磁場後，磁力只改變方向；不同質量畫出不同半徑，落在不同偵測位置。</p></div><div class="legend"><span style="color:#d39b22"><i class="dot"></i>離子</span><span style="color:#26b39a"><i class="dot"></i>較輕同位素</span><span style="color:#f08c63"><i class="dot"></i>較重同位素</span><span style="color:#3776b7"><i class="dot"></i>× 磁場進入紙面</span></div></div>
           <div class="values"><div class="badge" id="spec-velocity">選定速度 = 0 m/s</div><div class="badge" id="spec-light">輕同位素半徑 = 0 m</div><div class="badge" id="spec-heavy">重同位素半徑 = 0 m</div><div class="badge" id="spec-spacing">落點間距 = 0 m</div></div>
           <div class="plot-wrap lab-instrument"><canvas id="spectrometer-canvas" role="img" aria-label="離子先在交叉電磁場速度選擇器中直行，再進入磁分析室，不同質量彎出不同半徑而落在不同偵測點。"></canvas></div>
           <div class="controls"><div class="control"><label for="spec-e">選速電場 <span data-latex="E"></span>：<span id="spec-e-out">4.0 kV/m</span></label><input id="spec-e" type="range" min="1" max="8" step="0.1" value="4"></div><div class="control"><label for="spec-b-select">選速磁場 <span data-latex="B_1"></span>：<span id="spec-b-select-out">0.80 T</span></label><input id="spec-b-select" type="range" min="0.3" max="1.2" step="0.02" value="0.8"></div><div class="control"><label for="spec-b-analyze">分析磁場 <span data-latex="B_2"></span>：<span id="spec-b-analyze-out">0.006 T</span></label><input id="spec-b-analyze" type="range" min="0.002" max="0.012" step="0.0002" value="0.006"></div><div class="control"><label for="spec-mass">較輕同位素質量：<span id="spec-mass-out">20 u</span></label><input id="spec-mass" type="range" min="12" max="40" step="1" value="20"></div><div class="control"><label for="spec-speed">播放速度：<span id="spec-speed-out">0.35x</span></label><input id="spec-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.35"></div></div>
@@ -1619,6 +1624,7 @@
 
   <script src="vendor/katex.min.js"></script>
   <script src="labs.js"></script>
+  <script src="lab-notes.js"></script>
   <script src="labs/beats.js"></script>
   <script src="labs/aircolumn.js"></script>
   <script src="labs/echo.js"></script>
@@ -1628,6 +1634,23 @@
   <script src="labs/orbitdoppler.js"></script>
   <script src="labs/spectra.js"></script>
   <script src="labs/photoelectric.js"></script>
+  <script src="labs/projectile.js"></script>
+  <script src="labs/collision.js"></script>
+  <script src="labs/incline.js"></script>
+  <script src="labs/coaster.js"></script>
+  <script src="labs/resonance.js"></script>
+  <script src="labs/efield.js"></script>
+  <script src="labs/circuit.js"></script>
+  <script src="labs/wirefield.js"></script>
+  <script src="labs/transformer.js"></script>
+  <script src="labs/malus.js"></script>
+  <script src="labs/gas.js"></script>
+  <script src="labs/moonphase.js"></script>
+  <script src="labs/seasons.js"></script>
+  <script src="labs/tides.js"></script>
+  <script src="labs/hubble.js"></script>
+  <script src="labs/blackbody.js"></script>
+  <script src="labs/decay.js"></script>
   <script src="sim.js"></script>
 </body>
 </html>

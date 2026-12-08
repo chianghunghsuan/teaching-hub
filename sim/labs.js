@@ -5,6 +5,7 @@ window.SIM_CATEGORY_NAMES = {
   "physical": "物理光學",
   "imaging": "成像",
   "mechanics": "力學",
+  "thermal": "熱學",
   "electromagnetism": "電磁",
   "astronomy": "天文",
   "modern": "近代物理"
@@ -33,7 +34,8 @@ window.SIM_LABS = {
   physical: [
     ["double","雙狹縫干涉"],
     ["single","單狹縫繞射"],
-    ["film","薄膜干涉"]
+    ["film","薄膜干涉"],
+    ["malus","偏振片與馬呂斯定律"]
   ],
   imaging: [
     ["mirror","面鏡成像"],
@@ -50,7 +52,15 @@ window.SIM_LABS = {
     ["skater","滑冰者與角動量"],
     ["precession","角動量與進動"],
     ["pulley","滑輪組"],
-    ["shm","單擺與簡諧運動"]
+    ["shm","單擺與簡諧運動"],
+    ["projectile","拋體運動"],
+    ["collision","碰撞與動量守恆"],
+    ["incline","斜面與摩擦力"],
+    ["coaster","雲霄飛車與能量守恆"],
+    ["resonance","受迫振動與共振"]
+  ],
+  thermal: [
+    ["gas","氣體分子運動與壓力"]
   ],
   electromagnetism: [
     ["brake","磁煞車"],
@@ -60,15 +70,25 @@ window.SIM_LABS = {
     ["selector","速度選擇器"],
     ["spectrometer","質譜儀"],
     ["cyclotron","粒子加速器（迴旋）"],
-    ["lenz","冷次定律"]
+    ["lenz","冷次定律"],
+    ["efield","電場與等位線"],
+    ["circuit","串並聯電路"],
+    ["wirefield","電流的磁效應"],
+    ["transformer","變壓器"]
   ],
   astronomy: [
     ["retrograde","行星逆行"],
     ["kepler","克卜勒定律"],
-    ["orbitdoppler","視向速度與都卜勒"]
+    ["orbitdoppler","視向速度與都卜勒"],
+    ["moonphase","月相"],
+    ["seasons","四季成因"],
+    ["tides","潮汐"],
+    ["hubble","哈伯定律與宇宙膨脹"]
   ],
   modern: [
     ["spectra","氣體放電光譜"],
-    ["photoelectric","光電效應"]
+    ["photoelectric","光電效應"],
+    ["blackbody","黑體輻射"],
+    ["decay","放射性衰變與半衰期"]
   ]
 };
