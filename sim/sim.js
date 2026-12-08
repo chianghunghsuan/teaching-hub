@@ -1816,11 +1816,14 @@
       fieldCanvas.width = fw; fieldCanvas.height = fh;
       const fieldCtx = fieldCanvas.getContext('2d');
       const image = fieldCtx.createImageData(fw, fh);
-      const displacement = (x, y) => {
+      const parts = (x, y, t) => {
         const r1 = Math.hypot(x - source1.x, y - source1.y);
         const r2 = Math.hypot(x - source2.x, y - source2.y);
-        const u1 = Math.cos(2 * Math.PI * (r1 * f1 / speed - time * f1));
-        const u2 = a2 * Math.cos(2 * Math.PI * (r2 * f2 / speed - time * f2) + phase);
+        return [Math.cos(2 * Math.PI * (r1 * f1 / speed - t * f1)),
+          a2 * Math.cos(2 * Math.PI * (r2 * f2 / speed - t * f2) + phase)];
+      };
+      const displacement = (x, y, t = time) => {
+        const [u1, u2] = parts(x, y, t);
         return view === 'first' ? u1 : view === 'second' ? u2 : u1 + u2;
       };
       for (let py = 0; py < fh; py += 1) {
@@ -1847,6 +1850,38 @@
       ctx.strokeStyle = '#d71f4e'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(probeX, probeY, 9, 0, 2 * Math.PI); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(probeX - 15, probeY); ctx.lineTo(probeX + 15, probeY); ctx.moveTo(probeX, probeY - 15); ctx.lineTo(probeX, probeY + 15); ctx.stroke();
+      if ($('w2-show-graph').checked) {
+        // Displacement-time graph at the probe: the last 6 s, newest on the right.
+        const gw = Math.min(w - 24, Math.max(260, w * .36)), gh = Math.min(130, h * .30);
+        const gx = w - gw - 12, gy = h - gh - 12;
+        const span = 6, amp = 1 + a2;
+        ctx.fillStyle = 'rgba(255,255,255,.93)'; ctx.strokeStyle = 'rgba(148,163,184,.6)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.roundRect(gx, gy, gw, gh, 8); ctx.fill(); ctx.stroke();
+        const px0 = gx + 12, pw = gw - 24, py0 = gy + 26, ph = gh - 40, mid = py0 + ph / 2;
+        ctx.strokeStyle = '#cbd5e1'; ctx.beginPath(); ctx.moveTo(px0, mid); ctx.lineTo(px0 + pw, mid); ctx.stroke();
+        const curve = (pick, color, width) => {
+          ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
+          for (let i = 0; i <= 200; i += 1) {
+            const t = time - span + span * i / 200;
+            const [u1, u2] = parts(probeX, probeY, t);
+            const value = pick(u1, u2);
+            const x = px0 + pw * i / 200, y = mid - value / amp * ph / 2;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        };
+        if (view !== 'second') curve((u1) => u1, 'rgba(19,95,117,.45)', 1.4);
+        if (view !== 'first') curve((u1, u2) => u2, 'rgba(164,82,41,.45)', 1.4);
+        if (view === 'sum') curve((u1, u2) => u1 + u2, '#d71f4e', 2.4);
+        ctx.fillStyle = '#d71f4e'; ctx.beginPath(); ctx.arc(px0 + pw, mid - displacement(probeX, probeY) / amp * ph / 2, 4, 0, 2 * Math.PI); ctx.fill();
+        ctx.font = '700 12px "Times New Roman", "Tinos", "DFKai-SB", serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = '#334155'; ctx.fillText('觀測點位移–時間（最近 6 s）', gx + 12, gy + 18);
+        ctx.font = '600 11px "Times New Roman", "Tinos", "DFKai-SB", serif';
+        ctx.fillStyle = '#135f75'; ctx.fillText('S1', gx + gw - 92, gy + 18);
+        ctx.fillStyle = '#a45229'; ctx.fillText('S2', gx + gw - 70, gy + 18);
+        ctx.fillStyle = '#d71f4e'; ctx.fillText('合成', gx + gw - 48, gy + 18);
+        ctx.fillStyle = '#64748b'; ctx.fillText('現在 →', gx + gw - 46, gy + gh - 4);
+      }
       setText('w2-f1-out', f1.toFixed(2) + ' Hz');
       setText('w2-f2-out', f2.toFixed(2) + ' Hz');
       setText('w2-a2-out', a2.toFixed(2) + ' 倍');
@@ -5939,6 +5974,17 @@
       return { kicks, offset, focus, light: light / totalWeight };
     }
 
+    // A planet shows a small disc, so its light reaches us along many paths that
+    // twinkle independently; averaging them smooths the brightness.
+    function planetScintillation(t, elevation, turbulence) {
+      const parts = 12;
+      let light = 0;
+      for (let k = 0; k < parts; k += 1) {
+        light += scintillationSample(t * (1 + k * .037) + k * 7.31, elevation, turbulence).light;
+      }
+      return light / parts;
+    }
+
     function drawScintillationModel(ctx, w, h, elevation, density, turbulence) {
       const compact = w < 720;
       const scene = { x: 12, y: 12, w: compact ? w - 24 : w * .64 - 16, h: compact ? h * .57 : h - 24 };
@@ -6071,12 +6117,37 @@
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.stroke();
+      const showPlanet = $('scatter-show-planet').checked;
+      const planetLight = showPlanet ? planetScintillation(time, elevation, turbulence) : 0;
+      if (showPlanet) {
+        ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i <= 100; i += 1) {
+          const value = planetScintillation(time - (100 - i) * .035, elevation, turbulence);
+          const x = gx + gw * i / 100;
+          const y = gy + (1 - value) * gh;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.font = '700 12px "Times New Roman", "Tinos", "DFKai-SB", serif';
+        ctx.fillStyle = '#facc15'; ctx.fillText('— 恆星（點光源）', gx + gw - 165, graph.y + 30);
+        ctx.fillStyle = '#fb923c'; ctx.fillText('— 行星 ' + (planetLight * 100).toFixed(0) + '%（視圓面平均）', gx + gw - 165, graph.y + 48);
+        ctx.fillStyle = '#fdba74';
+        ctx.beginPath(); ctx.arc(pupil.x + aperture + 13, pupil.y + 34, 3 + planetLight * 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '600 11px "Times New Roman", "Tinos", "DFKai-SB", serif';
+        ctx.fillText('行星', pupil.x + aperture + 26, pupil.y + 38);
+      }
       ctx.fillStyle = '#fda4af'; ctx.font = '600 11px "Times New Roman", "Tinos", "DFKai-SB", serif';
       ctx.fillText('示意辨識門檻', gx, Math.min(graph.y + graph.h - 10, gy + gh + 18));
       if (!compact) {
         ctx.fillStyle = '#cbd5e1'; ctx.font = '600 12px "Times New Roman", "Tinos", "DFKai-SB", serif';
         ctx.fillText('星點位置固定；亮度會起伏', gx, gy + gh + 35);
         ctx.fillText('亂流偏折與聚焦使進光量改變', gx, gy + gh + 56);
+        if (showPlanet) {
+          ctx.fillStyle = '#fdba74';
+          ctx.fillText('行星有小圓面：許多光路各自閃爍、', gx, gy + gh + 82);
+          ctx.fillText('互相平均，所以亮度較穩定', gx, gy + gh + 101);
+        }
       }
       const arcmin = atmosphericRefractionArcmin(elevation, density);
       setText('scatter-elevation-out', elevation.toFixed(0) + '°');
@@ -7425,6 +7496,56 @@
       ctx.restore();
     }
 
+    // Torque against coil angle for the current speed: with the split ring the torque
+    // stays one way (|cos theta|); without it, it would reverse every half turn.
+    function drawMotorTorqueGraph(ctx, w, h, state, compact) {
+      // On narrow screens there is no free corner beside the rotor, so skip the graph.
+      if (compact || w < 760) return;
+      const gw = Math.min(330, w * .30), gh = 128;
+      const gx = w - gw - 16, gy = h - gh - 52;
+      const k = state.turns * state.B * state.area;
+      const torqueAt = (theta, split) => {
+        const c = Math.cos(theta);
+        if (Math.abs(c) <= Math.sin(motorCommutatorGap)) return 0;
+        const current = Math.max(0, (state.voltage - k * state.omega * Math.abs(c)) / 3.6);
+        return k * current * (split ? Math.abs(c) : c);
+      };
+      const peak = Math.max(.02, k * state.voltage / 3.6, state.load * 1.2);
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,.94)'; ctx.strokeStyle = 'rgba(148,163,184,.6)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(gx, gy, gw, gh, 8); ctx.fill(); ctx.stroke();
+      const px = gx + 30, pw = gw - 42, py = gy + 24, ph = gh - 44, mid = py + ph / 2;
+      const yOf = tau => mid - tau / peak * ph / 2;
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.beginPath(); ctx.moveTo(px, mid); ctx.lineTo(px + pw, mid); ctx.moveTo(px, py); ctx.lineTo(px, py + ph); ctx.stroke();
+      ctx.fillStyle = '#64748b'; ctx.font = '600 10px "Times New Roman", "Tinos", serif'; ctx.textAlign = 'center';
+      [0, 90, 180, 270, 360].forEach(deg => ctx.fillText(deg + '°', px + pw * deg / 360, py + ph + 13));
+      const curve = (split, color, width, dash) => {
+        ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash);
+        ctx.beginPath();
+        for (let i = 0; i <= 180; i += 1) {
+          const theta = i / 180 * 2 * Math.PI, x = px + pw * i / 180, y = yOf(torqueAt(theta, split));
+          i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.stroke(); ctx.setLineDash([]);
+      };
+      curve(false, 'rgba(100,116,139,.55)', 1.4, [4, 4]);
+      curve(true, '#be123c', 2.4, []);
+      ctx.strokeStyle = '#0f766e'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 3]);
+      ctx.beginPath(); ctx.moveTo(px, yOf(state.load)); ctx.lineTo(px + pw, yOf(state.load)); ctx.stroke(); ctx.setLineDash([]);
+      const angle = positiveModulo(state.angle, 2 * Math.PI);
+      const markerX = px + pw * angle / (2 * Math.PI);
+      ctx.fillStyle = '#be123c'; ctx.beginPath(); ctx.arc(markerX, yOf(state.contact ? state.torque : 0), 4.5, 0, 2 * Math.PI); ctx.fill();
+      ctx.textAlign = 'left'; ctx.font = '700 11px "Times New Roman", "Tinos", "DFKai-SB", serif';
+      ctx.fillStyle = '#334155'; ctx.fillText('力矩 τ – 線圈角 θ', gx + 10, gy + 15);
+      ctx.font = '600 10px "Times New Roman", "Tinos", "DFKai-SB", serif';
+      ctx.fillStyle = '#be123c'; ctx.fillText('有換向器', gx + gw - 150, gy + 15);
+      ctx.fillStyle = '#64748b'; ctx.fillText('無換向器', gx + gw - 104, gy + 15);
+      ctx.fillStyle = '#0f766e'; ctx.fillText('負載', gx + gw - 56, gy + 15);
+      ctx.fillStyle = '#64748b'; ctx.fillText('0', px - 12, mid + 4);
+      ctx.restore();
+    }
+
     function drawMotorDiagram() {
       const { ctx, w, h } = resizeCanvas($('motor-canvas'));
       const state = motorState();
@@ -7521,6 +7642,7 @@
       ctx.textAlign = 'left'; ctx.fillText('俯視轉子', 13, 24);
       ctx.fillText('⊙ 向外　⊗ 向內', 13, 44);
       if (!compact) { ctx.textAlign = 'right'; ctx.fillText('每半轉，分裂環交換電刷接點', w - 18, h - 28); }
+      drawMotorTorqueGraph(ctx, w, h, state, compact);
       setText('motor-voltage-out', `${state.voltage.toFixed(1)} V`);
       setText('motor-field-out', `${state.B.toFixed(2)} T`);
       setText('motor-turns-out', state.turns.toFixed(0));
@@ -7772,7 +7894,7 @@
       $('gen-resistance-out').innerHTML = `${resistance} ${math('\\Omega')}`;
       $('gen-flux').innerHTML = `磁通鏈結 ${math('N\\Phi')} = ${flux.toFixed(2)} Wb·turn<small>${math('N\\Phi=NBA\\cos\\theta')}；${math('A=0.010\\,\\mathrm{m}^2')}</small>`;
       $('gen-emf').innerHTML = `感應電壓 ${math('\\varepsilon')} = ${emf.toFixed(2)} V<small>${math('\\varepsilon=-\\frac{d(N\\Phi)}{dt}=NBA\\omega\\sin\\theta')}</small>`;
-      $('gen-power').innerHTML = `負載功率 ${math('P')} = ${power.toFixed(2)} W<small>理想純電阻：${math('P=\\varepsilon^2/R')}</small>`;
+      $('gen-power').innerHTML = `負載功率 ${math('P')} = ${power.toFixed(2)} W<small>理想純電阻：${math('P=\\varepsilon^2/R')}；阻力矩 ${math('\\tau=P/\\omega')} = ${(omega > 0 ? power / omega : 0).toFixed(3)} N·m</small>`;
       $('gen-speed-badge').innerHTML = `轉速 ${rpm} rpm<small>${math('\\theta')} = ${(positiveModulo(theta, 2 * Math.PI) * 180 / Math.PI).toFixed(0)}°；每秒 ${(rpm / 60).toFixed(2)} 圈</small>`;
       ctx.fillStyle = '#f4f7f8'; ctx.fillRect(0, 0, w, h);
       const top = h * .59;
@@ -7879,6 +8001,12 @@
       };
       graph(Math.cos, fluxMid, '#3a739a');
       graph(Math.sin, emfMid, '#b35a3e');
+      if (rpm > 0) {
+        // Counter-torque from the induced current: tau = (NBA)^2 omega sin^2(theta) / R, never negative.
+        ctx.save(); ctx.setLineDash([6, 4]);
+        graph(phase => Math.sin(phase) ** 2, emfMid, '#be123c');
+        ctx.restore();
+      }
       const markerX = chart.x + chart.w * positiveModulo(theta, 4 * Math.PI) / (4 * Math.PI);
       ctx.strokeStyle = '#70808a'; ctx.setLineDash([4, 4]); ctx.beginPath();
       ctx.moveTo(markerX, chart.y); ctx.lineTo(markerX, chart.y + chart.h); ctx.stroke(); ctx.setLineDash([]);
@@ -7892,6 +8020,13 @@
       ctx.textAlign = 'left';
       ctx.fillStyle = '#3a739a'; ctx.fillText('磁通', chart.x + chart.w + 4, fluxMid + 4);
       ctx.fillStyle = '#b35a3e'; ctx.fillText('電壓', chart.x + chart.w + 4, emfMid + 4);
+      if (rpm > 0) {
+        ctx.fillStyle = '#be123c'; ctx.fillText('阻力矩', chart.x + chart.w + 4, emfMid - chart.h * .19 + 4);
+        if (!compact) {
+          ctx.textAlign = 'right'; ctx.font = '600 11px "Times New Roman", "Tinos", "DFKai-SB", serif';
+          ctx.fillText('紅虛線：感應電流受磁力形成的阻力矩 ∝ sin²θ，永遠反抗轉動；外力要一直做功', chart.x + chart.w, chart.y - 6);
+        }
+      }
       if (emRenderView.generator === 'apparatus') ensureEmThree();
       if (emRenderView.generator === 'apparatus' && window.emThree) window.emThree.renderGenerator({
         angle: theta, current: emf / resistance, maxCurrent: .5, turns, B, time,
@@ -8738,8 +8873,10 @@
       if (depth > 42) drawSceneLabel(ctx, 14, (top + bottom) / 2 - 14, `薄膜 n = ${nFilm.toFixed(2)}`);
       drawSceneLabel(ctx, 14, bottom + 13, `基底 n = ${nSubstrate.toFixed(2)}`);
       if (!compact) {
-        drawSceneLabel(ctx, entry.x - 12, top - 36, '① 上表面反射', 'right');
-        drawSceneLabel(ctx, bounce.x + 10, bottom + 12, '② 下表面反射');
+        drawSceneLabel(ctx, entry.x - 12, top - 36, result.r01 < 0
+          ? '① 上表面反射：低 n→高 n，反轉 π' : '① 上表面反射：高 n→低 n，不反轉', 'right');
+        drawSceneLabel(ctx, bounce.x + 10, bottom + 12, Math.abs(result.r12) < 1e-6 ? '② 下表面：n 相同，幾乎不反射'
+          : result.r12 < 0 ? '② 下表面反射：低 n→高 n，反轉 π' : '② 下表面反射：高 n→低 n，不反轉');
         drawSceneLabel(ctx, detectorRight + 8, source.y - 14, '同方向收集');
       }
       if (spectrum) {
@@ -8875,7 +9012,7 @@
       setText('film-wavelength-out', `${lambda} nm`);
       setText('film-angle-out', `${number('film-angle')}°`);
       $('film-path').innerHTML = `往返光程 = ${(2 * nFilm * number('film-thickness') * result.cosFilm).toFixed(0)} nm<small>${math('2n_f t\\cos\\theta_f')}</small>`;
-      $('film-phase').innerHTML = `總相位差 ${math('\\Delta\\phi')} = ${(result.phase / Math.PI).toFixed(2)}${math('\\pi')}<small>包含兩個界面的反射相位</small>`;
+      $('film-phase').innerHTML = `總相位差 ${math('\\Delta\\phi')} = ${(result.phase / Math.PI).toFixed(2)}${math('\\pi')}<small>光程相位 ${(result.delta / Math.PI).toFixed(2)}π；① ${result.r01 < 0 ? '反轉 π' : '不反轉'}、② ${result.r12 < 0 ? '反轉 π' : '不反轉'}${(result.r01 < 0) === (result.r12 < 0) ? '（兩次抵銷）' : '（差 π）'}</small>`;
       $('film-reflectance').innerHTML = `${lambda} nm 反射率 = ${(result.reflectance * 100).toFixed(2)}%<small>斜入射採 s 偏振；含膜內多次反射</small>`;
       $('film-status').innerHTML = spectrum
         ? `<span class="film-color-chip" style="background:${spectrum.color}"></span>白光反射色<small>可見光平均反射 ${(spectrum.meanReflectance * 100).toFixed(1)}% · 色樣自動曝光</small>`
@@ -9607,10 +9744,10 @@
 
     const selectorPathCache = new Map();
 
-    function selectorPath(E, B, velocity) {
-      const key = `${E.toFixed(2)}:${B.toFixed(2)}:${velocity.toFixed(2)}`;
+    function selectorPath(E, B, velocity, charge = 1, massU = 200) {
+      const key = `${E.toFixed(2)}:${B.toFixed(2)}:${velocity.toFixed(2)}:${charge}:${massU}`;
       if (selectorPathCache.has(key)) return selectorPathCache.get(key);
-      const chargeToMass = 1.602176634e-19 / (200 * 1.66053906660e-27);
+      const chargeToMass = charge * 1.602176634e-19 / (massU * 1.66053906660e-27);
       const length = .02;
       const halfGap = .0015;
       const aperture = .00025;
@@ -9643,21 +9780,25 @@
       const B = number('sel-b');
       const velocity = number('sel-v');
       const target = E / B;
-      const path = selectorPath(E, B, velocity);
+      const [charge, massU] = $('sel-ion').value.split(':').map(Number);
+      const sign = Math.sign(charge);
+      const path = selectorPath(E, B, velocity, charge, massU);
+      const ionName = `${massU} u ${Math.abs(charge) === 2 ? '二價' : '一價'}${charge > 0 ? '正' : '負'}離子`;
       setText('sel-e-out', `${E.toFixed(1)} kV/m`);
       setText('sel-b-out', `${B.toFixed(2)} T`);
       setText('sel-v-out', `${velocity.toFixed(1)} km/s`);
       setText('sel-speed-out', `${number('sel-speed').toFixed(2)}x`);
-      $('sel-target').innerHTML = `通過速度 ${target.toFixed(2)} km/s<small>${math('v=E/B')}；只對帶電粒子有效</small>`;
-      $('sel-electric').innerHTML = `電場力 ${math(`${(1.602176634 * E).toFixed(2)}\\times10^{-16}\\,\\mathrm{N}`)}<small>${math('F_E=qE')}；向下</small>`;
-      $('sel-magnetic').innerHTML = `磁場力 ${math(`${(1.602176634 * velocity * B).toFixed(2)}\\times10^{-16}\\,\\mathrm{N}`)}<small>${math('F_B=qvB')}；向上</small>`;
+      $('sel-target').innerHTML = `通過速度 ${target.toFixed(2)} km/s<small>${math('v=E/B')}；與 q、m 無關</small>`;
+      $('sel-electric').innerHTML = `電場力 ${math(`${(1.602176634 * Math.abs(charge) * E).toFixed(2)}\\times10^{-16}\\,\\mathrm{N}`)}<small>${math('F_E=qE')}；${sign > 0 ? "向下" : "向上"}</small>`;
+      $('sel-magnetic').innerHTML = `磁場力 ${math(`${(1.602176634 * Math.abs(charge) * velocity * B).toFixed(2)}\\times10^{-16}\\,\\mathrm{N}`)}<small>${math('F_B=qvB')}；${sign > 0 ? "向上" : "向下"}</small>`;
       const statusText = path.result === 'passed' ? '穿過狹縫' : path.result === 'plate' ? '撞上極板' : '被出口狹縫擋住';
-      const direction = velocity > target ? '磁力較大，向上偏' : velocity < target ? '電力較大，向下偏' : '兩力互相抵銷';
+      const up = sign > 0 ? '上' : '下', down = sign > 0 ? '下' : '上';
+      const direction = velocity > target ? `磁力較大，向${up}偏` : velocity < target ? `電力較大，向${down}偏` : '兩力互相抵銷';
       $('sel-status').classList.toggle('warning', path.result !== 'passed');
       $('sel-status').innerHTML = `${statusText}<small>${direction}</small>`;
 
       const { ctx, w, h } = resizeCanvas($('selector-canvas'));
-      instrumentBackdrop(ctx, w, h, '速度選擇器 · 俯視', '200 u 單價正離子；場區長 20 mm；板距 3 mm；橫縱尺度分別放大');
+      instrumentBackdrop(ctx, w, h, '速度選擇器 · 俯視', `${ionName}；場區長 20 mm；板距 3 mm；橫縱尺度分別放大`);
       const compact = w < 670;
       const left = compact ? 36 : w * .17;
       const right = compact ? w - 42 : w * .80;
@@ -9693,7 +9834,7 @@
         : [];
       const simTime = (time * 2e-6) % (Math.max(.02 / Math.max(velocity * 1000, 1000), 3e-6) * 2.5);
       const drawPath = (testVelocity, selected) => {
-        const track = selected ? path : selectorPath(E, B, testVelocity);
+        const track = selected ? path : selectorPath(E, B, testVelocity, charge, massU);
         const color = selected ? '#087a70' : testVelocity > target ? '#be123c' : '#d27747';
         ctx.save();
         ctx.beginPath(); ctx.rect(left, center - half, right - left, 2 * half); ctx.clip();
@@ -9715,10 +9856,10 @@
             const xx = xMap(p.x), yy = yMap(p.y);
             const delta = velocity * B - E;
             if (Math.abs(delta) < .05) {
-              drawArrow(ctx, xx - 14, yy - 3, xx - 14, yy - 35, '#be123c');
-              drawArrow(ctx, xx + 14, yy + 3, xx + 14, yy + 35, '#d27747');
+              drawArrow(ctx, xx - 14, yy - 3 * sign, xx - 14, yy - 35 * sign, '#be123c');
+              drawArrow(ctx, xx + 14, yy + 3 * sign, xx + 14, yy + 35 * sign, '#d27747');
             } else {
-              drawArrow(ctx, xx + 13, yy, xx + 13, yy + (delta > 0 ? -36 : 36), delta > 0 ? '#be123c' : '#d27747');
+              drawArrow(ctx, xx + 13, yy, xx + 13, yy + (delta > 0 ? -36 : 36) * sign, delta > 0 ? '#be123c' : '#d27747');
             }
           }
         }
@@ -10756,6 +10897,7 @@
         $(id).closest('.check').hidden = name !== 'daylight';
       }
       $('scatter-show-layers').closest('.check').hidden = !starMode;
+      $('scatter-show-planet').closest('.check').hidden = !starMode;
       $('scatter-turbulence').closest('.control').hidden = !starMode;
       $('scatter-type').disabled = starMode || name === 'storm';
       $('scatter-type-control').classList.toggle('is-muted', starMode || name === 'storm');

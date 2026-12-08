@@ -468,6 +468,7 @@
           <div class="control"><label for="w2-distance">波源間距：<span id="w2-distance-out">160 px</span></label><input id="w2-distance" type="range" min="40" max="300" step="5" value="160"></div>
           <div class="control"><label for="w2-speed">播放速度：<span id="w2-speed-out">0.35x</span></label><input id="w2-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.35"></div>
         </div>
+        <div class="checks"><label class="check"><input type="checkbox" id="w2-show-graph" checked>顯示觀測點位移–時間圖（點擊圖面移動紅色觀測點）</label></div>
       </section>
 
       <section id="panel-optics" class="panel" role="tabpanel">
@@ -1175,6 +1176,7 @@
             <label class="check"><input type="checkbox" id="scatter-show-rays" checked>顯示離開直射束的光</label>
             <label class="check"><input type="checkbox" id="scatter-show-bars" checked>顯示各段剩餘通量</label>
             <label class="check" hidden><input type="checkbox" id="scatter-show-layers" checked>顯示大氣分層與擾動</label>
+            <label class="check" hidden><input type="checkbox" id="scatter-show-planet" checked>比較行星（有視圓面，較不閃）</label>
           </div>
           <section class="teacher-note">
             <p><strong>講法：</strong>不是光像撞球一樣被分子彈開。入射電場使分子內束縛的電荷振盪，並向其他方向重新輻射同頻率的光；在瑞利近似下，散射強度約與頻率四次方成正比。先比較紅光與短波光，再看沿途的分子，最後切換正午與夕陽，分清抬頭看的天空光和直視太陽的透射光。紫光雖更易散射，人眼對紫光較不敏感，太陽光的光譜也不能視為各色等量。</p>
@@ -1509,7 +1511,7 @@
           <div class="module-head">
             <div>
               <h2>速度選擇器</h2>
-              <p class="module-copy">帶正電粒子由左進入交叉電磁場。電場力向下、磁場力向上；只有兩力恰好抵銷的速度能穿過右側狹縫。</p>
+              <p class="module-copy">帶電粒子由左進入交叉電磁場。正離子受電場力向下、磁場力向上；負離子兩力都反向。只有兩力恰好抵銷的速度 <span data-latex="v=E/B"></span> 能穿過右側狹縫，與電荷正負、電量和質量都無關。</p>
             </div>
             <div class="legend"><span class="orange"><i class="dot"></i>電場力</span><span class="red"><i class="dot"></i>磁場力</span><span class="green"><i class="dot"></i>通過狹縫</span></div>
           </div>
@@ -1525,6 +1527,12 @@
             <div class="control"><label for="sel-b">磁場 <span data-latex="B"></span>：<span id="sel-b-out">0.80 T</span></label><input id="sel-b" type="range" min="0.2" max="1.2" step="0.02" value="0.8"></div>
             <div class="control"><label for="sel-v">追蹤粒子速度：<span id="sel-v-out">5.0 km/s</span></label><input id="sel-v" type="range" min="1" max="10" step="0.1" value="5"></div>
             <div class="control"><label for="sel-speed">播放速度：<span id="sel-speed-out">0.40x</span></label><input id="sel-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.4"></div>
+            <div class="control"><label for="sel-ion">離子種類</label><select id="sel-ion">
+              <option value="1:200">200 u 一價正離子</option>
+              <option value="-1:200">200 u 一價負離子</option>
+              <option value="1:50">50 u 一價正離子（較輕）</option>
+              <option value="2:200">200 u 二價正離子</option>
+            </select></div>
           </div>
           <div class="checks"><label class="check"><input id="sel-show-comparison" type="checkbox" checked>同時顯示其他速度</label><label class="check"><input id="sel-show-force" type="checkbox" checked>顯示粒子受力</label></div>
         </div>
