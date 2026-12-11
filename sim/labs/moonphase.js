@@ -95,7 +95,7 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
 <div class="plot-wrap"><canvas id="moonphase-canvas" role="img" aria-label="俯視北極的太陽光、地球與月球公轉位置，台灣看到的月相、被照亮比例隨月齡變化圖，以及此刻面向南方的天空。"></canvas></div>
 <div class="controls">
   <div class="control"><label for="moonphase-age">月齡（距新月天數）：<span id="moonphase-age-out">4.5 天</span></label>
-    <input id="moonphase-age" type="range" min="0" max="29.53" step="0.05" value="4.5"></div>
+    <input id="moonphase-age" type="range" min="0" max="29.53" step="0.01" value="4.5"></div>
   <div class="control"><label for="moonphase-hour">台灣當地時刻：<span id="moonphase-hour-out">19:00</span></label>
     <input id="moonphase-hour" type="range" min="0" max="24" step="0.25" value="19"></div>
   <div class="control"><label for="moonphase-speed">播放速度：<span id="moonphase-speed-out">1.00x</span></label>

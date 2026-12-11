@@ -537,6 +537,7 @@ input[type="range"] {
   accent-color: var(--accent);
 }
 input[type="range"]:disabled { opacity: .45; }
+.preset:disabled { opacity: .5; cursor: not-allowed; }
 select, input[type="text"] {
   width: 100%;
   padding: 8px 10px;

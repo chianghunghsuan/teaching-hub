@@ -323,7 +323,7 @@
   <label class="check"><input type="checkbox" id="pe-show-electrons" checked>顯示光電子</label>
 </div>
 <section class="teacher-note">
-  <p><strong>講法：</strong>先按「紅光照鈉」，把強度拉到最大也沒有電子，這是古典波動說解釋不了的地方。換成綠光、紫光，電子出現；再把 V 往負調，看電子被推回，電流在 −V₀ 歸零。最後按「強度加倍」：飽和電流變兩倍，但截止電壓不變。</p>
+  <p><strong>講法：</strong>先按「紅光照鈉」，把強度拉到最大也沒有電子，這是古典波動說解釋不了的地方。換成綠光、紫光，電子出現；再把 V 往負調，看電子被推回，電流在 −V₀ 歸零。最後在「綠光照鈉」或「紫外光照鋅」（強度 50%）按「強度加倍」：強度變成 100%，飽和電流變兩倍（虛線是原來的一半強度），截止電壓不變；這個按鈕只改強度，不改波長與金屬。</p>
   <p><strong>強調：</strong>一個光子只把能量交給一個電子：K<sub>max</sub> = hf − W。K<sub>max</sub>–f 圖是斜率 h 的直線，各金屬平行、只差在截距 f₀ = W/h。電流大小、電子速度為示意；本模型假設每秒打出的電子數正比於每秒光子數。</p>
 </section>
 <style>#photoelectric-canvas{height:min(72vh,620px);min-height:540px}
@@ -332,12 +332,13 @@
     init(api) {
       const set = (id, value) => { api.$(id).value = String(value); };
       api.$('pe-p-red').addEventListener('click', () => { set('pe-lambda', 650); set('pe-metal', 'Na'); set('pe-intensity', 100); set('pe-volt', 0); api.redraw(); });
-      api.$('pe-p-green').addEventListener('click', () => { set('pe-lambda', 500); set('pe-metal', 'Na'); set('pe-intensity', 60); set('pe-volt', 0); api.redraw(); });
-      api.$('pe-p-uv').addEventListener('click', () => { set('pe-lambda', 200); set('pe-metal', 'Zn'); set('pe-intensity', 60); set('pe-volt', -1); api.redraw(); });
+      api.$('pe-p-green').addEventListener('click', () => { set('pe-lambda', 500); set('pe-metal', 'Na'); set('pe-intensity', 50); set('pe-volt', 0); api.redraw(); });
+      api.$('pe-p-uv').addEventListener('click', () => { set('pe-lambda', 200); set('pe-metal', 'Zn'); set('pe-intensity', 50); set('pe-volt', -1); api.redraw(); });
       api.$('pe-p-double').addEventListener('click', () => {
+        // 只改強度：波長、金屬、電壓都不動。強度超過 50% 時無法再加倍，按鈕會停用（見 draw）。
         const now = api.number('pe-intensity');
-        set('pe-intensity', Math.min(100, now <= 50 ? now * 2 : 100));
-        if (api.number('pe-lambda') > 500) set('pe-lambda', 400);
+        if (now > 50) return;
+        set('pe-intensity', now * 2);
         api.$('pe-compare').checked = true;
         api.redraw();
       });
@@ -416,6 +417,10 @@
         : `低頻截止：f < f₀<small>需 λ < ${Math.round(lambda0)} nm 才有光電流</small>`;
       api.setText('pe-lambda-out', `${s.nm} nm${s.nm < 380 ? '（紫外）' : ''}`);
       api.setText('pe-intensity-out', `${Math.round(s.intensity * 100)}%`);
+      const pct = Math.round(s.intensity * 100), dbl = api.$('pe-p-double');
+      const dblText = pct <= 50 ? `強度加倍（${pct}% → ${pct * 2}%）` : '強度加倍（強度需 ≤ 50%）';
+      if (dbl.textContent !== dblText) dbl.textContent = dblText;
+      dbl.disabled = pct > 50;
       api.setText('pe-volt-out', `${fmtV(s.V)} V`);
       api.setText('pe-speed-out', `${api.number('pe-speed').toFixed(2)}x`);
     }

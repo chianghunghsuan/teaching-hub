@@ -437,10 +437,12 @@
       document.querySelectorAll('#panel-spectra .spectra-gas').forEach(button => {
         button.addEventListener('click', () => { setGas(button.dataset.gas); api.redraw(); });
       });
+      // 用捕獲階段（第三個參數 true）：sim.js 對每個 input 都先註冊了「重畫」監聽器，
+      // 若這裡較晚執行，重畫會先用舊的 selectedId 把滑桿值寫回去，滑桿就會彈回原位。
       api.$('spectra-line').addEventListener('input', () => {
         const line = visibleLines()[api.number('spectra-line')];
         if (line) selectedId = line.id;
-      });
+      }, true);
       api.$('spectra-canvas').addEventListener('pointerdown', event => {
         const rect = event.currentTarget.getBoundingClientRect();
         const px = event.clientX - rect.left, py = event.clientY - rect.top;

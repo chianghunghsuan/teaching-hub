@@ -90,7 +90,7 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
 <div class="plot-wrap"><canvas id="tides-canvas" role="img" aria-label="俯視北極的地球、海水的兩個潮汐隆起與潮汐力向量，月球對近側、地心、遠側的引力比較，以及觀察點兩天內的海面高度圖。"></canvas></div>
 <div class="controls">
   <div class="control"><label for="tides-age">月齡：<span id="tides-age-out">3.0 天</span></label>
-    <input id="tides-age" type="range" min="0" max="29.53" step="0.05" value="3"></div>
+    <input id="tides-age" type="range" min="0" max="29.53" step="0.01" value="3"></div>
   <div class="control"><label for="tides-hour">觀察點當地時刻：<span id="tides-hour-out">09:00</span></label>
     <input id="tides-hour" type="range" min="0" max="24" step="0.25" value="9"></div>
   <div class="control"><label for="tides-speed">播放速度：<span id="tides-speed-out">1.00x</span></label>

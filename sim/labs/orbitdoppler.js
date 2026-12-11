@@ -153,7 +153,8 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
         });
       }
       // 手動拉放大倍率時，自動取消「自動」
-      api.$('od-exp').addEventListener('input', () => { api.$('od-auto').checked = false; });
+      // 捕獲階段：要比 sim.js 的通用重畫先執行，否則重畫會先把滑桿寫回自動值
+      api.$('od-exp').addEventListener('input', () => { api.$('od-auto').checked = false; }, true);
     },
 
     playback(api) { return api.number('od-speed'); },
