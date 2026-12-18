@@ -598,7 +598,12 @@
             <select id="lens-type">
               <option value="convex" selected>凸透鏡</option>
               <option value="concave">凹透鏡</option>
+              <option value="cylinder">柱狀透鏡（一杯水）：只在左右方向聚焦</option>
             </select>
+          </div>
+          <div class="control" id="lens-cyl-text-control" style="display:none">
+            <label for="lens-cyl-text">字卡上的字</label>
+            <input id="lens-cyl-text" type="text" value="R 光 F" maxlength="10" spellcheck="false" autocomplete="off">
           </div>
           <div class="control">
             <label for="lens-do">物距 do：<span id="lens-do-out">45 cm</span></label>
@@ -613,13 +618,14 @@
             <input id="lens-ho" type="range" min="5" max="30" step="1" value="18">
           </div>
         </div>
-        <div class="presets" role="group" aria-label="透鏡情境"><button type="button" class="preset" data-set='{"lens-type": "convex", "lens-f": "25", "lens-do": "75"}'>2F 外：相機</button><button type="button" class="preset" data-set='{"lens-type": "convex", "lens-f": "25", "lens-do": "35"}'>F～2F：投影機</button><button type="button" class="preset" data-set='{"lens-type": "convex", "lens-f": "25", "lens-do": "15"}'>F 內：放大鏡</button><button type="button" class="preset" data-set='{"lens-type": "concave", "lens-f": "25", "lens-do": "45"}'>凹透鏡：近視眼鏡</button></div>
+        <div class="presets" role="group" aria-label="透鏡情境"><button type="button" class="preset" data-set='{"lens-type": "convex", "lens-f": "25", "lens-do": "75"}'>2F 外：相機</button><button type="button" class="preset" data-set='{"lens-type": "convex", "lens-f": "25", "lens-do": "35"}'>F～2F：投影機</button><button type="button" class="preset" data-set='{"lens-type": "convex", "lens-f": "25", "lens-do": "15"}'>F 內：放大鏡</button><button type="button" class="preset" data-set='{"lens-type": "concave", "lens-f": "25", "lens-do": "45"}'>凹透鏡：近視眼鏡</button><button type="button" class="preset" data-set='{"lens-type": "cylinder", "lens-f": "25", "lens-do": "12"}'>柱狀透鏡：字在 F 內</button><button type="button" class="preset" data-set='{"lens-type": "cylinder", "lens-f": "25", "lens-do": "50"}'>柱狀透鏡：字左右顛倒</button></div>
         <div class="checks">
           <label class="check"><input type="checkbox" id="lens-ray-parallel" checked>第 1 條：平行主軸光線</label>
           <label class="check"><input type="checkbox" id="lens-ray-center" checked>第 2 條：通過光心光線</label>
           <label class="check"><input type="checkbox" id="lens-ray-focus">第 3 條：通過焦點光線</label>
           <label class="check"><input type="checkbox" id="lens-show-extensions" checked>顯示虛線延長</label>
           <label class="check"><input type="checkbox" id="lens-show-curvature">顯示曲率圓（對稱 n≈1.5 薄透鏡）</label>
+          <label class="check" style="display:none"><input type="checkbox" id="lens-cyl-sweep">字卡自動前後移動（播放時）</label>
         </div>
         </div>
 
@@ -627,7 +633,7 @@
           <div class="module-head">
             <div>
               <h2>鏡中成像與水中倒影</h2>
-              <p class="module-copy">輸入文字或電子鐘數字，比較直立面鏡的水平鏡射與平靜水面的垂直鏡射。</p>
+              <p class="module-copy">輸入文字、電子鐘數字，或改用指針時鐘，比較直立面鏡的水平鏡射與平靜水面的垂直鏡射。</p>
             </div>
             <div class="legend" aria-label="鏡像文字圖例">
               <span class="orange"><i class="dot"></i>物體</span>
@@ -662,6 +668,8 @@
               <select id="reflection-style">
                 <option value="text" selected>粗體文字</option>
                 <option value="digital">電子鐘（數字與冒號）</option>
+                <option value="clock">指針時鐘：現在時間（會走）</option>
+                <option value="clockset">指針時鐘：用上面輸入的時間</option>
               </select>
             </div>
             <div class="control">
@@ -673,6 +681,7 @@
               <input id="reflection-font-size" type="range" min="28" max="90" step="1" value="58">
             </div>
           </div>
+          <div class="presets" role="group" aria-label="鏡像情境"><button type="button" class="preset" data-set='{"reflection-mode": "vertical", "reflection-style": "text", "reflection-content": "12:34 ABC"}'>鏡子裡的文字</button><button type="button" class="preset" data-set='{"reflection-mode": "vertical", "reflection-style": "clock"}'>真實時鐘照鏡子</button><button type="button" class="preset" data-set='{"reflection-mode": "vertical", "reflection-style": "clockset", "reflection-content": "8:20"}'>鏡中看到 3:40，實際幾點？</button><button type="button" class="preset" data-set='{"reflection-mode": "water", "reflection-style": "clock"}'>時鐘的水中倒影</button></div>
           <div class="checks">
             <label class="check"><input type="checkbox" id="reflection-show-guide" checked>顯示物像等距輔助線</label>
             <button type="button" class="secondary" id="reflection-reset-position">重設文字位置</button>
@@ -1652,6 +1661,7 @@
   <script src="labs/hubble.js"></script>
   <script src="labs/blackbody.js"></script>
   <script src="labs/decay.js"></script>
+  <script src="labs/optlever.js"></script>
   <script src="labs/pinhole.js"></script>
   <script src="labs/shadow.js"></script>
   <script src="labs/depth.js"></script>

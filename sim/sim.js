@@ -2385,8 +2385,9 @@
       const top = 46;
       const bottom = h - 46;
       const halfHeight = (bottom - top) / 2;
-      const edge = type === 'convex' ? 7 : 24;
-      const center = type === 'convex' ? 29 : 7;
+      const convexShape = type !== 'concave';
+      const edge = convexShape ? 7 : 24;
+      const center = convexShape ? 29 : 7;
       const glass = ctx.createLinearGradient(lensX - 34, 0, lensX + 34, 0);
       glass.addColorStop(0, 'rgba(125, 211, 252, .30)');
       glass.addColorStop(.48, 'rgba(240, 249, 255, .82)');
@@ -2397,7 +2398,7 @@
       ctx.lineWidth = 3;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      if (type === 'convex') {
+      if (convexShape) {
         ctx.moveTo(lensX - edge, top);
         ctx.bezierCurveTo(lensX - center, axis - halfHeight * .48, lensX - center, axis + halfHeight * .48, lensX - edge, bottom);
         ctx.lineTo(lensX + edge, bottom);
@@ -2425,7 +2426,7 @@
       ctx.fillStyle = css('--muted');
       ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif';
       ctx.textAlign = 'center';
-      ctx.fillText(type === 'convex' ? '凸透鏡' : '凹透鏡', lensX, bottom + 22);
+      ctx.fillText(type === 'convex' ? '凸透鏡' : type === 'concave' ? '凹透鏡' : '柱狀透鏡（俯視）', lensX, bottom + 22);
       ctx.restore();
     }
 
@@ -2879,12 +2880,236 @@
       }
     }
 
+    // 柱狀透鏡（例如一杯水）：只在水平方向聚焦，上下方向不折光。
+    // 眼睛在透鏡另一側遠處時，看到字的「左右倍率」M = f/(f − d)，上下倍率 = 1。
+    //   d < f：M > 1，字變寬、不顛倒；d = f：像在無限遠，看起來一片模糊；
+    //   f < d < 2f：M < −1，左右顛倒且變寬；d = 2f：M = −1；d > 2f：左右顛倒且變窄。
+    function drawCylinderLens(ctx, w, h, f, d) {
+      const compact = w < 680;
+      const text = ($('lens-cyl-text').value || 'R 光 F').slice(0, 10);
+      const chars = Array.from(text);
+      const denom = f - d;
+      const finiteImage = Math.abs(denom) > 0.25;
+      const M = finiteImage ? f / denom : Infinity;
+      const di = finiteImage ? f * d / (d - f) : Infinity;
+      const red = '#dc2626', blue = '#2563eb';
+      const font = size => `800 ${size}px "Times New Roman", "Tinos", "DFKai-SB", serif`;
+
+      setText('lens-do-out', `${formatCm(d)} cm`);
+      setText('lens-f-out', `${f.toFixed(0)} cm`);
+      $('lens-object').innerHTML = `字卡到透鏡 d = ${formatCm(d)} cm<small>${d < f ? '在焦點以內' : Math.abs(d - f) < 0.5 ? '剛好在焦點' : d < 2 * f ? '在 F 與 2F 之間' : '在 2F 以外'}</small>`;
+      $('lens-image').innerHTML = finiteImage
+        ? `像距 di = ${di.toFixed(1)} cm<small>${di > 0 ? '俯視圖中，像在透鏡右側（實像）' : '俯視圖中，像在透鏡左側（虛像）'}</small>`
+        : '像距 di = ∞<small>字卡在焦點上</small>';
+      $('lens-mag').innerHTML = finiteImage
+        ? `左右倍率 M = f/(f − d) = ${M.toFixed(2)}<small>上下倍率永遠 = 1：柱狀透鏡只在水平方向折光</small>`
+        : '左右倍率 M = ∞<small>上下倍率仍 = 1</small>';
+      const status = $('lens-status');
+      status.classList.toggle('warning', !finiteImage);
+      status.innerHTML = !finiteImage
+        ? '左右拉成一片模糊<small>字卡在焦點，水平方向的像在無限遠</small>'
+        : M > 0
+          ? `左右不顛倒、變寬 ${M.toFixed(1)} 倍<small>上下不顛倒；像放大鏡，但只放大左右</small>`
+          : `左右顛倒、${Math.abs(M) > 1.05 ? '變寬' : Math.abs(M) < 0.95 ? '變窄' : '等寬'}<small>上下仍然不顛倒，所以看起來像「鏡像字」</small>`;
+
+      // ---------- 版面 ----------
+      const tv = compact ? { x: 0, y: 0, w, h: Math.round(h * 0.46) } : { x: 0, y: 0, w: Math.round(w * 0.55), h };
+      const fv = compact ? { x: 8, y: tv.h + 6, w: w - 16, h: h - tv.h - 14 } : { x: tv.w + 10, y: 10, w: w - tv.w - 18, h: h - 20 };
+
+      // ---------- 俯視圖 ----------
+      ctx.save();
+      ctx.fillStyle = 'rgba(37,99,235,.025)';
+      ctx.fillRect(tv.x, tv.y, tv.w, tv.h);
+      const axis = tv.y + tv.h * 0.54;
+      const lensX = tv.x + tv.w * 0.45;
+      const span = Math.max(3.2 * f, d + 8);
+      const scale = (lensX - tv.x - 26) / span;
+      const objX = lensX - d * scale;
+      const half = Math.min(tv.h * 0.17, 52);
+      const xr = tv.x + tv.w - 34;
+      strokeSegment(ctx, { x: tv.x + 8, y: axis }, { x: tv.x + tv.w - 8, y: axis }, 'rgba(71,85,105,.35)', 1.2, [6, 6]);
+      [[-1, 'F'], [1, 'F'], [-2, '2F'], [2, '2F']].forEach(([k, label]) => {
+        const x = lensX + k * f * scale;
+        if (x > tv.x + 12 && x < tv.x + tv.w - 12) drawFocusMarker(ctx, x, axis, label, Math.abs(k) === 1 ? css('--purple') : css('--muted'));
+      });
+      drawLensShape(ctx, lensX, axis, tv.h, 'cylinder-top');
+      // 字卡（從上往下看是一條線）：眼睛在右邊往左看，眼睛的左手邊 = 畫面下方
+      const ends = [
+        { y: axis + half, color: red, ch: chars[0] },
+        { y: axis - half, color: blue, ch: chars[chars.length - 1] }
+      ];
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = css('--orange');
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(objX, axis - half); ctx.lineTo(objX, axis + half); ctx.stroke();
+      const showParallel = $('lens-ray-parallel').checked;
+      const showCenter = $('lens-ray-center').checked;
+      const showExt = $('lens-show-extensions').checked;
+      const imgX = finiteImage ? lensX + di * scale : null;
+      ends.forEach(end => {
+        const obj = { x: objX, y: end.y };
+        const imgPt = finiteImage ? { x: imgX, y: axis + (end.y - axis) * (-di / d) } : null;
+        const hitP = { x: lensX, y: end.y };
+        const hitC = { x: lensX, y: axis };
+        const focusR = { x: lensX + f * scale, y: axis };
+        if (showParallel) {
+          drawRay(ctx, obj, hitP, end.color, 2);
+          drawRay(ctx, hitP, pointAtX(hitP, focusR, xr), end.color, 2, false);
+        }
+        if (showCenter) {
+          drawRay(ctx, obj, hitC, end.color, 2);
+          drawRay(ctx, hitC, pointAtX(obj, hitC, xr), end.color, 2, false);
+        }
+        if (finiteImage && di < 0 && showExt) {
+          const back = Math.max(tv.x + 8, imgX);
+          if (showParallel) strokeSegment(ctx, hitP, pointAtX(hitP, focusR, back), end.color, 1.6, [6, 6], 0.65);
+          if (showCenter) strokeSegment(ctx, hitC, pointAtX(obj, hitC, back), end.color, 1.6, [6, 6], 0.65);
+        }
+        end.img = imgPt;
+      });
+      // 像
+      if (finiteImage && imgX > tv.x + 8 && imgX < xr) {
+        const [a, b] = ends.map(e => e.img);
+        if (Math.abs(a.y - axis) < tv.h * 0.48) {
+          strokeSegment(ctx, a, b, css('--image'), 5, di < 0 ? [8, 6] : null, 0.75);
+        }
+      }
+      const tag = (x, y, s, color) => {
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = font(13);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(s, x, y + 1);
+        ctx.restore();
+      };
+      ends.forEach(end => tag(objX - 18, end.y, end.ch, end.color));
+      if (finiteImage && imgX > tv.x + 8 && imgX < xr) {
+        ends.forEach(end => { if (Math.abs(end.img.y - axis) < tv.h * 0.46) tag(end.img.x + 18, end.img.y, end.ch, end.color); });
+      }
+      // 眼睛
+      const eyeX = tv.x + tv.w - 20;
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(eyeX, axis, 9, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.arc(eyeX - 4, axis, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      drawSceneLabel(ctx, tv.x + 10, tv.y + 10, compact ? '俯視圖（從上往下看）' : '俯視圖：從上往下看，只畫水平方向');
+      drawSceneLabel(ctx, tv.x + tv.w - 8, compact ? tv.y + tv.h - 36 : tv.y + 10, '眼睛在右邊往左看', 'right');
+      ctx.save();
+      ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif';
+      ctx.fillStyle = css('--orange'); ctx.textAlign = 'center';
+      ctx.fillText('字卡', objX, axis + half + 26);
+      if (finiteImage && imgX > tv.x + 8 && imgX < xr && Math.abs(-di / d) * half < tv.h * 0.4) {
+        ctx.fillStyle = css('--image');
+        ctx.fillText(di > 0 ? '像（左右對調）' : '虛像', imgX, axis - Math.abs(di / d) * half - 22);
+      }
+      ctx.restore();
+
+      // ---------- 正視圖：眼睛看到的 ----------
+      ctx.save();
+      ctx.fillStyle = '#fffdf5';
+      ctx.strokeStyle = '#d6cfb8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(fv.x, fv.y, fv.w, fv.h, 10); ctx.fill(); ctx.stroke();
+      ctx.restore();
+      drawSceneLabel(ctx, fv.x + 10, fv.y + 10, '眼睛看到的（正視圖）');
+      const cx = fv.x + fv.w / 2;
+      ctx.save();
+      ctx.font = font(100);
+      const unit = ctx.measureText(text).width / 100;
+      ctx.restore();
+      const fs = Math.max(20, Math.min(58, fv.h * 0.13, (fv.w - 50) / Math.max(1, unit)));
+      ctx.font = font(fs);
+      const textW = ctx.measureText(text).width;
+      const firstW = ctx.measureText(chars[0]).width, lastW = ctx.measureText(chars[chars.length - 1]).width;
+      const y1 = fv.y + 58 + fs * 0.5;
+      const gy0 = y1 + fs * 0.75 + 34, gy1 = fv.y + fv.h - 44;
+      const y2 = (gy0 + gy1) / 2;
+      const gHalf = Math.min(fv.w * 0.4, textW * 0.5 + 40);
+      const drawCard = (x, y, sx, blur) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(sx, 1);
+        if (blur > 0.3) ctx.filter = `blur(${blur.toFixed(1)}px)`;
+        ctx.font = font(fs);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#1f2933';
+        ctx.fillText(text, 0, 0);
+        ctx.fillStyle = red;
+        ctx.beginPath(); ctx.arc(-textW / 2 + firstW / 2, fs * 0.62, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = blue;
+        ctx.beginPath(); ctx.arc(textW / 2 - lastW / 2, fs * 0.62, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      };
+      drawCard(cx, y1, 1, 0);
+      ctx.save();
+      ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif';
+      ctx.fillStyle = css('--muted'); ctx.textAlign = 'center';
+      ctx.fillText('透鏡上方：直接看到的字', cx, y1 - fs * 0.5 - 12);
+      ctx.restore();
+      // 透鏡外的部分照原樣
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(fv.x, gy0, fv.w, gy1 - gy0);
+      ctx.rect(cx - gHalf, gy0, 2 * gHalf, gy1 - gy0);
+      ctx.clip('evenodd');
+      drawCard(cx, y2, 1, 0);
+      ctx.restore();
+      // 透鏡內：左右乘上 M
+      const absM = Math.abs(M);
+      const shownM = finiteImage ? Math.sign(M) * Math.min(absM, 9) : 9;
+      const blur = !finiteImage ? 9 : absM > 3 ? Math.min(8, (absM - 3) * 0.7) : 0;
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(cx - gHalf, gy0, 2 * gHalf, gy1 - gy0, 12); ctx.clip();
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(cx - gHalf, gy0, 2 * gHalf, gy1 - gy0);
+      drawCard(cx, y2, shownM, blur);
+      const sheen = ctx.createLinearGradient(cx - gHalf, 0, cx + gHalf, 0);
+      sheen.addColorStop(0, 'rgba(56,189,248,.30)');
+      sheen.addColorStop(0.2, 'rgba(186,230,253,.10)');
+      sheen.addColorStop(0.5, 'rgba(255,255,255,.04)');
+      sheen.addColorStop(0.8, 'rgba(186,230,253,.10)');
+      sheen.addColorStop(1, 'rgba(56,189,248,.30)');
+      ctx.fillStyle = sheen; ctx.fillRect(cx - gHalf, gy0, 2 * gHalf, gy1 - gy0);
+      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(cx - gHalf * 0.62, gy0 + 10); ctx.lineTo(cx - gHalf * 0.62, gy1 - 10); ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = '#0369a1'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.roundRect(cx - gHalf, gy0, 2 * gHalf, gy1 - gy0, 12); ctx.stroke();
+      ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif';
+      ctx.fillStyle = '#0369a1'; ctx.textAlign = 'center';
+      ctx.fillText('透過柱狀透鏡看到的字', cx, gy0 - 9);
+      ctx.fillStyle = css('--ink') || '#1f2933';
+      const line = finiteImage
+        ? `左右 ×${M.toFixed(2)}${M < 0 ? '（負號＝左右顛倒）' : ''}，上下 ×1`
+        : '左右倍率 ∞：看起來一片模糊';
+      ctx.fillText(line, cx, gy1 + 22);
+      ctx.restore();
+    }
+
     function drawLens() {
       const canvas = $('lens-canvas');
+      const type = $('lens-type').value;
+      const cylinder = type === 'cylinder';
+      canvas.classList.toggle('cyl', cylinder);
+      $('lens-ho').closest('.control').style.display = cylinder ? 'none' : '';
+      $('lens-cyl-text-control').style.display = cylinder ? '' : 'none';
+      $('lens-ray-focus').closest('.check').style.display = cylinder ? 'none' : '';
+      $('lens-show-curvature').closest('.check').style.display = cylinder ? 'none' : '';
+      $('lens-cyl-sweep').closest('.check').style.display = cylinder ? '' : 'none';
       const { ctx, w, h } = resizeCanvas(canvas);
       clearCanvas(ctx, w, h);
-
-      const type = $('lens-type').value;
+      if (cylinder) {
+        const fCyl = number('lens-f');
+        if ($('lens-cyl-sweep').checked && running) {
+          // 字卡從透鏡旁慢慢移到 3f 再回來
+          const sweep = fCyl * (0.15 + 2.85 * (1 - Math.cos(time * 0.45)) / 2);
+          $('lens-do').value = String(Math.min(120, Math.round(sweep * 2) / 2));
+        }
+        drawCylinderLens(ctx, w, h, fCyl, number('lens-do'));
+        return;
+      }
       const objectDistance = number('lens-do');
       const fInput = number('lens-f');
       const objectHeight = number('lens-ho');
@@ -3119,6 +3344,96 @@
       ctx.restore();
     }
 
+    // 指針時鐘：secs = 從 12:00 起算的秒數（0–43199）。角度從 12 點方向順時針量。
+    function reflectionClockSeconds(style, text) {
+      if (style === 'clock') {
+        const now = new Date();
+        return (now.getHours() % 12) * 3600 + now.getMinutes() * 60 + now.getSeconds();
+      }
+      const match = /(\d{1,2})\s*[:：]\s*(\d{1,2})(?:\s*[:：]\s*(\d{1,2}))?/.exec(text || '');
+      if (!match) return 10 * 3600 + 10 * 60;
+      return ((Number(match[1]) % 12) * 3600 + Math.min(59, Number(match[2])) * 60 + Math.min(59, Number(match[3] || 0))) % 43200;
+    }
+
+    function formatClockSeconds(secs) {
+      const s = ((Math.round(secs) % 43200) + 43200) % 43200;
+      const hour = Math.floor(s / 3600) || 12;
+      const pad = value => String(value).padStart(2, '0');
+      return `${hour}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+    }
+
+    // 鏡像後各指針指到哪裡：直立鏡 θ → −θ；水面 θ → 180° − θ；兩次反射 θ → θ + 180°。
+    function reflectedHandReading(secs, mode) {
+      const map = deg => mode === 'vertical' ? -deg : mode === 'water' ? 180 - deg : deg + 180;
+      const norm = deg => ((deg % 360) + 360) % 360;
+      const hourDeg = norm(map(secs / 120)), minuteDeg = norm(map(secs / 10)), secondDeg = norm(map(secs * 6));
+      return { hour: hourDeg / 30, minute: minuteDeg / 6, second: secondDeg / 6 };
+    }
+
+    function drawAnalogClock(ctx, x, y, radius, secs, color, flipX, flipY, alpha = 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#fffdf7';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(3, radius * 0.07);
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#334155';
+      for (let i = 0; i < 60; i++) {
+        const a = i / 60 * Math.PI * 2;
+        const big = i % 5 === 0;
+        ctx.lineWidth = big ? Math.max(1.8, radius * 0.03) : 1;
+        ctx.beginPath();
+        ctx.moveTo(Math.sin(a) * radius * (big ? 0.8 : 0.86), -Math.cos(a) * radius * (big ? 0.8 : 0.86));
+        ctx.lineTo(Math.sin(a) * radius * 0.92, -Math.cos(a) * radius * 0.92);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#1f2933';
+      ctx.font = `700 ${Math.max(10, radius * 0.19)}px "Times New Roman", "Tinos", serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (let k = 1; k <= 12; k++) {
+        const a = k / 12 * Math.PI * 2;
+        ctx.fillText(String(k), Math.sin(a) * radius * 0.65, -Math.cos(a) * radius * 0.65);
+      }
+      const hand = (deg, length, width, handColor, tail = 0.12) => {
+        const a = deg * Math.PI / 180;
+        ctx.strokeStyle = handColor;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-Math.sin(a) * radius * tail, Math.cos(a) * radius * tail);
+        ctx.lineTo(Math.sin(a) * radius * length, -Math.cos(a) * radius * length);
+        ctx.stroke();
+      };
+      hand(secs / 120, 0.46, Math.max(4, radius * 0.075), '#1f2933');
+      hand(secs / 10, 0.72, Math.max(3, radius * 0.05), '#2563eb');
+      hand(secs * 6, 0.82, Math.max(1.4, radius * 0.022), '#dc2626', 0.2);
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(3, radius * 0.05), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawClockCaption(ctx, x, y, text, color, maxW = Infinity) {
+      ctx.save();
+      ctx.font = '700 14px "Times New Roman", "Tinos", "DFKai-SB", serif';
+      const width = ctx.measureText(text).width;
+      x = Math.max(width / 2 + 8, Math.min(maxW - width / 2 - 8, x));
+      ctx.fillStyle = 'rgba(255,255,255,.88)';
+      ctx.fillRect(x - width / 2 - 6, y - 11, width + 12, 22);
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+
     function drawVerticalMirror(ctx, x, h) {
       const top = 34;
       const bottom = h - 34;
@@ -3168,6 +3483,19 @@
       const showGuide = $('reflection-show-guide').checked;
       const vertical = mode === 'vertical';
       const water = mode === 'water';
+      const clockMode = style === 'clock' || style === 'clockset';
+      const clockSecs = clockMode ? reflectionClockSeconds(style, text) : 0;
+      const imageReading = clockMode ? reflectedHandReading(clockSecs, mode) : null;
+      $('reflection-content').disabled = style === 'clock';
+      const drawItem = (x, y, size, radius, flipX, flipY, color, alpha) => {
+        if (clockMode) drawAnalogClock(ctx, x, y, radius, clockSecs, color, flipX, flipY, alpha);
+        else drawReflectionText(ctx, text, x, y, size, style, color, flipX, flipY, alpha);
+      };
+      const handText = reading => `時針指 ${Math.floor(reading.hour) || 12} 點多、分針指 ${Math.floor(reading.minute + 1e-6)} 分`;
+      const objectCaption = clockMode ? `實際 ${formatClockSeconds(clockSecs)}` : '';
+      const imageCaption = !clockMode ? '' : vertical
+        ? `鏡中看起來 ${formatClockSeconds(43200 - clockSecs)}`
+        : handText(imageReading);
 
       setText('reflection-do-out', `${objectDistance.toFixed(0)} cm`);
       setText('reflection-font-size-out', preferredSize.toFixed(0));
@@ -3183,6 +3511,18 @@
         : water
           ? '平靜水面倒影<small>把物體往上拉，倒影會等距往下移</small>'
           : '直角雙面鏡的二次像<small>單一平面鏡做不到；需兩面互相垂直的鏡子</small>';
+      if (clockMode) {
+        const real = formatClockSeconds(clockSecs);
+        $('reflection-size').innerHTML = `${style === 'clock' ? '現在時間' : '輸入的時間'} ${real}<small>藍＝分針、紅＝秒針、黑＝時針</small>`;
+        $('reflection-direction').innerHTML = vertical
+          ? `鏡中時間 = 12:00:00 − 實際時間<small>每根指針都對鉛直線（12–6）左右對稱：θ → −θ</small>`
+          : water
+            ? '指針對水平線（3–9）上下對稱<small>θ → 180° − θ：時針、分針各自翻轉，合起來不是一個真正的時間</small>'
+            : '指針轉了 180°<small>θ → θ + 180°：時針加 6 小時、分針加 30 分，兩者對不起來</small>';
+        $('reflection-status').innerHTML = vertical
+          ? `鏡中看起來 ${formatClockSeconds(43200 - clockSecs)}<small>例：${real} 在鏡中讀成 ${formatClockSeconds(43200 - clockSecs)}，兩者相加 = 12 點整</small>`
+          : `${handText(imageReading)}<small>秒針指 ${Math.floor(imageReading.second + 1e-6)} 秒；鐘面上的數字也${water ? '上下' : '上下左右都'}反了</small>`;
+      }
 
       ctx.save();
       ctx.fillStyle = vertical ? 'rgba(37,99,235,.025)' : (water ? 'rgba(14,165,233,.035)' : 'rgba(124,58,237,.025)');
@@ -3198,11 +3538,13 @@
         const objectX = mirrorX - offset + dragX;
         const imageX = mirrorX + offset - dragX;
         const sideClearance = Math.max(46, 2 * Math.min(offset - 24, objectX - 34));
-        const size = fittedReflectionTextSize(ctx, text, style, preferredSize, sideClearance);
+        const size = clockMode ? preferredSize : fittedReflectionTextSize(ctx, text, style, preferredSize, sideClearance);
+        const clockRadius = Math.max(20, Math.min(preferredSize * 1.1, mirrorX - objectX - 10, objectX - 8, h / 2 - 70));
+        const narrow = w < 560;
         ctx.fillStyle = 'rgba(124,58,237,.035)';
         ctx.fillRect(mirrorX, 0, w - mirrorX, h);
         if (showGuide) {
-          const guideY = Math.min(h - 52, y + size * 0.68 + 48);
+          const guideY = Math.min(h - 52, y + (clockMode ? clockRadius + 44 : size * 0.68 + 48));
           strokeSegment(ctx, { x: objectX, y: guideY }, { x: imageX, y: guideY }, 'rgba(15,118,110,.7)', 1.8, [7, 6]);
           ctx.save();
           ctx.strokeStyle = 'rgba(15,118,110,.82)';
@@ -3220,8 +3562,12 @@
           ctx.fillText('|di|', (mirrorX + imageX) / 2, guideY - 9);
           ctx.restore();
         }
-        drawReflectionText(ctx, text, objectX, y, size, style, css('--orange'), false, false, 1);
-        drawReflectionText(ctx, text, imageX, y, size, style, css('--image'), true, false, 0.82);
+        drawItem(objectX, y, size, clockRadius, false, false, css('--orange'), 1);
+        drawItem(imageX, y, size, clockRadius, true, false, css('--image'), 0.82);
+        if (clockMode) {
+          drawClockCaption(ctx, objectX, narrow ? y - clockRadius - 16 : y + clockRadius + 18, objectCaption, css('--orange'), w);
+          drawClockCaption(ctx, imageX, y + clockRadius + 18, imageCaption, css('--image'), w);
+        }
         drawVerticalMirror(ctx, mirrorX, h);
         drawSceneLabel(ctx, mirrorX - 16, 18, '鏡前｜物體側', 'right');
         drawSceneLabel(ctx, mirrorX + 16, 18, '鏡後｜虛像側');
@@ -3233,7 +3579,8 @@
         const dragY = Math.max(-maxOffset + offset + 18, Math.min(maxOffset - offset - 18, reflectionOffset.y));
         const objectY = surfaceY - offset + dragY;
         const imageY = surfaceY + offset - dragY;
-        const size = fittedReflectionTextSize(ctx, text, style, preferredSize, Math.max(100, w - 120));
+        const size = clockMode ? preferredSize : fittedReflectionTextSize(ctx, text, style, preferredSize, Math.max(100, w - 120));
+        const clockRadius = Math.max(22, Math.min(preferredSize * 1.1, offset - dragY - 8, maxOffset - 6));
         drawWaterSurface(ctx, w, surfaceY, h);
         if (showGuide) {
           const guideX = w - 42;
@@ -3254,8 +3601,18 @@
           ctx.fillText('|di|', guideX - 11, (surfaceY + imageY) / 2 + 4);
           ctx.restore();
         }
-        drawReflectionText(ctx, text, x, objectY, size, style, css('--orange'), false, false, 1);
-        drawReflectionText(ctx, text, x, imageY, size, style, css('--image'), false, true, 0.62);
+        drawItem(x, objectY, size, clockRadius, false, false, css('--orange'), 1);
+        drawItem(x, imageY, size, clockRadius, false, true, css('--image'), clockMode ? 0.75 : 0.62);
+        if (clockMode) {
+          if (w < 560) {
+            drawClockCaption(ctx, x, Math.max(14, objectY - clockRadius - 16), objectCaption, css('--orange'), w);
+            drawClockCaption(ctx, x, Math.min(h - 14, imageY + clockRadius + 16), imageCaption, css('--image'), w);
+          } else {
+            const captionX = x + clockRadius + 110 < w - 60 ? x + clockRadius + 110 : x - clockRadius - 110;
+            drawClockCaption(ctx, captionX, objectY, objectCaption, css('--orange'), w);
+            drawClockCaption(ctx, captionX, imageY, imageCaption, css('--image'), w);
+          }
+        }
         drawSceneLabel(ctx, 22, surfaceY - 20, '水面上｜物體');
         drawSceneLabel(ctx, 22, surfaceY + 22, '水面下｜虛像');
       } else {
@@ -3266,7 +3623,8 @@
         const objectY = Math.max(58, Math.min(h - 58, center.y - offsetY + reflectionOffset.y));
         const imageX = 2 * center.x - objectX;
         const imageY = 2 * center.y - objectY;
-        const size = fittedReflectionTextSize(ctx, text, style, preferredSize, Math.max(100, w * .38));
+        const size = clockMode ? preferredSize : fittedReflectionTextSize(ctx, text, style, preferredSize, Math.max(100, w * .38));
+        const clockRadius = Math.max(22, Math.min(preferredSize * 1.1, Math.hypot(imageX - objectX, imageY - objectY) / 2 - 6, h / 4));
         ctx.save();
         ctx.strokeStyle = 'rgba(124,58,237,.35)';
         ctx.setLineDash([7, 7]);
@@ -3282,8 +3640,12 @@
         ctx.fill();
         if (showGuide) strokeSegment(ctx, { x: objectX, y: objectY }, { x: imageX, y: imageY }, 'rgba(15,118,110,.7)', 1.8, [7, 6]);
         ctx.restore();
-        drawReflectionText(ctx, text, objectX, objectY, size, style, css('--orange'), false, false, 1);
-        drawReflectionText(ctx, text, imageX, imageY, size, style, css('--image'), true, true, .82);
+        drawItem(objectX, objectY, size, clockRadius, false, false, css('--orange'), 1);
+        drawItem(imageX, imageY, size, clockRadius, true, true, css('--image'), .82);
+        if (clockMode) {
+          drawClockCaption(ctx, objectX, Math.max(14, objectY - clockRadius - 16), objectCaption, css('--orange'), w);
+          drawClockCaption(ctx, imageX, Math.min(h - 14, imageY + clockRadius + 16), imageCaption, css('--image'), w);
+        }
         drawSceneLabel(ctx, center.x - 14, center.y - 16, '對稱中心', 'right');
       }
     }
@@ -11803,7 +12165,8 @@
           skaterPhase += scaled * 3.6 / (.65 + 1.35 * extension * extension);
         }
       }
-      if (!running && now - lastInteraction > PAUSED_REDRAW_MS) return; // 暫停且沒有操作：畫面不會變
+      const liveClock = activeModule === 'optics' && activeOptics === 'reflection' && $('reflection-style').value === 'clock';
+      if (!running && now - lastInteraction > PAUSED_REDRAW_MS && !liveClock) return; // 暫停且沒有操作：畫面不會變
       safeDraw();
     }
 

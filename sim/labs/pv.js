@@ -350,6 +350,113 @@
     ctx.beginPath(); ctx.arc(SX(cur.V), SY(cur.P), 7, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
   }
 
+  // ---------- P-T 圖、V-T 圖 ----------
+  // P-T 圖：等容線 P = (nR/V)T 是通過原點的直線；V-T 圖：等壓線 V = (nR/P)T 也是通過原點的直線。
+  const HINTS = {
+    PT: { T: '等溫：T 不變，是一條鉛直線', P: '等壓：P 不變，是一條水平線', V: '等容：P ∝ T，延長線通過原點（0 K）',
+      Q: '絕熱：P ∝ T 的 2.5 次方，比等容線陡', cycle: '等壓段是水平線；等容段沿著通過原點的直線' },
+    VT: { T: '等溫：T 不變，是一條鉛直線', P: '等壓：V ∝ T，延長線通過原點（0 K）', V: '等容：V 不變，是一條水平線',
+      Q: '絕熱：V ∝ T 的 −1.5 次方，壓縮時溫度升高', cycle: '等容段是水平線；等壓段沿著通過原點的直線' }
+  };
+  function drawStateGraph(api, ctx, r, p, cur, info, compact, kind) {
+    panel(ctx, r);
+    const yq = kind === 'PT' ? 'P' : 'V';
+    const small = r.h < 300;
+    const L = r.x + 50, Rr = r.x + r.w - (compact ? 14 : 20), T0 = r.y + (small ? 64 : 70), B = r.y + r.h - 32;
+    const pts = p.mode === 'cycle' ? info.cyc.pts.map(q => ({ V: q.V, P: q.P, T: q.P * q.V / (p.n * R), k: q.k })) : info.plan;
+    const Tmax = niceCeil(Math.max(cur.T, ...pts.map(q => q.T)) * 1.18);
+    const Ymax = yq === 'P' ? info.Pmax : 60;
+    const SX = T => L + (Rr - L) * T / Tmax;
+    const SY = v => B - (B - T0) * v / Ymax;
+    const Y = q => SY(q[yq]);
+    const title = kind === 'PT' ? 'P-T 圖（淡線：等容線）' : 'V-T 圖（淡線：等壓線）';
+    text(ctx, title, r.x + 10, r.y + 16, C.ink, 14, 'left', 'middle', 'bold ');
+    text(ctx, HINTS[kind][p.mode], r.x + 10, r.y + 36, C.axis, 13);
+    // 格線與刻度
+    ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+    for (let i = 0; i <= 5; i += 1) {
+      const v = Ymax * i / 5, y = SY(v);
+      ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(Rr, y); ctx.stroke();
+      text(ctx, v.toFixed(v < 10 && v % 1 ? 1 : 0), L - 6, y, C.axis, 12, 'right');
+      const T = Tmax * i / 5, x = SX(T);
+      ctx.beginPath(); ctx.moveTo(x, T0); ctx.lineTo(x, B); ctx.stroke();
+      text(ctx, `${T.toFixed(0)}`, x, B + 12, C.axis, 12, 'center');
+    }
+    text(ctx, 'T（K）', Rr, B + 24, C.axis, 13, 'right');
+    text(ctx, yq === 'P' ? 'P（kPa）' : 'V（L）', L - 44, T0 - 13, C.axis, 13, 'left');
+    ctx.save(); ctx.beginPath(); ctx.rect(L, T0, Rr - L, B - T0); ctx.clip();
+    // 背景：通過原點的等容線（P-T）或等壓線（V-T）
+    const fam = kind === 'PT' ? [5, 10, 15, 20, 30, 40, 50] : (() => { const s = niceCeil(info.Pmax / 6); return [1, 2, 3, 4, 5, 6, 8].map(k => k * s); })();
+    const famLabels = [];
+    for (const c of fam) {
+      const slope = p.n * R / c;            // P-T：P/T = nR/V；V-T：V/T = nR/P
+      ctx.strokeStyle = kind === 'PT' ? 'rgba(37,99,235,.25)' : 'rgba(190,18,60,.22)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(SX(0), SY(0)); ctx.lineTo(SX(Tmax), SY(slope * Tmax)); ctx.stroke();
+      const Tend = Math.min(Tmax, Ymax / slope);
+      famLabels.push({ c, x: SX(Tend), y: SY(slope * Tend) });
+    }
+    // 延長線通過原點
+    const thru = (kind === 'PT' && p.mode === 'V') || (kind === 'VT' && p.mode === 'P');
+    if (thru) {
+      const s0 = pts[0];
+      ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(SX(0), SY(0)); ctx.lineTo(SX(s0.T), Y(s0)); ctx.stroke(); ctx.restore();
+    }
+    // 路徑
+    ctx.lineJoin = 'round';
+    if (p.mode === 'cycle') {
+      ctx.strokeStyle = C.path; ctx.lineWidth = 2.6;
+      ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(SX(q.T), Y(q)) : ctx.moveTo(SX(q.T), Y(q))); ctx.closePath(); ctx.stroke();
+      pts.forEach((a, i) => {
+        const b = pts[(i + 1) % 4];
+        const ax = SX(a.T), ay = Y(a), bx = SX(b.T), by = Y(b);
+        if (Math.hypot(bx - ax, by - ay) > 24) {
+          const ang = Math.atan2(by - ay, bx - ax);
+          arrowHead(ctx, (ax + bx) / 2 + 6 * Math.cos(ang), (ay + by) / 2 + 6 * Math.sin(ang), ang, C.path, 12);
+        }
+      });
+    } else {
+      ctx.save(); ctx.setLineDash([4, 5]); ctx.strokeStyle = 'rgba(31,41,51,.35)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); info.plan.forEach((q, i) => i ? ctx.lineTo(SX(q.T), Y(q)) : ctx.moveTo(SX(q.T), Y(q))); ctx.stroke(); ctx.restore();
+      ctx.strokeStyle = C.path; ctx.lineWidth = 3;
+      ctx.beginPath(); info.trace.forEach((q, i) => i ? ctx.lineTo(SX(q.T), Y(q)) : ctx.moveTo(SX(q.T), Y(q))); ctx.stroke();
+      const n = info.trace.length;
+      if (n > 2) {
+        const a = info.trace[n - 3], b = info.trace[n - 1];
+        if (Math.hypot(SX(b.T) - SX(a.T), Y(b) - Y(a)) > 1) arrowHead(ctx, SX(b.T), Y(b), Math.atan2(Y(b) - Y(a), SX(b.T) - SX(a.T)), C.path, 12);
+      }
+    }
+    ctx.restore();
+    // 背景線標籤（避免重疊）
+    let lastX = -1e9, lastY = -1e9;
+    famLabels.sort((a, b) => a.x - b.x || b.y - a.y);
+    for (const lb of famLabels) {
+      const atTop = lb.y < T0 + 4;
+      const lx = atTop ? lb.x : Rr - 4, ly = atTop ? T0 + 9 : lb.y + 9;
+      if (atTop ? lx - lastX < 46 : Math.abs(ly - lastY) < 16) continue;
+      if (lx < L + 30) continue;
+      text(ctx, kind === 'PT' ? `${lb.c} L` : `${lb.c.toFixed(lb.c < 10 ? 1 : 0)} kPa`, lx - 2, ly, kind === 'PT' ? '#2563eb' : '#be123c', 11, 'right', 'middle', 'bold ');
+      if (atTop) lastX = lx; else lastY = ly;
+    }
+    if (thru) tagText(ctx, '延長線過原點（0 K）', SX(0) + 8, SY(0) - 14, '#64748b', 'left', 12);
+    // 端點
+    if (p.mode === 'cycle') {
+      const cxm = pts.reduce((s, q) => s + SX(q.T), 0) / 4, cym = pts.reduce((s, q) => s + Y(q), 0) / 4;
+      for (const q of pts) {
+        const right = SX(q.T) >= cxm, below = Y(q) >= cym;
+        tagText(ctx, q.k, SX(q.T) + (right ? 10 : -10), Y(q) + (below ? 12 : -12), C.ink, right ? 'left' : 'right', 14);
+      }
+    } else {
+      const s1 = info.plan[0], end = info.plan[info.plan.length - 1];
+      ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(SX(s1.T), Y(s1), 4.5, 0, 2 * Math.PI); ctx.fill();
+      const sameSpot = Math.hypot(SX(end.T) - SX(s1.T), Y(end) - Y(s1)) < 20;
+      tagText(ctx, '1', SX(s1.T) - 10, Y(s1) - 12, C.ink, 'right', 14);
+      if (!sameSpot) tagText(ctx, '2', SX(end.T) + 10, Y(end) - 12, '#64748b', 'left', 14);
+    }
+    ctx.fillStyle = tempColor(cur.T); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(SX(cur.T), SY(cur[yq]), 7, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+  }
+
   // ---------- 狀態 ----------
   let xCur = null, baseKey = '', lastApi = 0, cycT = 0;
   let prevV = 0, prevQ = 0, dV = 0, dQ = 0;
@@ -404,6 +511,8 @@
     <input id="pv-V1" type="range" min="5" max="40" step="1" value="20"></div>
   <div class="control"><label for="pv-ratio">循環低壓 P_C / P_A：<span id="pv-ratio-out">0.50</span></label>
     <input id="pv-ratio" type="range" min="0.3" max="0.9" step="0.05" value="0.5"></div>
+  <div class="control"><label for="pv-graph">要看的圖</label>
+    <select id="pv-graph"><option value="PV" selected>P-V 圖</option><option value="PT">P-T 圖</option><option value="VT">V-T 圖</option><option value="all">三張圖一起看</option></select></div>
   <div class="control"><label for="pv-speed">播放速度：<span id="pv-speed-out">1.00x</span></label>
     <input id="pv-speed" type="range" min="0.1" max="2" step="0.05" value="1"></div>
 </div>
@@ -417,10 +526,12 @@
 <section class="teacher-note">
   <p><strong>講法：</strong>拖動「終態」滑桿，活塞會慢慢移到新位置（準靜態過程），P-V 圖上畫出路徑，路徑下方到 V 軸的面積就是氣體對外做的功。膨脹時 W &gt; 0（橘色），壓縮時 W &lt; 0（藍色斜線）；等容時面積為零，W = 0。</p>
   <p><strong>四種過程：</strong>等溫：ΔU = 0，吸收的熱全部用來做功。等壓：吸收的熱一部分做功、一部分增加內能（<span data-latex="Q=\tfrac52nR\Delta T"></span>）。等容：熱全部變成內能。絕熱：Q = 0，壓縮時外界做的功全部變成內能，溫度上升（比較與虛線等溫線：絕熱線較陡）。</p>
+  <p><strong>換個圖看：</strong>「要看的圖」可切到 P-T 圖或 V-T 圖。P-T 圖上的等容線、V-T 圖上的等壓線都是通過原點（0 K）的直線，這就是查理定律與給呂薩克定律；等溫過程在這兩張圖上都是鉛直線。選「三張圖一起看」可以比較同一個過程在三張圖上的樣子。</p>
   <p><strong>強調：</strong>循環一圈回到原狀態，ΔU = 0，所以淨吸熱 = 淨功 = 封閉面積；順時針是熱機（對外做功），逆時針則是外界對氣體做功。本頁的 W 一律指「氣體對外做的功」，<span data-latex="Q=\Delta U+W"></span>。</p>
 </section>
 <style>#pv-canvas{height:min(72vh,600px);min-height:540px}
-@media (max-width:760px){#pv-canvas{height:800px;min-height:780px}}</style>`,
+#pv-canvas.all{height:min(86vh,760px);min-height:680px}
+@media (max-width:760px){#pv-canvas{height:800px;min-height:780px}#pv-canvas.all{height:1420px;min-height:1420px}}</style>`,
 
     init(api) {
       const mark = id => document.querySelectorAll('#panel-pv .presets .preset').forEach(b => b.classList.toggle('active', b.id === id));
@@ -522,6 +633,8 @@
       }
 
       // ---------- 版面 ----------
+      const view = api.$('pv-graph').value;
+      api.$('pv-canvas').classList.toggle('all', view === 'all');
       const { ctx, w, h } = api.resizeCanvas(api.$('pv-canvas'));
       api.clearCanvas(ctx, w, h);
       const compact = w < 680;
@@ -535,7 +648,23 @@
         graph = { x: lw + 10, y: 8, w: w - lw - 18, h: h - 16 };
       }
       drawScene(api, ctx, scene, p, cur, info, compact);
-      drawPV(api, ctx, graph, p, cur, info, compact);
+      if (view === 'all') {
+        const g = graph, gap = 8;
+        let rects;
+        if (compact) {
+          const gh = (g.h - 2 * gap) / 3;
+          rects = [0, 1, 2].map(i => ({ x: g.x, y: g.y + i * (gh + gap), w: g.w, h: gh }));
+        } else {
+          const topH = Math.round(g.h * 0.54), bw = (g.w - gap) / 2;
+          rects = [{ x: g.x, y: g.y, w: g.w, h: topH },
+            { x: g.x, y: g.y + topH + gap, w: bw, h: g.h - topH - gap },
+            { x: g.x + bw + gap, y: g.y + topH + gap, w: bw, h: g.h - topH - gap }];
+        }
+        drawPV(api, ctx, rects[0], p, cur, info, compact);
+        drawStateGraph(api, ctx, rects[1], p, cur, info, true, 'PT');
+        drawStateGraph(api, ctx, rects[2], p, cur, info, true, 'VT');
+      } else if (view === 'PV') drawPV(api, ctx, graph, p, cur, info, compact);
+      else drawStateGraph(api, ctx, graph, p, cur, info, compact, view);
     }
   };
 })();

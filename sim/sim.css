@@ -435,6 +435,8 @@ canvas {
   cursor: ns-resize;
   touch-action: none;
 }
+#lens-canvas.cyl { height: min(66vh, 560px); min-height: 460px; }
+@media (max-width: 760px) { #lens-canvas.cyl { height: 820px; min-height: 820px; } }
 #reflection-canvas {
   cursor: grab;
   touch-action: none;

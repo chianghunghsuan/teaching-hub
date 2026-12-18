@@ -46,6 +46,7 @@ window.SIM_LABS = {
     ["lens","透鏡成像"],
     ["aberration","球面與拋物面聚焦"],
     ["reflection","鏡像文字"],
+    ["optlever","光槓桿：放大微小的轉動"],
     ["trifold","多面鏡"],
     ["microscope","顯微鏡"],
     ["camera","相機對焦"],
