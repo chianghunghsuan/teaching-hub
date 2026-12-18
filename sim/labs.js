@@ -82,7 +82,7 @@ window.SIM_LABS = {
     ["gas","氣體分子運動與壓力"],
     ["phase","加熱曲線：比熱與潛熱"],
     ["heatmix","熱平衡與混合"],
-    ["pv","理想氣體與 P-V 圖"],
+    ["pv","理想氣體：P、V、n、T 與狀態圖"],
     ["brownian","布朗運動與擴散"]
   ],
   electromagnetism: [

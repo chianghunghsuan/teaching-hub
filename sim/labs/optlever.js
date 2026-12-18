@@ -1,7 +1,7 @@
 // 光槓桿：鏡子轉 θ，反射光轉 2θ；用來放大看不見的微小位移或轉動。
-// 模式一（鏡子轉動）：入射光方向固定，與鏡面法線（θ = 0 時水平向右）夾 30°。
-//   鏡子逆時針轉 θ，法線也轉 θ：入射角 i = 30° + θ，反射光方向 = 2θ + 30°，比原本多轉 2θ。
-//   距離 D 的直立尺上，光點高度 y = D tan(30° + 2θ)。
+// 模式一（鏡子轉動）：θ = 0 時鏡面水平、法線朝上；入射光方向固定，與法線夾 30°。
+//   鏡子轉 θ，法線也轉 θ：入射角 i = 30° + θ，反射光比原本多轉 2θ。
+//   上方高 D 處的水平尺上，光點位置 x = D tan(30° + 2θ)。
 // 模式二（測量金屬線伸長，楊氏模數實驗）：
 //   ΔL = FL/(AY)，F = mg，A = πd²/4。光槓桿後腳站在金屬線的夾頭上，前腳在固定平台上，前後腳距離 b。
 //   夾頭下降 ΔL，鏡子後仰 θ ≈ ΔL/b；望遠鏡經鏡子看距離 D 處的直尺，讀數變化 Δn = D tan 2θ ≈ 2DΔL/b，
@@ -80,85 +80,95 @@
     return { A, F, dL, th, dn };
   }
 
-  // ---------- 模式一：鏡子轉 θ ----------
+  // ---------- 模式一：鏡子轉 θ（θ = 0 時鏡面水平）----------
+  // 數學角度（逆時針為正，y 向上）。鏡子順時針轉 θ：法線方向 = 90° − θ。
+  // 入射光從左上方來（來向 90° + 30°），反射光方向 = 2(90° − θ) − (90° + 30°) = 60° − 2θ。
+  // 上方高 D 處的水平尺：光點位置 x = D tan(30° + 2θ)。
   function drawRotate(api, ctx, r, P, compact) {
     panel(ctx, r, compact ? '鏡子轉 θ，反射光轉 2θ' : '鏡子轉 θ：入射光不動，反射光轉 2θ');
     ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 8); ctx.clip();
-    const Pv = { x: r.x + (compact ? 60 : 110), y: r.y + r.h - (compact ? 104 : 124) };
-    const top = r.y + 40;
-    const Dpx = Math.max(140, Math.min(r.w - (compact ? 110 : 190), (Pv.y - top) / 1.42));
-    const sx = Pv.x + Dpx;
-    // 直立尺（屏幕）
-    ctx.fillStyle = '#f8fafc'; ctx.fillRect(sx, top, 16, Pv.y - top + 10);
-    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.strokeRect(sx, top, 16, Pv.y - top + 10);
-    for (let y = Pv.y; y > top; y -= Dpx * 0.05) line(ctx, { x: sx, y }, { x: sx + 7, y }, '#94a3b8', 1);
-    if (!compact) text(ctx, '直立尺', sx + 22, top + 8, C.muted, 13, 'left', 'middle', '700 ');
-    // 雷射
-    const L = compact ? 90 : 120;
-    const src = dirPt(Pv, -INC, L);
-    ctx.save(); ctx.translate(src.x, src.y); ctx.rotate(INC + Math.PI);
-    ctx.fillStyle = '#334155'; ctx.fillRect(-30, -8, 34, 16); ctx.restore();
-    halo(ctx, compact ? '雷射' : '雷射（固定不動）', src.x - 24, src.y + 14, C.laser, 13, 'right', 'top');
+    const Pv = { x: r.x + r.w * (compact ? 0.3 : 0.22), y: r.y + r.h - (compact ? 70 : 84) };
+    const rulerY = r.y + (compact ? 62 : 70);
+    const Dpx = Math.max(120, Math.min(Pv.y - rulerY, (r.x + r.w - 30 - Pv.x) / 1.42));
+    const topY = Pv.y - Dpx;
+    // 水平尺（屏幕），光從下方照上去
+    const rx0 = r.x + 14, rx1 = r.x + r.w - 14;
+    ctx.fillStyle = '#f8fafc'; ctx.fillRect(rx0, topY - 16, rx1 - rx0, 16);
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.strokeRect(rx0, topY - 16, rx1 - rx0, 16);
+    for (let k = -40; k <= 40; k++) {
+      const x = Pv.x + k * Dpx * 0.05;
+      if (x > rx0 && x < rx1) line(ctx, { x, y: topY }, { x, y: topY - (k % 2 ? 5 : 9) }, '#94a3b8', 1);
+    }
+    if (!compact) text(ctx, '水平尺（屏幕）', rx0 + 4, topY - 26, C.muted, 13, 'left', 'middle', '700 ');
+    // 雷射：從左上方射向鏡子
+    const L = compact ? 100 : 140;
+    const inDir = Math.PI / 2 + INC;
+    const src = dirPt(Pv, inDir, L);
+    ctx.save(); ctx.translate(src.x, src.y); ctx.rotate(-inDir);
+    ctx.fillStyle = '#334155'; ctx.fillRect(-4, -8, 34, 16); ctx.restore();
+    halo(ctx, compact ? '雷射' : '雷射（固定不動）', Math.max(r.x + 8, src.x - 40), src.y - 34, C.laser, 13, 'left', 'bottom');
     // θ = 0 時的鏡子、反射光（灰色虛線）
-    const spotY = a => Pv.y - Dpx * Math.tan(a);
-    const refl0 = INC, refl = INC + 2 * P.theta;
-    const ghostEnd = { x: sx, y: spotY(refl0) };
+    const spotX = a => Pv.x + Dpx * Math.tan(a);
+    const refl0 = Math.PI / 2 - INC, refl = Math.PI / 2 - INC - 2 * P.theta;
+    const ghostEnd = { x: spotX(INC), y: topY };
     line(ctx, Pv, ghostEnd, C.ghost, 1.6, [6, 5]);
-    const mLen = compact ? 44 : 60;
-    line(ctx, dirPt(Pv, Math.PI / 2, mLen), dirPt(Pv, -Math.PI / 2, mLen), C.ghost, 2, [5, 4]);
+    const mLen = compact ? 52 : 72;
+    line(ctx, dirPt(Pv, 0, mLen), dirPt(Pv, Math.PI, mLen), C.ghost, 2, [5, 4]);
     // 自動擺動時：掃過的範圍
     if (P.auto) {
-      const yA = spotY(INC + 2 * P.amp * DEG), yB = spotY(INC - 2 * P.amp * DEG);
-      ctx.fillStyle = 'rgba(220,38,38,.10)'; ctx.fillRect(sx - 4, Math.min(yA, yB), 24, Math.abs(yA - yB));
+      const xA = spotX(INC + 2 * P.amp * DEG), xB = spotX(INC - 2 * P.amp * DEG);
+      ctx.fillStyle = 'rgba(220,38,38,.10)'; ctx.fillRect(Math.min(xA, xB), topY - 18, Math.abs(xA - xB), 22);
     }
     // 入射光、反射光
     line(ctx, src, Pv, C.laser, 2.4);
-    const end = refl < 89 * DEG && spotY(refl) > top ? { x: sx, y: spotY(refl) } : dirPt(Pv, refl, Math.hypot(r.w, r.h));
+    const hitsRuler = refl > 1 * DEG && refl < 179 * DEG && spotX(INC + 2 * P.theta) > rx0 && spotX(INC + 2 * P.theta) < rx1;
+    const end = hitsRuler ? { x: spotX(INC + 2 * P.theta), y: topY } : dirPt(Pv, refl, Math.hypot(r.w, r.h));
     line(ctx, Pv, end, C.laser, 2.4);
     api.drawArrow(ctx, src.x + (Pv.x - src.x) * .45, src.y + (Pv.y - src.y) * .45, src.x + (Pv.x - src.x) * .55, src.y + (Pv.y - src.y) * .55, C.laser, 1);
     const mid = { x: Pv.x + (end.x - Pv.x) * .5, y: Pv.y + (end.y - Pv.y) * .5 };
     api.drawArrow(ctx, mid.x, mid.y, mid.x + Math.cos(refl) * 10, mid.y - Math.sin(refl) * 10, C.laser, 1);
-    // 光點
-    if (end.x === sx) {
-      const g = ctx.createRadialGradient(sx, end.y, 0, sx, end.y, 14);
+    // 光點與移動量
+    if (hitsRuler) {
+      const g = ctx.createRadialGradient(end.x, topY - 8, 0, end.x, topY - 8, 14);
       g.addColorStop(0, 'rgba(254,202,202,1)'); g.addColorStop(.35, 'rgba(220,38,38,.9)'); g.addColorStop(1, 'rgba(220,38,38,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx + 8, end.y, 14, 0, TAU); ctx.fill();
-      // 光點移動量
-      if (Math.abs(end.y - ghostEnd.y) > 6) {
-        const bx = sx + (compact ? 24 : 34);
-        line(ctx, { x: bx, y: ghostEnd.y }, { x: bx, y: end.y }, C.ink, 1.4);
-        line(ctx, { x: bx - 4, y: ghostEnd.y }, { x: bx + 4, y: ghostEnd.y }, C.ink, 1.4);
-        line(ctx, { x: bx - 4, y: end.y }, { x: bx + 4, y: end.y }, C.ink, 1.4);
-        if (!compact) halo(ctx, '光點移動', bx + 6, (ghostEnd.y + end.y) / 2, C.ink, 13, 'left', 'middle');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(end.x, topY - 8, 14, 0, TAU); ctx.fill();
+      if (Math.abs(end.x - ghostEnd.x) > 6) {
+        const by = topY + 18;
+        line(ctx, { x: ghostEnd.x, y: by }, { x: end.x, y: by }, C.ink, 1.4);
+        line(ctx, { x: ghostEnd.x, y: by - 4 }, { x: ghostEnd.x, y: by + 4 }, C.ink, 1.4);
+        line(ctx, { x: end.x, y: by - 4 }, { x: end.x, y: by + 4 }, C.ink, 1.4);
+        halo(ctx, '光點移動', (ghostEnd.x + end.x) / 2, by + 6, C.ink, 13, 'center', 'top');
       }
     }
     // 法線
-    line(ctx, Pv, dirPt(Pv, P.theta, compact ? 70 : 95), C.normal, 1.2, [3, 4]);
-    if (!compact) halo(ctx, '法線', dirPt(Pv, P.theta, 100).x + 4, dirPt(Pv, P.theta, 100).y, C.normal, 13, 'left', 'middle', '');
+    const nDir = Math.PI / 2 - P.theta;
+    line(ctx, Pv, dirPt(Pv, nDir, compact ? 80 : 110), C.normal, 1.2, [3, 4]);
+    halo(ctx, '法線', dirPt(Pv, nDir, compact ? 86 : 116).x, dirPt(Pv, nDir, compact ? 86 : 116).y, C.normal, 13, 'center', 'bottom', '');
     // 入射角、反射角
-    const ri = compact ? 30 : 40;
-    arc(ctx, Pv, ri, P.theta, -INC, C.muted, 1.2);
-    arc(ctx, Pv, ri + 4, P.theta, refl, C.muted, 1.2);
+    const ri = compact ? 34 : 46;
+    arc(ctx, Pv, ri, nDir, inDir, C.muted, 1.2);
+    arc(ctx, Pv, ri + 4, refl, nDir, C.muted, 1.2);
     const iDeg = (INC + P.theta) / DEG;
-    halo(ctx, 'i', dirPt(Pv, (P.theta - INC) / 2, ri + 13).x, dirPt(Pv, (P.theta - INC) / 2, ri + 13).y, C.muted, 13, 'center', 'middle');
-    halo(ctx, 'r', dirPt(Pv, (P.theta + refl) / 2, ri + 17).x, dirPt(Pv, (P.theta + refl) / 2, ri + 17).y, C.muted, 13, 'center', 'middle');
-    // 鏡子
-    const mA = dirPt(Pv, P.theta + Math.PI / 2, mLen), mB = dirPt(Pv, P.theta - Math.PI / 2, mLen);
+    const pi = dirPt(Pv, (nDir + inDir) / 2, ri + 12), pr = dirPt(Pv, (nDir + refl) / 2, ri + 16);
+    halo(ctx, 'i', pi.x, pi.y, C.muted, 13, 'center', 'middle');
+    halo(ctx, 'r', pr.x, pr.y, C.muted, 13, 'center', 'middle');
+    // 鏡子（反射面朝上，背面斜線在下）
+    const mA = dirPt(Pv, -P.theta, mLen), mB = dirPt(Pv, Math.PI - P.theta, mLen);
     line(ctx, mA, mB, C.mirror, 5);
-    ctx.save(); ctx.strokeStyle = 'rgba(15,118,110,.6)'; ctx.lineWidth = 1.2;     // 背面斜線
-    for (let k = -4; k <= 4; k++) {
-      const p = dirPt(Pv, P.theta + Math.PI / 2, k * mLen / 4.5), q = dirPt(p, P.theta + Math.PI + 0.7, 9);
+    ctx.save(); ctx.strokeStyle = 'rgba(15,118,110,.6)'; ctx.lineWidth = 1.2;
+    for (let k = -5; k <= 5; k++) {
+      const p = dirPt(Pv, -P.theta, k * mLen / 5.5), q = dirPt(p, -Math.PI / 2 - P.theta - 0.7, 9);
       ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
     }
     ctx.restore();
     ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(Pv.x, Pv.y, 4, 0, TAU); ctx.fill();
-    halo(ctx, compact ? '鏡子' : '平面鏡', Pv.x - 14, Pv.y - mLen * 0.45, C.mirror, 13, 'right', 'middle');
+    halo(ctx, compact ? '平面鏡（繞中心轉）' : '平面鏡（一開始水平，繞中心轉動）', Pv.x, Pv.y + 22, C.mirror, 13, 'center', 'top');
     // θ 與 2θ 的角度弧
     if (Math.abs(P.theta) > 0.3 * DEG) {
-      arc(ctx, Pv, mLen + 8, Math.PI / 2, Math.PI / 2 + P.theta, C.ang, 2.4);
-      const tp = dirPt(Pv, Math.PI / 2 + P.theta / 2, mLen + 22);
-      halo(ctx, `θ = ${sg(P.theta / DEG)}°`, tp.x + (P.theta > 0 ? -4 : 4), tp.y - 2, C.ang, 14, P.theta > 0 ? 'right' : 'left', 'bottom');
-      const R2 = Math.min(Dpx * 0.62, compact ? 150 : 230);
+      arc(ctx, Pv, mLen + 8, 0, -P.theta, C.ang, 2.4);
+      const tp = dirPt(Pv, -P.theta / 2, mLen + 14);
+      halo(ctx, `θ = ${sg(P.theta / DEG)}°`, tp.x + 2, tp.y, C.ang, 14, 'left', 'middle');
+      const R2 = Math.min(Dpx * 0.6, compact ? 150 : 230);
       arc(ctx, Pv, R2, refl0, refl, C.ang2, 2.4);
       const t2 = dirPt(Pv, (refl0 + refl) / 2, R2 + 10);
       halo(ctx, `2θ = ${sg(2 * P.theta / DEG)}°`, t2.x + 4, t2.y, C.ang2, 14, 'left', 'middle');
@@ -166,7 +176,7 @@
     text(ctx, `i = r = ${iDeg.toFixed(1)}°`, r.x + 14, r.y + r.h - 16, C.muted, 13, 'left', 'middle');
     if (!compact) text(ctx, '灰色虛線：鏡子沒轉時的鏡面與反射光', r.x + r.w - 14, r.y + r.h - 16, C.muted, 13, 'right', 'middle');
     ctx.restore();
-    const y0 = P.D * Math.tan(INC), y1 = refl < 89 * DEG ? P.D * Math.tan(refl) : Infinity;
+    const y0 = P.D * Math.tan(INC), y1 = INC + 2 * P.theta < 89 * DEG ? P.D * Math.tan(INC + 2 * P.theta) : Infinity;
     return { dy: y1 - y0, iDeg };
   }
 
@@ -341,7 +351,7 @@
   <div class="badge" id="ol-b3">光點<small></small></div>
   <div class="badge" id="ol-b4">放大<small></small></div>
 </div>
-<div class="plot-wrap"><canvas id="ol-canvas" role="img" aria-label="光槓桿：平面鏡轉動 θ 時反射光轉動 2θ，遠處直立尺上的光點跟著移動；另一個模式是金屬線掛上砝碼後微小伸長，使光槓桿後仰，望遠鏡中直尺的讀數改變。"></canvas></div>
+<div class="plot-wrap"><canvas id="ol-canvas" role="img" aria-label="光槓桿：平面鏡轉動 θ 時反射光轉動 2θ，上方水平尺上的光點跟著移動；另一個模式是金屬線掛上砝碼後微小伸長，使光槓桿後仰，望遠鏡中直尺的讀數改變。"></canvas></div>
 <div class="controls">
   <div class="control"><label for="ol-mode">模式</label>
     <select id="ol-mode"><option value="rotate" selected>鏡子轉 θ，反射光轉 2θ</option><option value="young">測量金屬線的微小伸長</option></select></div>
@@ -351,7 +361,7 @@
     <input id="ol-m" type="range" min="0" max="5" step="0.5" value="0"></div>
   <div class="control" data-for="young"><label for="ol-mat">金屬線材料</label>
     <select id="ol-mat"><option value="steel" selected>鋼（Y = 2.0×10¹¹ Pa）</option><option value="copper">銅（Y = 1.1×10¹¹ Pa）</option><option value="al">鋁（Y = 0.7×10¹¹ Pa）</option></select></div>
-  <div class="control"><label for="ol-D">鏡子到直尺的距離 D：<span id="ol-D-out">1.5 m</span></label>
+  <div class="control"><label for="ol-D">鏡子到尺的距離 D：<span id="ol-D-out">1.5 m</span></label>
     <input id="ol-D" type="range" min="0.5" max="3" step="0.1" value="1.5"></div>
   <div class="control" data-for="young"><label for="ol-b">光槓桿前後腳距離 b：<span id="ol-b-out">5.0 cm</span></label>
     <input id="ol-b" type="range" min="2" max="8" step="0.5" value="5"></div>
@@ -427,9 +437,9 @@
         const res = drawRotate(api, ctx, main, P, compact);
         drawRotateSide(api, ctx, side, P, compact);
         const t = P.theta / DEG;
-        api.$('ol-b1').innerHTML = `鏡子轉角 θ = ${sg(t)}°<small>${P.auto ? '來回擺動中' : '正：逆時針'}；法線也轉 ${sg(t)}°</small>`;
+        api.$('ol-b1').innerHTML = `鏡子轉角 θ = ${sg(t)}°<small>${P.auto ? '來回擺動中' : '鏡面一開始水平；正：順時針'}；法線也轉 ${sg(t)}°</small>`;
         api.$('ol-b2').innerHTML = `反射光轉 2θ = ${sg(2 * t)}°<small>入射角 = 反射角 = ${res.iDeg.toFixed(1)}°（原本 30°）</small>`;
-        api.$('ol-b3').innerHTML = isFinite(res.dy) ? `光點移動 ${sg(res.dy * 100)} cm<small>直尺在 D = ${P.D.toFixed(1)} m 處；y = D tan(30° + 2θ)</small>` : '光點超出直尺<small>反射光太陡</small>';
+        api.$('ol-b3').innerHTML = isFinite(res.dy) ? `光點移動 ${sg(res.dy * 100)} cm<small>水平尺在鏡子上方 D = ${P.D.toFixed(1)} m 處；x = D tan(30° + 2θ)</small>` : '光點超出直尺<small>反射光太陡</small>';
         api.$('ol-b4').innerHTML = `D 愈遠，光點移得愈多<small>同樣的 θ，D 加倍、光點移動量也加倍</small>`;
       } else {
         drawYoung(api, ctx, main, P, S, compact);
