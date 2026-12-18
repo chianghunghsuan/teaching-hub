@@ -1,5 +1,6 @@
 // 理想氣體：P、V、n、T 與狀態圖。
-// PV = nRT（單原子理想氣體，U = (3/2)nRT = (3/2)PV，γ = 5/3）。單位：P 用 kPa、V 用 L，所以 P·V 的單位是 J。
+// PV = nRT（單原子理想氣體，U = (3/2)nRT = (3/2)PV，γ = 5/3）。
+// 單位：內部 P 用 kPa、V 用 L，所以 P·V 的單位是 J；畫面上的壓力一律換成 atm（1 atm = 101.325 kPa）。
 // 操作：
 //   狀態列：四個滑桿就是「現在的狀態」。拖動沒有固定的量，另一個量依 PV = nRT 跟著變（準靜態過程）。
 //   外在條件：密閉（n 不變）、等溫（T）、等壓（P）、等容（V）、絕熱（Q = 0，PV^γ = 定值，需密閉）。勾選的量就不能動。
@@ -14,9 +15,9 @@
   const C = { ink: '#1f2933', grid: '#e2e8f0', frame: '#cbd5e1', axis: '#475569', wall: '#334155', piston: '#64748b',
     Wpos: '#ea580c', Wneg: '#2563eb', Qin: '#be123c', Qout: '#2563eb' };
   const PALETTE = ['#dc2626', '#2563eb', '#16a34a', '#9333ea', '#ea580c', '#0891b2', '#ca8a04', '#db2777'];
-  const R = 8.314, GAMMA = 5 / 3, VMAX = 50;
+  const R = 8.314, GAMMA = 5 / 3, VMAX = 50, ATM = 101.325;
   const VARS = ['P', 'V', 'n', 'T'];
-  const UNIT = { P: 'kPa', V: 'L', n: 'mol', T: 'K' };
+  const UNIT = { P: 'atm', V: 'L', n: 'mol', T: 'K' };
   const LIM = { P: [1, 20000], V: [1, 50], n: [0.05, 5], T: [10, 5000] };
   const DEFAULT = { V: 20, n: 1, T: 300 };
   const FOLLOW = { P: ['V', 'T', 'n'], V: ['P', 'T', 'n'], T: ['P', 'V', 'n'], n: ['P', 'V', 'T'] };
@@ -65,10 +66,11 @@
     if (!isFinite(v)) return '—';
     if (key === 'n') return v.toFixed(2);
     if (key === 'T') return v.toFixed(0);
+    if (key === 'P') { const p = v / ATM, b = Math.abs(p); return b >= 100 ? p.toFixed(0) : b >= 10 ? p.toFixed(1) : b >= 1 ? p.toFixed(2) : p.toFixed(3); }
     const a = Math.abs(v);
     return a >= 1000 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : v.toFixed(2);
   }
-  const tick = v => (Math.abs(v - Math.round(v)) < 1e-6 ? String(Math.round(v)) : v.toFixed(1));
+  const tick = v => String(parseFloat(v.toFixed(Math.abs(v) >= 10 ? 1 : 2)));
   const J = v => `${v < -0.05 ? '−' : ''}${Math.abs(v) >= 100 ? Math.abs(v).toFixed(0) : Math.abs(v).toFixed(1)}`;
   const circled = i => (i >= 1 && i <= 20 ? String.fromCharCode(0x2460 + i - 1) : `(${i})`);
   const withP = s => ({ ...s, P: s.n * R * s.T / s.V });
@@ -167,7 +169,7 @@
     if (req <= 0) { out.err = '固定的量太多，狀態不能改變。'; return out; }
     if (given.length < req) return out;
     const t = { ...cur };
-    for (const v of given) t[v] = Number(val(v));
+    for (const v of given) t[v] = Number(val(v)) * (v === 'P' ? ATM : 1);
     if (given.some(v => !(t[v] > 0))) { out.err = '輸入的值必須大於 0。'; return out; }
     const done = pathPoint(cur, t, out, 1);
     out.target = done;
@@ -440,7 +442,7 @@
       arrowHead(ctx, ax, ay + (up ? -18 : 18), up ? -Math.PI / 2 : Math.PI / 2, col, 11);
       if (!compact) tagText(ctx, up ? '對外做功' : '外界做功', ax + 6, ay + (up ? -28 : 28), col, 'left');
     }
-    const rows = [[`P = ${fmt(st.P, 'P')} kPa`, '#be123c'], [`V = ${fmt(st.V, 'V')} L`, '#2563eb'], [`n = ${fmt(st.n, 'n')} mol`, '#15803d'], [`T = ${fmt(st.T, 'T')} K`, tempColor(st.T)]];
+    const rows = [[`P = ${fmt(st.P, 'P')} atm`, '#be123c'], [`V = ${fmt(st.V, 'V')} L`, '#2563eb'], [`n = ${fmt(st.n, 'n')} mol`, '#15803d'], [`T = ${fmt(st.T, 'T')} K`, tempColor(st.T)]];
     const rx = r.x + 10, ry = r.y + r.h - (compact ? 40 : 66);
     rows.forEach(([s, col], i) => text(ctx, s, rx + (compact ? (i % 2) * 130 : 0), ry + (compact ? Math.floor(i / 2) * 20 : i * 18), col, 14, 'left', 'middle', 'bold '));
   }
@@ -474,11 +476,11 @@
       const yv = ymax * i / 5, xv = xmax * i / 5;
       ctx.beginPath(); ctx.moveTo(L, SY(yv)); ctx.lineTo(Rr, SY(yv)); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(SX(xv), T0); ctx.lineTo(SX(xv), B); ctx.stroke();
-      text(ctx, tick(yv), L - 6, SY(yv), C.axis, 12, 'right');
+      text(ctx, tick(yq === 'P' ? yv / ATM : yv), L - 6, SY(yv), C.axis, 12, 'right');
       text(ctx, tick(xv), SX(xv), B + 12, C.axis, 12, 'center');
     }
     text(ctx, xq === 'V' ? 'V（L）' : 'T（K）', Rr, B + 24, C.axis, 13, 'right');
-    text(ctx, yq === 'P' ? 'P（kPa）' : 'V（L）', L - 46, T0 - 12, C.axis, 13, 'left');
+    text(ctx, yq === 'P' ? 'P（atm）' : 'V（L）', L - 46, T0 - 12, C.axis, 13, 'left');
     ctx.save(); ctx.beginPath(); ctx.rect(L, T0, Rr - L, B - T0); ctx.clip();
     const labels = [];
     if (G.showRef) {
@@ -493,13 +495,13 @@
           labels.push({ s: `${T} K`, x: Rr - 4, y: SY(nRT / (VMAX - 2)) - 7, col: tempColor(T), side: true });
         }
       } else {
-        const fam = kind === 'PT' ? [2, 5, 10, 15, 20, 30, 40, 50] : [1, 2, 3, 4, 5, 6, 8, 10].map(k => k * niceCeil(axes.P / 8));
+        const fam = kind === 'PT' ? [2, 5, 10, 15, 20, 30, 40, 50] : [1, 2, 3, 4, 5, 6, 8, 10].map(k => k * niceCeil(axes.P / ATM / 8) * ATM);
         for (const c of fam) {
           const slope = n * R / c;
           ctx.strokeStyle = kind === 'PT' ? 'rgba(37,99,235,.22)' : 'rgba(190,18,60,.2)'; ctx.lineWidth = 1.2;
           ctx.beginPath(); ctx.moveTo(SX(0), SY(0)); ctx.lineTo(SX(xmax), SY(slope * xmax)); ctx.stroke();
           const Te = Math.min(xmax, ymax / slope);
-          labels.push({ s: kind === 'PT' ? `${c} L` : `${tick(c)} kPa`, x: SX(Te), y: SY(slope * Te), col: kind === 'PT' ? '#2563eb' : '#be123c', side: false });
+          labels.push({ s: kind === 'PT' ? `${c} L` : `${tick(c / ATM)} atm`, x: SX(Te), y: SY(slope * Te), col: kind === 'PT' ? '#2563eb' : '#be123c', side: false });
         }
       }
     }
@@ -574,7 +576,7 @@
     panel(ctx, r);
     const n = G.cur.n;
     const Tm = Math.max(axes.T, 600);
-    const Pm = Math.max(axes.P, niceCeil(n * R * Tm / 10));
+    const Pm = Math.max(axes.P, niceCeil(n * R * Tm / 10 / ATM) * ATM);
     text(ctx, 'P-V-T 立體圖：理想氣體曲面 PV = nRT', r.x + 10, r.y + 16, C.ink, 14, 'left', 'middle', 'bold ');
     text(ctx, compact ? `拖曳旋轉；n = ${fmt(n, 'n')} mol` : `拖曳可旋轉；曲面以 n = ${fmt(n, 'n')} mol 畫。三個面上的淡線是軌跡在 P-V、P-T、V-T 面的投影。`, r.x + 10, r.y + 35, C.axis, 12);
     const cyw = Math.cos(view3.yaw), syw = Math.sin(view3.yaw), cp = Math.cos(view3.pitch), sp = Math.sin(view3.pitch);
@@ -658,7 +660,7 @@
     const tk = (max, k = 5) => Array.from({ length: k + 1 }, (_, i) => [i / k, tick(max * i / k)]).slice(1);
     axis([0, 0, 0], [1, 0, 0], 'V（L）', tk(VMAX));
     axis([0, 0, 0], [0, 1, 0], 'T（K）', tk(Tm));
-    axis([0, 0, 0], [0, 0, 1], 'P（kPa）', tk(Pm));
+    axis([0, 0, 0], [0, 0, 1], 'P（atm）', tk(Pm / ATM));
     // 軌跡本身
     for (const sg of segs) {
       ctx.save(); ctx.strokeStyle = sg.color; ctx.lineWidth = 3.2; ctx.lineJoin = 'round';
@@ -681,7 +683,7 @@
   function growAxes(points) {
     let p = 0, t = 0;
     for (const q of points) { if (q) { p = Math.max(p, q.P); t = Math.max(t, q.T); } }
-    const needP = niceCeil(p * 1.15), needT = niceCeil(t * 1.15);
+    const needP = niceCeil(p * 1.15 / ATM) * ATM, needT = niceCeil(t * 1.15);
     axes.P = axes.P >= needP && axes.P <= needP * 4 ? axes.P : needP;
     axes.T = axes.T >= needT && axes.T <= needT * 4 ? axes.T : needT;
   }
@@ -740,7 +742,7 @@
 <div class="pv-box">
   <div class="pv-title">狀態列（目前的狀態）<small>拖動沒有固定的量，另一個量由 PV = nRT 跟著變</small></div>
   <div class="controls pv-state">
-    <div class="control"><label for="pv-P">壓力 P：<span id="pv-P-out">124.7 kPa</span><span class="pv-lock" id="pv-P-lock"></span></label>
+    <div class="control"><label for="pv-P">壓力 P：<span id="pv-P-out">1.23 atm</span><span class="pv-lock" id="pv-P-lock"></span></label>
       <input id="pv-P" type="range" min="5" max="1500" step="0.5" value="124.7"></div>
     <div class="control"><label for="pv-V">體積 V：<span id="pv-V-out">20.0 L</span><span class="pv-lock" id="pv-V-lock"></span></label>
       <input id="pv-V" type="range" min="1" max="50" step="0.5" value="20"></div>
@@ -759,7 +761,7 @@
   </div>
   <div class="pv-title">末狀態<small>輸入要達到的值；固定的量不能改，其餘自動算出</small></div>
   <div class="pv-end">
-    <label>P₂ <input id="pv-e-P" type="number" inputmode="decimal" min="0" step="any" placeholder="kPa"></label>
+    <label>P₂ <input id="pv-e-P" type="number" inputmode="decimal" min="0" step="any" placeholder="atm"></label>
     <label>V₂ <input id="pv-e-V" type="number" inputmode="decimal" min="0" step="any" placeholder="L"></label>
     <label>n₂ <input id="pv-e-n" type="number" inputmode="decimal" min="0" step="any" placeholder="mol"></label>
     <label>T₂ <input id="pv-e-T" type="number" inputmode="decimal" min="0" step="any" placeholder="K"></label>
@@ -801,7 +803,7 @@
 <section class="teacher-note">
   <p><strong>操作：</strong>先勾選外在條件，被固定的量在狀態列與末狀態都不能動。可以直接拖動狀態列，或在「末狀態」輸入目標值後按「開始變化」。軌跡預設不保留，下方列表會記下每段過程的名稱、W、ΔU、Q；勾選「保留過程軌跡」就會把每段（不同顏色）留在圖上，並標出狀態點 ①②③。</p>
   <p><strong>同一個過程、不同的圖：</strong>選「三張一起看」，同一段過程在 P-V、P-T、V-T 圖上是同一個顏色：等溫在 P-T、V-T 圖是鉛直線；等壓在 V-T 圖、等容在 P-T 圖是延長通過原點的直線。選「立體圖」可以看到所有狀態都在 PV = nRT 這張曲面上，三張平面圖就是曲面上的軌跡投影到三個面。</p>
-  <p><strong>循環：</strong>卡諾循環由兩段等溫、兩段絕熱組成，效率 = 1 − T<sub>低</sub>/T<sub>高</sub>；其他循環播完後會顯示淨功、吸熱與效率，並和同溫度範圍的卡諾效率比較。取消「密閉」時閥門打開，n 可以改變；有物質進出時不以 Q = ΔU + W 計算熱量。</p>
+  <p><strong>循環：</strong>卡諾循環由兩段等溫、兩段絕熱組成，效率 = 1 − T<sub>低</sub>/T<sub>高</sub>；其他循環播完後會顯示淨功、吸熱與效率，並和同溫度範圍的卡諾效率比較。壓力以 atm 顯示（1 atm = 101.325 kPa），功與熱用焦耳：1 L·atm ≈ 101.3 J。取消「密閉」時閥門打開，n 可以改變；有物質進出時不以 Q = ΔU + W 計算熱量。</p>
 </section>
 <style>
 #pv-canvas{height:min(72vh,600px);min-height:540px}
@@ -842,8 +844,10 @@
           const { Q, fixed } = conds(api);
           const val = Number(api.$(`pv-${v}`).value);
           const from = { ...cur }, pts = [];
-          for (let k = 1; k <= 6; k += 1) {
-            const s = moveTo(cur, v, from[v] + (val - from[v]) * k / 6, Q, fixed);
+          const el = api.$(`pv-${v}`);
+          const steps = Math.max(4, Math.min(400, Math.ceil(240 * Math.abs(val - from[v]) / (Number(el.max) - Number(el.min)))));
+          for (let k = 1; k <= steps; k += 1) {
+            const s = moveTo(cur, v, from[v] + (val - from[v]) * k / steps, Q, fixed);
             if (!s || !inRange(s)) break;
             pts.push(s); cur = s;
           }
@@ -852,7 +856,7 @@
             live.pts.push(...pts);
             noteFlow(from, cur);
           }
-          for (const w of VARS) if (w !== v || pts.length < 6) api.$(`pv-${w}`).value = String(cur[w]);
+          for (const w of VARS) if (w !== v || pts.length < steps) api.$(`pv-${w}`).value = String(cur[w]);
           mark(null); api.redraw();
         }, true);     // capture：在共用的重畫之前先更新狀態
         api.$(`pv-${v}`).addEventListener('change', () => { finishLive(); setSliders(api); api.redraw(); });
@@ -983,7 +987,7 @@
         msg = `${hint ? `${hint} ` : ''}請在 ${names} 中輸入 ${sol.req} 個${need < sol.req ? `（還差 ${need} 個）` : ''}，其餘由 ${sol.Q ? 'PV^γ = 定值與 PV = nRT' : 'PV = nRT'} 算出。也可以直接拖動上方狀態列。`;
       } else {
         const t = sol.target;
-        msg = `末狀態：P₂ = ${fmt(t.P, 'P')} kPa，V₂ = ${fmt(t.V, 'V')} L，n₂ = ${fmt(t.n, 'n')} mol，T₂ = ${fmt(t.T, 'T')} K。按「開始變化」。`;
+        msg = `末狀態：P₂ = ${fmt(t.P, 'P')} atm，V₂ = ${fmt(t.V, 'V')} L，n₂ = ${fmt(t.n, 'n')} mol，T₂ = ${fmt(t.T, 'T')} K。按「開始變化」。`;
       }
       const msgEl = api.$('pv-msg');
       if (msgEl.textContent !== msg) msgEl.textContent = msg;
@@ -991,7 +995,7 @@
 
       // 數值
       const [lawName, lawText] = lawOf(cd.fixed, cd.Q);
-      setHTML(api, 'pv-b1', `P = ${fmt(cur.P, 'P')} kPa，V = ${fmt(cur.V, 'V')} L<small>n = ${fmt(cur.n, 'n')} mol，T = ${fmt(cur.T, 'T')} K；${api.math('PV=nRT')}</small>`);
+      setHTML(api, 'pv-b1', `P = ${fmt(cur.P, 'P')} atm，V = ${fmt(cur.V, 'V')} L<small>n = ${fmt(cur.n, 'n')} mol，T = ${fmt(cur.T, 'T')} K；${api.math('PV=nRT')}</small>`);
       setHTML(api, 'pv-b2', cycle ? `${cycle.name}<small>${cycle.note}</small>` : `${lawName}<small>${lawText}</small>`);
       const activeSeg = run ? { pts: run.trace, adi: run.sol.Q } : live || (history.length ? history[history.length - 1] : null);
       const activePts = activeSeg ? activeSeg.pts : null;
