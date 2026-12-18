@@ -1,15 +1,19 @@
 // 理想氣體：P、V、n、T 與狀態圖。
 // PV = nRT（單原子理想氣體，U = (3/2)nRT = (3/2)PV，γ = 5/3）。單位：P 用 kPa、V 用 L，所以 P·V 的單位是 J。
 // 操作：
-//   狀態列：四個滑桿就是「現在的狀態」。拖動沒有固定的量，另一個量依 PV = nRT 跟著變（準靜態過程），圖上畫出軌跡。
+//   狀態列：四個滑桿就是「現在的狀態」。拖動沒有固定的量，另一個量依 PV = nRT 跟著變（準靜態過程）。
 //   外在條件：密閉（n 不變）、等溫（T）、等壓（P）、等容（V）、絕熱（Q = 0，PV^γ = 定值，需密閉）。勾選的量就不能動。
 //   末狀態：一開始是空白。依條件輸入需要的量（其餘由 PV = nRT 算出），按「開始變化」才會動畫到末狀態。
-// 功 W = ∫P dV（氣體對外做功）；ΔU = (3/2)(P₂V₂ − P₁V₁)；密閉時 Q = ΔU + W。n 改變時有氣體進出，不用第一定律算 Q。
+//   每一段過程有自己的顏色，在 P-V、P-T、V-T 圖與三維 P-V-T 圖上用同一個顏色；軌跡預設不保留，可勾選顯示。
+//   循環預設（卡諾、史特靈、奧圖、狄塞爾…）由幾段標準過程接起來，自動依序播放。
+// 功 W = ∫P dV（氣體對外做功）；ΔU = (3/2)(P₂V₂ − P₁V₁)；密閉時 Q = ΔU + W。
+//   等溫：W = nRT ln(V₂/V₁)；絕熱：W = −ΔU。n 改變時有氣體進出，不用第一定律算 Q。
 (() => {
   const ID = 'pv';
   const FONT = '"Times New Roman", "Tinos", "DFKai-SB", serif';
   const C = { ink: '#1f2933', grid: '#e2e8f0', frame: '#cbd5e1', axis: '#475569', wall: '#334155', piston: '#64748b',
-    Wpos: '#ea580c', Wneg: '#2563eb', Qin: '#be123c', Qout: '#2563eb', path: '#1f2933', hist: '#64748b' };
+    Wpos: '#ea580c', Wneg: '#2563eb', Qin: '#be123c', Qout: '#2563eb' };
+  const PALETTE = ['#dc2626', '#2563eb', '#16a34a', '#9333ea', '#ea580c', '#0891b2', '#ca8a04', '#db2777'];
   const R = 8.314, GAMMA = 5 / 3, VMAX = 50;
   const VARS = ['P', 'V', 'n', 'T'];
   const UNIT = { P: 'kPa', V: 'L', n: 'mol', T: 'K' };
@@ -40,7 +44,7 @@
   }
   const TSTOPS = [[0, [37, 99, 235]], [0.3, [14, 165, 233]], [0.55, [202, 138, 4]], [0.78, [234, 88, 12]], [1, [190, 18, 60]]];
   function tempColor(T, alpha = 1) {
-    const f = Math.max(0, Math.min(1, Math.log(T / 150) / Math.log(1200 / 150)));
+    const f = Math.max(0, Math.min(1, Math.log(Math.max(T, 1) / 150) / Math.log(1200 / 150)));
     for (let i = 1; i < TSTOPS.length; i += 1) {
       if (f <= TSTOPS[i][0]) {
         const [f0, c0] = TSTOPS[i - 1], [f1, c1] = TSTOPS[i];
@@ -66,21 +70,27 @@
   }
   const tick = v => (Math.abs(v - Math.round(v)) < 1e-6 ? String(Math.round(v)) : v.toFixed(1));
   const J = v => `${v < -0.05 ? '−' : ''}${Math.abs(v) >= 100 ? Math.abs(v).toFixed(0) : Math.abs(v).toFixed(1)}`;
+  const circled = i => (i >= 1 && i <= 20 ? String.fromCharCode(0x2460 + i - 1) : `(${i})`);
   const withP = s => ({ ...s, P: s.n * R * s.T / s.V });
   const inRange = s => VARS.every(v => isFinite(s[v]) && s[v] >= LIM[v][0] - 1e-9 && s[v] <= LIM[v][1] + 1e-9);
+  const sameState = (a, b) => VARS.every(v => Math.abs(a[v] - b[v]) <= 2e-4 * Math.max(1, Math.abs(a[v])));
 
   // ---------- 狀態 ----------
   let cur = withP(DEFAULT);
   let marks = [cur];            // 狀態點 1、2、3…
-  let history = [];             // 已完成的過程：[{ pts }]
+  let markIdx = 1;              // 現在所在的狀態點編號
+  let history = [];             // 已完成的過程：[{ pts, adi, color, name, E, label }]
   let live = null;              // 拖動滑桿中的過程
   let run = null;               // 「開始變化」的動畫
+  let cycle = null;             // 循環播放：{ name, legs, i, start, done }
   let order = [];               // 末狀態欄位的輸入先後
   let axes = { P: 0, T: 0 };
   let hint = '';
+  let view3 = { yaw: -0.62, pitch: 0.42 };
   let lastReal = null, lastApiTime = 0, flow = { dV: 0, dQ: 0, dn: 0, at: -1e9 };
   const htmlCache = {};
   function setHTML(api, id, html) { if (htmlCache[id] !== html) { htmlCache[id] = html; api.$(id).innerHTML = html; } }
+  const nextColor = () => PALETTE[history.length % PALETTE.length];
 
   function conds(api) {
     const Q = api.$('pv-c-Q').checked;
@@ -159,23 +169,11 @@
     const t = { ...cur };
     for (const v of given) t[v] = Number(val(v));
     if (given.some(v => !(t[v] > 0))) { out.err = '輸入的值必須大於 0。'; return out; }
-    if (Q) {
-      const g = given[0], K = cur.P * Math.pow(cur.V, GAMMA);
-      if (g === 'V') t.P = K / Math.pow(t.V, GAMMA);
-      else if (g === 'P') t.V = Math.pow(K / t.P, 1 / GAMMA);
-      else { t.V = cur.V * Math.pow(cur.T / t.T, 1 / (GAMMA - 1)); t.P = K / Math.pow(t.V, GAMMA); }
-      t.T = t.P * t.V / (t.n * R);
-    } else {
-      const c = calc[0];
-      if (c === 'P') t.P = t.n * R * t.T / t.V;
-      else if (c === 'V') t.V = t.n * R * t.T / t.P;
-      else if (c === 'T') t.T = t.P * t.V / (t.n * R);
-      else t.n = t.P * t.V / (R * t.T);
-    }
-    out.target = t;
-    const bad = VARS.find(v => !(t[v] >= LIM[v][0] && t[v] <= LIM[v][1]));
-    if (bad) out.err = bad === 'V' ? `V₂ = ${fmt(t.V, 'V')} L，超出汽缸範圍（1–50 L）。` : `${bad}₂ = ${fmt(t[bad], bad)} ${UNIT[bad]}，超出可模擬的範圍。`;
-    else if (VARS.every(v => Math.abs(t[v] - cur[v]) <= 1e-3 * cur[v])) out.err = '末狀態和現在的狀態一樣。';
+    const done = pathPoint(cur, t, out, 1);
+    out.target = done;
+    const bad = VARS.find(v => !(done[v] >= LIM[v][0] && done[v] <= LIM[v][1]));
+    if (bad) out.err = bad === 'V' ? `V₂ = ${fmt(done.V, 'V')} L，超出汽缸範圍（1–50 L）。` : `${bad}₂ = ${fmt(done[bad], bad)} ${UNIT[bad]}，超出可模擬的範圍。`;
+    else if (sameState(done, cur)) out.err = '末狀態和現在的狀態一樣。';
     return out;
   }
   function pathPoint(from, to, sol, s) {
@@ -192,15 +190,47 @@
     else p.n = p.P * p.V / (R * p.T);
     return p;
   }
+
+  // ---------- 過程：命名與能量 ----------
+  function constant(pts, k) {
+    const a = pts[0][k];
+    return pts.every(q => Math.abs(q[k] - a) <= 1e-6 * Math.max(1, Math.abs(a)));
+  }
+  function nameSeg(pts, adi) {
+    const a = pts[0], b = pts[pts.length - 1];
+    const dir = (k, up, down) => (b[k] > a[k] * (1 + 1e-6) ? up : b[k] < a[k] * (1 - 1e-6) ? down : '');
+    if (adi) return `絕熱${dir('V', '膨脹', '壓縮')}`;
+    if (!constant(pts, 'n')) {
+      if (constant(pts, 'T') && constant(pts, 'V')) return `定溫定容${dir('n', '打氣', '漏氣')}`;
+      if (constant(pts, 'T') && constant(pts, 'P')) return `定溫定壓${dir('n', '加入氣體', '放出氣體')}`;
+      return `氣體${dir('n', '流入', '流出')}`;
+    }
+    if (constant(pts, 'T')) return `等溫${dir('V', '膨脹', '壓縮')}`;
+    if (constant(pts, 'P')) return `等壓${dir('T', '升溫', '降溫')}`;
+    if (constant(pts, 'V')) return `等容${dir('T', '升溫', '降溫')}`;
+    return '一般過程';
+  }
   function segEnergy(pts, adi) {
     if (!pts || pts.length < 2) return null;
-    let W = 0;
-    for (let i = 1; i < pts.length; i += 1) W += (pts[i].P + pts[i - 1].P) / 2 * (pts[i].V - pts[i - 1].V);
     const a = pts[0], b = pts[pts.length - 1];
-    const closed = pts.every(q => Math.abs(q.n - a.n) < 1e-9);
+    const closed = constant(pts, 'n');
     const dU = 1.5 * (b.P * b.V - a.P * a.V);
-    if (adi) W = -dU;                 // 絕熱：W = −ΔU（避免數值積分誤差）
+    let W = 0;
+    if (adi) W = -dU;
+    else if (closed && constant(pts, 'T')) W = a.n * R * a.T * Math.log(b.V / a.V);
+    else for (let i = 1; i < pts.length; i += 1) W += (pts[i].P + pts[i - 1].P) / 2 * (pts[i].V - pts[i - 1].V);
     return { W, dU, Q: dU + W, closed, a, b };
+  }
+  function addMark(s) {
+    const k = marks.findIndex(m => sameState(m, s));
+    if (k >= 0) return k + 1;
+    marks.push({ ...s });
+    return marks.length;
+  }
+  function pushSeg(pts, adi, color) {
+    const to = addMark(pts[pts.length - 1]);
+    history.push({ pts, adi, color, name: nameSeg(pts, adi), E: segEnergy(pts, adi), label: `${circled(markIdx)}→${circled(to)}` });
+    markIdx = to;
   }
 
   function setSliders(api) {
@@ -211,16 +241,83 @@
     for (const v of VARS) { const el = api.$(`pv-e-${v}`); el.value = ''; el.classList.remove('calc'); }
   }
   function clearTrails() {
-    history = []; live = null; marks = [{ ...cur }]; axes = { P: 0, T: 0 };
+    history = []; live = null; marks = [{ ...cur }]; markIdx = 1; axes = { P: 0, T: 0 };
   }
   function finishLive() {
-    if (live && live.pts.length > 1) { history.push(live); marks.push({ ...cur }); }
+    if (live && live.pts.length > 1) pushSeg(live.pts, live.adi, live.color);
     live = null;
   }
   function noteFlow(a, b) {
     const closed = Math.abs(a.n - b.n) < 1e-12;
     const dU = 1.5 * (b.P * b.V - a.P * a.V), W = (a.P + b.P) / 2 * (b.V - a.V);
     flow = { dV: b.V - a.V, dQ: closed ? dU + W : 0, dn: b.n - a.n, at: performance.now() };
+  }
+  function startRun(sol, to) {
+    const from = { ...cur };
+    const pts = Array.from({ length: 61 }, (_, i) => pathPoint(from, to, sol, i / 60));
+    pts[60] = { ...to };
+    run = { from, to, sol, pts, s: 0, trace: [from], color: nextColor() };
+    lastReal = null;
+  }
+
+  // ---------- 循環 ----------
+  // 每段：[條件, 給定的量, 值]；條件 'T'、'P'、'V' 為等溫／等壓／等容，'Q' 為絕熱（皆為密閉）
+  const CYCLES = {
+    'pv-cy-carnot': { name: '卡諾循環', s: { V: 10, n: 1, T: 500 }, legs: [['T', 'V', 20], ['Q', 'T', 300], ['T', 'V', 10 * Math.pow(5 / 3, 1.5)], ['Q', 'T', 500]],
+      note: '高溫 500 K 等溫膨脹 → 絕熱膨脹降到 300 K → 低溫等溫壓縮 → 絕熱壓縮回到起點。' },
+    'pv-cy-stirling': { name: '史特靈循環', s: { V: 10, n: 1, T: 500 }, legs: [['T', 'V', 30], ['V', 'T', 300], ['T', 'V', 10], ['V', 'T', 500]],
+      note: '兩段等溫、兩段等容。' },
+    'pv-cy-otto': { name: '奧圖循環（汽油引擎）', s: { V: 40, n: 1, T: 300 }, legs: [['Q', 'V', 10], ['V', 'T', 1200], ['Q', 'V', 40], ['V', 'T', 300]],
+      note: '絕熱壓縮 → 點火等容升溫 → 絕熱膨脹（做功）→ 排氣等容降溫。' },
+    'pv-cy-diesel': { name: '狄塞爾循環（柴油引擎）', s: { V: 40, n: 1, T: 300 }, legs: [['Q', 'V', 8], ['P', 'V', 16], ['Q', 'V', 40], ['V', 'T', 300]],
+      note: '絕熱壓縮 → 噴油燃燒等壓膨脹 → 絕熱膨脹 → 等容降溫。' },
+    'pv-cy-three': { name: '三段循環', s: { V: 20, n: 1, T: 600 }, legs: [['T', 'V', 40], ['P', 'V', 20], ['V', 'T', 600]],
+      note: '等溫膨脹 → 等壓降溫 → 等容升溫。' },
+    'pv-cy-rect': { name: '矩形循環', s: { V: 15, n: 1, T: 400 }, legs: [['P', 'V', 40], ['V', 'P', 400 * R / 15 / 2], ['P', 'V', 15], ['V', 'P', 400 * R / 15]],
+      note: '等壓膨脹 → 等容降壓 → 等壓壓縮 → 等容升壓。' }
+  };
+  function legSol(leg) {
+    const [c, g] = leg;
+    const Q = c === 'Q';
+    const fixed = new Set(Q ? ['n'] : ['n', c]);
+    const free = ['P', 'V', 'T'].filter(v => !fixed.has(v));
+    return { Q, fixed, given: [g], calc: free.filter(v => v !== g) };
+  }
+  function setLegBoxes(api, leg) {
+    for (const v of [...VARS, 'Q']) api.$(`pv-c-${v}`).checked = v === 'n' || v === leg[0];
+    syncCondBoxes(api);
+  }
+  function startLeg(api) {
+    const leg = cycle.legs[cycle.i];
+    setLegBoxes(api, leg);
+    const sol = legSol(leg);
+    let to = pathPoint(cur, { ...cur, [leg[1]]: leg[2] }, sol, 1);
+    if (cycle.i === cycle.legs.length - 1) to = { ...cycle.s0 };      // 最後一段回到起點
+    startRun(sol, to);
+  }
+  function startCycle(api, id) {
+    const cy = CYCLES[id];
+    run = null; live = null;
+    cur = withP(cy.s); clearTrails(); clearEnd(api); setSliders(api);
+    syncCount(cur.n, false);
+    // 先算出整個循環的點，讓座標軸一開始就夠大
+    let s = { ...cur };
+    const pts = [s];
+    for (const leg of cy.legs) { const sol = legSol(leg); for (let k = 1; k <= 20; k += 1) pts.push(pathPoint(s, { ...s, [leg[1]]: leg[2] }, sol, k / 20)); s = pts[pts.length - 1]; }
+    cycle = { id, name: cy.name, note: cy.note, legs: cy.legs, i: 0, start: 0, done: false, s0: { ...cur }, pts };
+    startLeg(api);
+  }
+  function cycleSummary() {
+    if (!cycle) return null;
+    const segs = history.slice(cycle.start);
+    if (!segs.length) return null;
+    let W = 0, Qin = 0, Qout = 0, Tmin = Infinity, Tmax = 0;
+    for (const sg of segs) {
+      W += sg.E.W;
+      if (sg.E.Q > 0) Qin += sg.E.Q; else Qout -= sg.E.Q;
+      for (const q of sg.pts) { Tmin = Math.min(Tmin, q.T); Tmax = Math.max(Tmax, q.T); }
+    }
+    return { W, Qin, Qout, eta: Qin > 0 ? W / Qin : 0, carnot: 1 - Tmin / Tmax, Tmin, Tmax, n: segs.length };
   }
 
   // ---------- 分子 ----------
@@ -259,7 +356,7 @@
   function drawScene(ctx, r, st, cd, compact) {
     ctx.fillStyle = '#f8fafc'; ctx.fillRect(r.x, r.y, r.w, r.h);
     const { Q, fixed } = cd;
-    const [lawName] = lawOf(fixed, Q);
+    const title = cycle && !cycle.done && run ? `${cycle.name}：${nameSeg(run.pts, run.sol.Q)}` : lawOf(fixed, Q)[0];
     const cw = Math.min(compact ? 150 : 180, r.w * 0.46);
     const top = r.y + (compact ? 76 : 96), bottom = r.y + r.h - (compact ? 100 : 112);
     const cx = r.x + (r.w - cw) / 2 + (compact ? 14 : 18);
@@ -267,7 +364,7 @@
     const gh = fullH * st.V / VMAX;
     aspect = fullH / cw;
     const py = bottom - gh;
-    text(ctx, lawName, r.x + 10, r.y + 16, C.ink, 14, 'left', 'middle', 'bold ');
+    text(ctx, title, r.x + 10, r.y + 16, run ? run.color : C.ink, 14, 'left', 'middle', 'bold ');
     text(ctx, '分子數 ∝ n，速率 ∝ √T（示意）', r.x + 10, r.y + 36, C.axis, 13);
     if (fixed.has('T')) {
       ctx.fillStyle = 'rgba(14,165,233,.16)';
@@ -281,7 +378,6 @@
       ctx.restore();
       text(ctx, '絕熱材料：Q = 0', cx + cw / 2, bottom + 26, '#a16207', 13, 'center', 'middle', 'bold ');
     }
-    // 氣體與分子
     ctx.fillStyle = tempColor(st.T, 0.12); ctx.fillRect(cx, py, cw, gh);
     const rad = compact ? 2.8 : 3.3;
     ctx.fillStyle = tempColor(st.T, 0.9);
@@ -293,7 +389,6 @@
       ctx.moveTo(X + rad, Y); ctx.arc(X, Y, rad, 0, 2 * Math.PI);
     }
     ctx.fill();
-    // 閥門與管子（左下）
     const vy = bottom - 14, open = !fixed.has('n');
     ctx.fillStyle = '#cbd5e1'; ctx.fillRect(cx - 52, vy - 5, 50, 10);
     ctx.fillStyle = open ? '#16a34a' : '#dc2626';
@@ -310,11 +405,9 @@
       ctx.fillStyle = tempColor(st.T, 0.9 * (p.out ? 1 - u : 0.3 + 0.7 * u));
       ctx.beginPath(); ctx.arc(x, y, rad, 0, 2 * Math.PI); ctx.fill();
     }
-    // 汽缸壁
     ctx.strokeStyle = C.wall; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(cx - 2, top - 10); ctx.lineTo(cx - 2, vy - 6); ctx.moveTo(cx - 2, vy + 6); ctx.lineTo(cx - 2, bottom + 2);
     ctx.lineTo(cx + cw + 2, bottom + 2); ctx.lineTo(cx + cw + 2, top - 10); ctx.stroke();
-    // 活塞
     const ph = 13;
     ctx.fillStyle = C.piston; ctx.fillRect(cx, py - ph, cw, ph);
     ctx.fillRect(cx + cw / 2 - 5, Math.max(r.y + 50, py - ph - 28), 10, 28);
@@ -327,7 +420,6 @@
       for (const x0 of [cx - 12, cx + cw - 4]) ctx.fillRect(x0, py - ph - 9, 16, 6);
       text(ctx, '插銷', cx + cw + 16, py - ph - 6, C.axis, 13, 'left');
     }
-    // 熱與功的箭頭（剛發生的變化）
     const fresh = performance.now() - flow.at < 450;
     if (fresh && Math.abs(flow.dQ) > 1e-6 && !Q) {
       const inflow = flow.dQ > 0, col = inflow ? C.Qin : C.Qout;
@@ -351,6 +443,15 @@
     const rows = [[`P = ${fmt(st.P, 'P')} kPa`, '#be123c'], [`V = ${fmt(st.V, 'V')} L`, '#2563eb'], [`n = ${fmt(st.n, 'n')} mol`, '#15803d'], [`T = ${fmt(st.T, 'T')} K`, tempColor(st.T)]];
     const rx = r.x + 10, ry = r.y + r.h - (compact ? 40 : 66);
     rows.forEach(([s, col], i) => text(ctx, s, rx + (compact ? (i % 2) * 130 : 0), ry + (compact ? Math.floor(i / 2) * 20 : i * 18), col, 14, 'left', 'middle', 'bold '));
+  }
+
+  // 要畫的軌跡：[{ pts, color, dash }]
+  function visibleSegs(G) {
+    const out = [];
+    if (G.showTrail) for (const sg of G.history) out.push({ pts: sg.pts, color: sg.color });
+    if (G.live) out.push({ pts: G.live.pts, color: G.live.color });
+    if (G.run) { out.push({ pts: G.run.pts, color: G.run.color, dash: true }); out.push({ pts: G.run.trace, color: G.run.color }); }
+    return out;
   }
 
   // ---------- 狀態圖（P-V、P-T、V-T）----------
@@ -385,7 +486,7 @@
         for (const T of [50, 100, 150, 200, 300, 400, 500, 600, 800, 1000, 1200, 1500, 2000, 3000, 4000]) {
           const nRT = n * R * T;
           if (nRT / VMAX > ymax) continue;
-          ctx.strokeStyle = tempColor(T, 0.45); ctx.lineWidth = 1.3;
+          ctx.strokeStyle = tempColor(T, 0.35); ctx.lineWidth = 1.2;
           ctx.beginPath();
           for (let i = 0; i <= 90; i += 1) { const V = 0.6 + (VMAX - 0.6) * i / 90; const y = SY(nRT / V); if (i) ctx.lineTo(SX(V), y); else ctx.moveTo(SX(V), y); }
           ctx.stroke();
@@ -395,51 +496,54 @@
         const fam = kind === 'PT' ? [2, 5, 10, 15, 20, 30, 40, 50] : [1, 2, 3, 4, 5, 6, 8, 10].map(k => k * niceCeil(axes.P / 8));
         for (const c of fam) {
           const slope = n * R / c;
-          ctx.strokeStyle = kind === 'PT' ? 'rgba(37,99,235,.28)' : 'rgba(190,18,60,.25)'; ctx.lineWidth = 1.2;
+          ctx.strokeStyle = kind === 'PT' ? 'rgba(37,99,235,.22)' : 'rgba(190,18,60,.2)'; ctx.lineWidth = 1.2;
           ctx.beginPath(); ctx.moveTo(SX(0), SY(0)); ctx.lineTo(SX(xmax), SY(slope * xmax)); ctx.stroke();
           const Te = Math.min(xmax, ymax / slope);
           labels.push({ s: kind === 'PT' ? `${c} L` : `${tick(c)} kPa`, x: SX(Te), y: SY(slope * Te), col: kind === 'PT' ? '#2563eb' : '#be123c', side: false });
         }
       }
     }
-    // 目前這一段的功（P-V 圖面積）
+    // 這一段的功（P-V 圖面積）
     const seg = G.active;
-    if (kind === 'PV' && seg && seg.length > 1 && Math.abs(seg[seg.length - 1].V - seg[0].V) > 1e-3) {
+    if (kind === 'PV' && G.loop) {
+      ctx.fillStyle = G.loop.W >= 0 ? 'rgba(234,88,12,.2)' : 'rgba(37,99,235,.18)';
+      ctx.beginPath(); G.loop.pts.forEach((q, i) => i ? ctx.lineTo(X(q), Y(q)) : ctx.moveTo(X(q), Y(q))); ctx.closePath(); ctx.fill();
+      const cx0 = G.loop.pts.reduce((a, q) => a + X(q), 0) / G.loop.pts.length, cy0 = G.loop.pts.reduce((a, q) => a + Y(q), 0) / G.loop.pts.length;
+      labels.push({ s: `淨功 W = ${J(G.loop.W)} J`, x: cx0 - 40, y: cy0, col: '#c2410c', tag: true });
+    } else if (kind === 'PV' && seg && seg.length > 1 && Math.abs(seg[seg.length - 1].V - seg[0].V) > 1e-3) {
       const pos = seg[seg.length - 1].V > seg[0].V;
-      ctx.fillStyle = pos ? 'rgba(234,88,12,.2)' : 'rgba(37,99,235,.18)';
+      ctx.fillStyle = pos ? 'rgba(234,88,12,.16)' : 'rgba(37,99,235,.15)';
       ctx.beginPath(); ctx.moveTo(X(seg[0]), SY(0));
       for (const q of seg) ctx.lineTo(X(q), Y(q));
       ctx.lineTo(X(seg[seg.length - 1]), SY(0)); ctx.closePath(); ctx.fill();
     }
     // 延長線通過原點（定量的等容線在 P-T 圖、定量的等壓線在 V-T 圖）
-    const lastSeg = G.run ? G.run.pts : G.live ? G.live.pts : G.history.length ? G.history[G.history.length - 1].pts : null;
-    if (lastSeg && kind !== 'PV' && G.fixed.has('n') && G.fixed.has(kind === 'PT' ? 'V' : 'P')) {
+    const lastSeg = G.run ? G.run.pts : G.live ? G.live.pts : null;
+    if (lastSeg && kind !== 'PV' && constant(lastSeg, 'n') && constant(lastSeg, kind === 'PT' ? 'V' : 'P') && !constant(lastSeg, 'T')) {
       const a = lastSeg[0];
       ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.moveTo(SX(0), SY(0)); ctx.lineTo(X(a), Y(a)); ctx.stroke(); ctx.restore();
       labels.push({ s: '延長線通過原點（0 K）', x: SX(0) + 8, y: SY(0) - 14, col: '#475569', tag: true });
     }
-    // 軌跡
+    // 軌跡（每段一個顏色）
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    const stroke = (pts, col, w, dash) => {
-      if (!pts || pts.length < 2) return;
-      ctx.save(); if (dash) ctx.setLineDash(dash);
-      ctx.strokeStyle = col; ctx.lineWidth = w;
+    for (const sg of visibleSegs(G)) {
+      const pts = sg.pts;
+      if (!pts || pts.length < 2) continue;
+      ctx.save();
+      if (sg.dash) { ctx.setLineDash([5, 5]); ctx.globalAlpha = 0.45; }
+      ctx.strokeStyle = sg.color; ctx.lineWidth = sg.dash ? 1.8 : 3;
       ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(X(q), Y(q)) : ctx.moveTo(X(q), Y(q))); ctx.stroke(); ctx.restore();
-      if (dash) return;
-      const k = Math.max(0, pts.length - 4), a = pts[k], b = pts[pts.length - 1];
-      if (Math.hypot(X(b) - X(a), Y(b) - Y(a)) > 2) arrowHead(ctx, X(b), Y(b), Math.atan2(Y(b) - Y(a), X(b) - X(a)), col, 11);
-    };
-    for (const hh of G.history) stroke(hh.pts, C.hist, 2.4);
-    if (G.live) stroke(G.live.pts, C.path, 3);
-    if (G.run) { stroke(G.run.pts, 'rgba(31,41,51,.4)', 1.8, [5, 5]); stroke(G.run.trace, C.path, 3); }
+      if (sg.dash) continue;
+      const m = pts[Math.floor(pts.length * 0.55)], m2 = pts[Math.min(pts.length - 1, Math.floor(pts.length * 0.55) + 2)];
+      if (Math.hypot(X(m2) - X(m), Y(m2) - Y(m)) > 0.5) arrowHead(ctx, X(m2), Y(m2), Math.atan2(Y(m2) - Y(m), X(m2) - X(m)), sg.color, 12);
+    }
     if (G.target && !G.run) {
       const q = G.target;
       ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = '#7c3aed'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(X(q), Y(q), 8, 0, 2 * Math.PI); ctx.stroke(); ctx.restore();
     }
     ctx.restore();
-    // 參考線標籤
     let lastY = -1e9, lastX = -1e9;
     for (const lb of labels.filter(l => !l.tag).sort((a, b) => a.side ? a.y - b.y : a.x - b.x || b.y - a.y)) {
       if (lb.side) {
@@ -453,15 +557,125 @@
       }
     }
     for (const lb of labels.filter(l => l.tag)) tagText(ctx, lb.s, lb.x, lb.y, lb.col, 'left', 12);
-    // 狀態點編號
-    G.marks.forEach((q, i) => {
-      ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(X(q), Y(q), 4.5, 0, 2 * Math.PI); ctx.fill();
-      tagText(ctx, String(i + 1), X(q) - 8, Y(q) - 13, C.ink, 'right', 13);
-    });
+    if (G.showTrail) {
+      G.marks.forEach((q, i) => {
+        ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(X(q), Y(q), 4, 0, 2 * Math.PI); ctx.fill();
+        tagText(ctx, circled(i + 1), X(q) - 8, Y(q) - 13, C.ink, 'right', 13);
+      });
+    }
     if (G.target && !G.run) tagText(ctx, '末', X(G.target) + 11, Y(G.target) - 12, '#7c3aed', 'left', 13);
     const q = G.cur;
     ctx.fillStyle = tempColor(q.T); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(X(q), Y(q), 7, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+  }
+
+  // ---------- 三維 P-V-T 圖 ----------
+  function draw3D(ctx, r, G, compact) {
+    panel(ctx, r);
+    const n = G.cur.n;
+    const Tm = Math.max(axes.T, 600);
+    const Pm = Math.max(axes.P, niceCeil(n * R * Tm / 10));
+    text(ctx, 'P-V-T 立體圖：理想氣體曲面 PV = nRT', r.x + 10, r.y + 16, C.ink, 14, 'left', 'middle', 'bold ');
+    text(ctx, compact ? `拖曳旋轉；n = ${fmt(n, 'n')} mol` : `拖曳可旋轉；曲面以 n = ${fmt(n, 'n')} mol 畫。三個面上的淡線是軌跡在 P-V、P-T、V-T 面的投影。`, r.x + 10, r.y + 35, C.axis, 12);
+    const cyw = Math.cos(view3.yaw), syw = Math.sin(view3.yaw), cp = Math.cos(view3.pitch), sp = Math.sin(view3.pitch);
+    const unit = (x, y, z) => {
+      const a = x - 0.5, b = y - 0.5, c = z - 0.5;
+      const x1 = a * cyw - b * syw, d1 = a * syw + b * cyw;
+      return [x1, c * cp + d1 * sp, d1 * cp - c * sp];
+    };
+    // 依旋轉角度縮放，讓整個立方體（含軸名）留在框內
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const cx of [0, 1.12]) for (const cy of [0, 1.12]) for (const cz of [0, 1.12]) {
+      const [u, v] = unit(cx, cy, cz);
+      x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v);
+    }
+    const top = r.y + 52, bot = r.y + r.h - 18;
+    const s = Math.min((r.w - 60) / (x1 - x0), (bot - top) / (y1 - y0));
+    const ox = r.x + r.w / 2 - s * (x0 + x1) / 2, oy = (top + bot) / 2 + s * (y0 + y1) / 2;
+    const prj = (x, y, z) => { const [u, v, d] = unit(x, y, z); return { X: ox + s * u, Y: oy - s * v, d }; };
+    const W3 = (V, T, P) => prj(V / VMAX, T / Tm, P / Pm);
+    const poly = (pts, fill, stroke, lw = 1) => {
+      ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.X, p.Y) : ctx.moveTo(p.X, p.Y)); ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+    };
+    // 三個背面：V-T 底面（P = 0）、P-T 牆（V = 0）、P-V 牆（T = 最大）
+    const faces = [
+      { c: [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], name: 'V-T 面', at: [0.5, 0.5, 0] },
+      { c: [[0, 0, 0], [0, 1, 0], [0, 1, 1], [0, 0, 1]], name: 'P-T 面', at: [0, 0.55, 0.8] },
+      { c: [[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]], name: 'P-V 面', at: [0.6, 1, 0.8] }
+    ];
+    for (const f of faces) poly(f.c.map(p => prj(...p)), 'rgba(241,245,249,.75)', '#cbd5e1');
+    ctx.strokeStyle = 'rgba(203,213,225,.7)'; ctx.lineWidth = 0.8;
+    for (let k = 1; k < 5; k += 1) {
+      const u = k / 5;
+      for (const [a, b] of [[[u, 0, 0], [u, 1, 0]], [[0, u, 0], [1, u, 0]], [[0, u, 0], [0, u, 1]], [[0, 0, u], [0, 1, u]], [[u, 1, 0], [u, 1, 1]], [[0, 1, u], [1, 1, u]]]) {
+        const p = prj(...a), q = prj(...b);
+        ctx.beginPath(); ctx.moveTo(p.X, p.Y); ctx.lineTo(q.X, q.Y); ctx.stroke();
+      }
+    }
+    for (const f of faces) { const p = prj(...f.at); text(ctx, f.name, p.X, p.Y, '#94a3b8', 12, 'center', 'middle', 'bold '); }
+    // 軌跡的投影
+    const segs = visibleSegs(G).filter(sg => !sg.dash);
+    for (const sg of segs) {
+      ctx.save(); ctx.strokeStyle = sg.color; ctx.globalAlpha = 0.45; ctx.lineWidth = 1.8; ctx.setLineDash([4, 3]);
+      for (const map of [q => W3(q.V, q.T, 0), q => W3(0, q.T, q.P), q => W3(q.V, Tm, q.P)]) {
+        ctx.beginPath(); sg.pts.forEach((q, i) => { const p = map(q); if (i) ctx.lineTo(p.X, p.Y); else ctx.moveTo(p.X, p.Y); }); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // 曲面（由遠到近畫）
+    const NV = compact ? 26 : 36, NT = compact ? 14 : 20;
+    const grid = [];
+    for (let i = 0; i <= NV; i += 1) {
+      grid.push([]);
+      for (let j = 0; j <= NT; j += 1) {
+        const T = Tm * j / NT, V0 = Math.max(1, Math.min(VMAX, n * R * T / Pm));
+        const V = V0 * Math.pow(VMAX / V0, i / NV), P = n * R * T / V;
+        grid[i].push({ V, T, P, p: W3(V, T, Math.min(P, Pm)) });
+      }
+    }
+    const quads = [];
+    for (let i = 0; i < NV; i += 1) {
+      for (let j = 0; j < NT; j += 1) {
+        const c = [grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]];
+        quads.push({ c, d: c.reduce((a, q) => a + q.p.d, 0) / 4, T: (c[0].T + c[2].T) / 2 });
+      }
+    }
+    quads.sort((a, b) => b.d - a.d);
+    for (const qd of quads) poly(qd.c.map(q => q.p), tempColor(Math.max(qd.T, 60), 0.42), 'rgba(255,255,255,.55)', 0.6);
+    // 坐標軸
+    const axis = (a, b, label, ticks) => {
+      const p = prj(...a), q = prj(...b);
+      ctx.strokeStyle = C.axis; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(p.X, p.Y); ctx.lineTo(q.X, q.Y); ctx.stroke();
+      for (const [u, s2] of ticks) {
+        const t = prj(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u);
+        text(ctx, s2, t.X - 6, t.Y + 2, C.axis, 11, 'right', 'top');
+      }
+      const e = prj(a[0] + (b[0] - a[0]) * 1.1, a[1] + (b[1] - a[1]) * 1.1, a[2] + (b[2] - a[2]) * 1.1);
+      text(ctx, label, e.X, e.Y, C.ink, 13, 'center', 'middle', 'bold ');
+    };
+    const tk = (max, k = 5) => Array.from({ length: k + 1 }, (_, i) => [i / k, tick(max * i / k)]).slice(1);
+    axis([0, 0, 0], [1, 0, 0], 'V（L）', tk(VMAX));
+    axis([0, 0, 0], [0, 1, 0], 'T（K）', tk(Tm));
+    axis([0, 0, 0], [0, 0, 1], 'P（kPa）', tk(Pm));
+    // 軌跡本身
+    for (const sg of segs) {
+      ctx.save(); ctx.strokeStyle = sg.color; ctx.lineWidth = 3.2; ctx.lineJoin = 'round';
+      ctx.beginPath(); sg.pts.forEach((q, i) => { const p = W3(q.V, q.T, Math.min(q.P, Pm)); if (i) ctx.lineTo(p.X, p.Y); else ctx.moveTo(p.X, p.Y); }); ctx.stroke();
+      ctx.restore();
+    }
+    // 現在的狀態：往三個面畫投影線
+    const q = G.cur, pc = W3(q.V, q.T, Math.min(q.P, Pm));
+    ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = '#475569'; ctx.lineWidth = 1;
+    for (const p of [W3(q.V, q.T, 0), W3(0, q.T, Math.min(q.P, Pm)), W3(q.V, Tm, Math.min(q.P, Pm))]) {
+      ctx.beginPath(); ctx.moveTo(pc.X, pc.Y); ctx.lineTo(p.X, p.Y); ctx.stroke();
+      ctx.fillStyle = '#475569'; ctx.beginPath(); ctx.arc(p.X, p.Y, 3, 0, 2 * Math.PI); ctx.fill();
+    }
+    ctx.restore();
+    ctx.fillStyle = tempColor(q.T); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(pc.X, pc.Y, 7, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+    if (q.P > Pm) text(ctx, '（現在的 P 超出圖的範圍）', r.x + 10, r.y + r.h - 14, '#b91c1c', 12);
   }
 
   function growAxes(points) {
@@ -470,6 +684,26 @@
     const needP = niceCeil(p * 1.15), needT = niceCeil(t * 1.15);
     axes.P = axes.P >= needP && axes.P <= needP * 4 ? axes.P : needP;
     axes.T = axes.T >= needT && axes.T <= needT * 4 ? axes.T : needT;
+  }
+
+  // 過程列表（HTML，在畫布下方）
+  function listHTML(api, showTrail) {
+    const rows = history.map(sg => {
+      const E = sg.E;
+      const q = E.closed ? `Q = ${J(E.Q)} J` : `n ${fmt(E.a.n, 'n')} → ${fmt(E.b.n, 'n')} mol`;
+      return `<li><i style="background:${sg.color}"></i><b>${sg.label} ${sg.name}</b><span>W = ${J(E.W)} J</span><span>ΔU = ${J(E.dU)} J</span><span>${q}</span></li>`;
+    });
+    const cur2 = run || live;
+    if (cur2) rows.push(`<li class="now"><i style="background:${cur2.color}"></i><b>${circled(markIdx)}→ 進行中</b></li>`);
+    let sum = '';
+    const cs = cycleSummary();
+    if (cycle && cs) {
+      sum = `<div class="pv-sum"><b>${cycle.name}${cycle.done ? '' : '（播放中）'}</b>：${cycle.note}`
+        + (cycle.done ? `<br>淨功 W = ${J(cs.W)} J（= P-V 圖圍出的面積），吸熱 Q<sub>吸</sub> = ${J(cs.Qin)} J，放熱 ${J(cs.Qout)} J，效率 η = W/Q<sub>吸</sub> = ${(cs.eta * 100).toFixed(1)}%；同溫度範圍（${fmt(cs.Tmin, 'T')}–${fmt(cs.Tmax, 'T')} K）的卡諾效率 1 − T<sub>低</sub>/T<sub>高</sub> = ${(cs.carnot * 100).toFixed(1)}%` : '')
+        + '</div>';
+    }
+    if (!rows.length && !sum) return `<p class="pv-empty">還沒有過程。${showTrail ? '' : '軌跡預設不保留；勾選「保留過程軌跡」可以把每段過程（每段一個顏色）留在圖上。'}</p>`;
+    return `${sum}<ol>${rows.join('')}</ol>${showTrail ? '' : '<p class="pv-empty">目前不保留軌跡：完成的過程只列在這裡。勾選「保留過程軌跡」就會留在圖上。</p>'}`;
   }
 
   const LAWS = {
@@ -487,10 +721,9 @@
     html: String.raw`
 <div class="module-head">
   <div><h2>理想氣體：P、V、n、T 與狀態圖</h2>
-  <p class="module-copy">汽缸內是單原子理想氣體，<span data-latex="PV=nRT"></span>。先勾選外在條件（固定哪些量），再拖動狀態列，或輸入末狀態後按「開始變化」，看分子和 P-V／P-T／V-T 圖一起變。</p></div>
+  <p class="module-copy">汽缸內是單原子理想氣體，<span data-latex="PV=nRT"></span>。先勾選外在條件，再拖動狀態列，或輸入末狀態後按「開始變化」；也可以直接播放卡諾等循環。同一段過程在 P-V、P-T、V-T 與立體圖上用同一個顏色。</p></div>
   <div class="legend" aria-label="狀態圖圖例">
-    <span style="color:#1f2933"><i class="dot" style="background:#1f2933"></i>這一段過程</span>
-    <span style="color:#64748b"><i class="dot" style="background:#64748b"></i>之前的過程</span>
+    <span style="color:#dc2626"><i class="dot" style="background:#dc2626"></i>每段過程一個顏色</span>
     <span class="purple"><i class="dot"></i>末狀態</span>
     <span class="orange"><i class="dot"></i>W &gt; 0（膨脹）</span>
     <span class="blue"><i class="dot"></i>W &lt; 0（壓縮）</span>
@@ -502,7 +735,8 @@
   <div class="badge" id="pv-b3">功<small></small></div>
   <div class="badge" id="pv-b4">熱<small></small></div>
 </div>
-<div class="plot-wrap"><canvas id="pv-canvas" role="img" aria-label="左邊是活塞汽缸與氣體分子動畫，右邊是可切換的 P-V、P-T、V-T 圖，畫出狀態變化的軌跡。"></canvas></div>
+<div class="plot-wrap"><canvas id="pv-canvas" role="img" aria-label="左邊是活塞汽缸與氣體分子動畫，右邊是可切換的 P-V、P-T、V-T 圖或三維 P-V-T 圖，每段過程用不同顏色畫出。"></canvas></div>
+<div class="pv-list" id="pv-list" aria-live="polite"></div>
 <div class="pv-box">
   <div class="pv-title">狀態列（目前的狀態）<small>拖動沒有固定的量，另一個量由 PV = nRT 跟著變</small></div>
   <div class="controls pv-state">
@@ -536,13 +770,16 @@
 </div>
 <div class="controls">
   <div class="control"><label for="pv-graph">要看的圖</label>
-    <select id="pv-graph"><option value="PV" selected>P-V 圖</option><option value="PT">P-T 圖</option><option value="VT">V-T 圖</option><option value="all">三張圖一起看</option></select></div>
+    <select id="pv-graph"><option value="PV" selected>P-V 圖</option><option value="PT">P-T 圖</option><option value="VT">V-T 圖</option><option value="all">P-V、P-T、V-T 三張一起看</option><option value="3d">P-V-T 立體圖（可拖曳旋轉）</option></select></div>
   <div class="control"><label for="pv-speed">變化速度：<span id="pv-speed-out">1.00x</span></label>
     <input id="pv-speed" type="range" min="0.2" max="3" step="0.05" value="1"></div>
 </div>
 <div class="checks">
+  <label class="check"><input type="checkbox" id="pv-trail">保留過程軌跡（每段一個顏色）</label>
   <label class="check"><input type="checkbox" id="pv-ref" checked>顯示參考曲線（P-V 等溫線、P-T 等容線、V-T 等壓線）</label>
+  <label class="check"><input type="checkbox" id="pv-loop">循環重複播放</label>
 </div>
+<div class="pv-title pv-preset-title">氣體定律</div>
 <div class="presets" role="group" aria-label="氣體定律">
   <button type="button" class="preset" id="pv-law-boyle">波以耳定律</button>
   <button type="button" class="preset" id="pv-law-charles">查理定律</button>
@@ -552,17 +789,36 @@
   <button type="button" class="preset" id="pv-law-adiabatic">絕熱壓縮</button>
   <button type="button" class="preset" id="pv-law-general">定量氣體 PV/T</button>
 </div>
+<div class="pv-title pv-preset-title">循環（按下直接播放）</div>
+<div class="presets" role="group" aria-label="熱力學循環">
+  <button type="button" class="preset" id="pv-cy-carnot">卡諾循環</button>
+  <button type="button" class="preset" id="pv-cy-stirling">史特靈循環</button>
+  <button type="button" class="preset" id="pv-cy-otto">奧圖循環（汽油引擎）</button>
+  <button type="button" class="preset" id="pv-cy-diesel">狄塞爾循環（柴油引擎）</button>
+  <button type="button" class="preset" id="pv-cy-three">等溫膨脹→等壓降溫→等容升溫</button>
+  <button type="button" class="preset" id="pv-cy-rect">矩形循環</button>
+</div>
 <section class="teacher-note">
-  <p><strong>操作：</strong>先勾選外在條件，被固定的量在狀態列與末狀態都不能動。可以直接拖動狀態列（例如等溫時拖 V，P 跟著變），或在「末狀態」輸入目標值後按「開始變化」，汽缸、分子和狀態圖會一起動。每完成一段，圖上會留下編號 1、2、3…，可以接著做下一段。</p>
-  <p><strong>三張圖：</strong>等溫線在 P-V 圖是反比曲線（可關掉）；定量氣體的等容線在 P-T 圖、等壓線在 V-T 圖都是延長通過原點（0 K）的直線，分別對應給呂薩克定律與查理定律。等溫過程在 P-T、V-T 圖上都是鉛直線。</p>
-  <p><strong>氣體進出：</strong>取消「密閉」時閥門打開，n 可以改變，分子會從閥門進出（亞佛加厥定律、漏氣）。此時有物質進出，本頁不以 Q = ΔU + W 計算熱量；內能 U = (3/2)PV 仍然成立。</p>
+  <p><strong>操作：</strong>先勾選外在條件，被固定的量在狀態列與末狀態都不能動。可以直接拖動狀態列，或在「末狀態」輸入目標值後按「開始變化」。軌跡預設不保留，下方列表會記下每段過程的名稱、W、ΔU、Q；勾選「保留過程軌跡」就會把每段（不同顏色）留在圖上，並標出狀態點 ①②③。</p>
+  <p><strong>同一個過程、不同的圖：</strong>選「三張一起看」，同一段過程在 P-V、P-T、V-T 圖上是同一個顏色：等溫在 P-T、V-T 圖是鉛直線；等壓在 V-T 圖、等容在 P-T 圖是延長通過原點的直線。選「立體圖」可以看到所有狀態都在 PV = nRT 這張曲面上，三張平面圖就是曲面上的軌跡投影到三個面。</p>
+  <p><strong>循環：</strong>卡諾循環由兩段等溫、兩段絕熱組成，效率 = 1 − T<sub>低</sub>/T<sub>高</sub>；其他循環播完後會顯示淨功、吸熱與效率，並和同溫度範圍的卡諾效率比較。取消「密閉」時閥門打開，n 可以改變；有物質進出時不以 Q = ΔU + W 計算熱量。</p>
 </section>
 <style>
 #pv-canvas{height:min(72vh,600px);min-height:540px}
 #pv-canvas.all{height:min(86vh,760px);min-height:680px}
-.pv-box{margin-top:12px;border:1px solid #d9e2e7;border-radius:10px;padding:8px 12px 10px;background:#fbfdfe}
+#pv-canvas.d3{cursor:grab;touch-action:none}
+.pv-list{margin-top:8px;font-size:14px}
+.pv-list ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px}
+.pv-list li{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pv-list li i{display:inline-block;width:18px;height:5px;border-radius:3px}
+.pv-list li span{color:#475569}
+.pv-list li.now b{color:#64748b}
+.pv-sum{margin:4px 0 6px;padding:6px 10px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;line-height:1.6}
+.pv-empty{margin:2px 0;color:#64748b}
+.pv-box{margin-top:10px;border:1px solid #d9e2e7;border-radius:10px;padding:8px 12px 10px;background:#fbfdfe}
 .pv-title{font-weight:700;margin:8px 0 4px;color:#1f2933}
 .pv-title small{font-weight:400;color:#64748b;margin-left:8px}
+.pv-preset-title{margin-top:14px;margin-bottom:-6px}
 .pv-box .controls{margin-top:4px}
 .pv-box .checks{margin-top:2px}
 .pv-lock{color:#b45309;font-weight:700;margin-left:4px}
@@ -579,7 +835,7 @@
 
     init(api) {
       const mark = id => document.querySelectorAll('#panel-pv .presets .preset').forEach(b => b.classList.toggle('active', b.id === id));
-      const stopRun = () => { if (run) { cur = run.trace[run.trace.length - 1]; run = null; } };
+      const stopRun = () => { cycle = null; if (run) { cur = run.trace[run.trace.length - 1]; run = null; } };
       for (const v of VARS) {
         api.$(`pv-${v}`).addEventListener('input', () => {
           stopRun();
@@ -592,7 +848,7 @@
             pts.push(s); cur = s;
           }
           if (pts.length) {
-            if (!live) live = { pts: [from], adi: Q };
+            if (!live) live = { pts: [from], adi: Q, color: nextColor() };
             live.pts.push(...pts);
             noteFlow(from, cur);
           }
@@ -616,17 +872,12 @@
       api.$('pv-go').addEventListener('click', () => {
         const sol = solve(api);
         if (!sol.target || sol.err) return;
-        finishLive();
-        const from = { ...cur }, to = sol.target;
-        const pts = Array.from({ length: 61 }, (_, i) => pathPoint(from, to, sol, i / 60));
-        pts[60] = { ...to };
-        run = { from, to, sol, pts, s: 0, trace: [from] };
-        lastReal = null; api.redraw();
+        cycle = null; finishLive(); startRun(sol, sol.target); api.redraw();
       });
       api.$('pv-clear').addEventListener('click', () => { stopRun(); live = null; clearTrails(); api.redraw(); });
       for (const [id, law] of Object.entries(LAWS)) {
         api.$(id).addEventListener('click', () => {
-          run = null; live = null;
+          run = null; live = null; cycle = null;
           for (const v of [...VARS, 'Q']) api.$(`pv-c-${v}`).checked = law.c.includes(v);
           syncCondBoxes(api);
           cur = withP(law.s); clearTrails(); clearEnd(api); setSliders(api);
@@ -635,13 +886,37 @@
           hint = law.hint; mark(id); api.redraw();
         });
       }
+      for (const id of Object.keys(CYCLES)) {
+        api.$(id).addEventListener('click', () => {
+          hint = ''; api.$('pv-trail').checked = true;
+          if (api.$('pv-graph').value !== '3d') api.$('pv-graph').value = 'all';
+          startCycle(api, id); mark(id); api.redraw();
+        });
+      }
+      // 立體圖：拖曳旋轉
+      const cv = api.$('pv-canvas');
+      let drag = null;
+      cv.addEventListener('pointerdown', e => {
+        if (api.$('pv-graph').value !== '3d') return;
+        drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId);
+      });
+      cv.addEventListener('pointermove', e => {
+        if (!drag) return;
+        view3.yaw += (e.clientX - drag.x) * 0.008;
+        view3.pitch = Math.max(-0.15, Math.min(1.45, view3.pitch + (e.clientY - drag.y) * 0.006));
+        drag = { x: e.clientX, y: e.clientY }; api.redraw();
+      });
+      const endDrag = e => { drag = null; if (cv.hasPointerCapture(e.pointerId)) cv.releasePointerCapture(e.pointerId); };
+      cv.addEventListener('pointerup', endDrag);
+      cv.addEventListener('pointercancel', endDrag);
+      cv.addEventListener('dblclick', () => { view3 = { yaw: -0.62, pitch: 0.42 }; api.redraw(); });
       syncCondBoxes(api); setSliders(api);
     },
 
     playback() { return 1; },
 
     reset(api) {
-      run = null; live = null; cur = withP(DEFAULT); clearTrails(); hint = '';
+      run = null; live = null; cycle = null; cur = withP(DEFAULT); clearTrails(); hint = '';
       if (api) { clearEnd(api); setSliders(api); }
     },
 
@@ -653,9 +928,8 @@
       lastApiTime = api.time;
       const speed = api.number('pv-speed');
       api.setText('pv-speed-out', `${speed.toFixed(2)}x`);
-      const cd = conds(api);
 
-      // 動畫：開始變化
+      // 動畫：開始變化／循環
       if (run) {
         run.s = Math.min(1, run.s + realDt * speed / 3);
         const e = run.s * run.s * (3 - 2 * run.s);
@@ -664,16 +938,26 @@
         run.trace = run.pts.slice(0, Math.round(e * 60) + 1).concat([cur]);
         noteFlow(prev, cur);
         if (run.s >= 1) {
-          history.push({ pts: run.pts, adi: run.sol.Q });
-          marks.push({ ...cur });
+          pushSeg(run.pts, run.sol.Q, run.color);
           run = null; clearEnd(api);
+          if (cycle && !cycle.done) {
+            cycle.i += 1;
+            if (cycle.i < cycle.legs.length) startLeg(api);
+            else {
+              cycle.done = true; cycle.doneAt = now;
+              for (const v of [...VARS, 'Q']) api.$(`pv-c-${v}`).checked = v === 'n';
+              syncCondBoxes(api);
+            }
+          }
         }
         setSliders(api);
       }
+      if (cycle && cycle.done && api.$('pv-loop').checked && now - cycle.doneAt > 1200) startCycle(api, cycle.id);
+      const cd = conds(api);
       syncCount(cur.n, true);
       for (const p of puffs) p.t += realDt * 1.4;
       puffs = puffs.filter(p => p.t < 1);
-      if (run || puffs.length || now - flow.at < 500) api.redraw();
+      if (run || puffs.length || now - flow.at < 500 || (cycle && cycle.done && api.$('pv-loop').checked)) api.redraw();
       for (const v of VARS) api.setText(`pv-${v}-out`, `${fmt(cur[v], v)} ${UNIT[v]}`);
 
       // 末狀態欄位
@@ -691,7 +975,7 @@
       }
       api.$('pv-go').disabled = !sol.target || !!sol.err || !!run;
       let msg, err = false;
-      if (run) msg = '變化中…';
+      if (run) msg = cycle ? `${cycle.name}：第 ${cycle.i + 1}／${cycle.legs.length} 段，${nameSeg(run.pts, run.sol.Q)}…` : '變化中…';
       else if (sol.err) { msg = sol.err; err = true; }
       else if (!sol.target) {
         const names = sol.free.map(v => `${v}₂`).join('、');
@@ -708,25 +992,33 @@
       // 數值
       const [lawName, lawText] = lawOf(cd.fixed, cd.Q);
       setHTML(api, 'pv-b1', `P = ${fmt(cur.P, 'P')} kPa，V = ${fmt(cur.V, 'V')} L<small>n = ${fmt(cur.n, 'n')} mol，T = ${fmt(cur.T, 'T')} K；${api.math('PV=nRT')}</small>`);
-      setHTML(api, 'pv-b2', `${lawName}<small>${lawText}</small>`);
+      setHTML(api, 'pv-b2', cycle ? `${cycle.name}<small>${cycle.note}</small>` : `${lawName}<small>${lawText}</small>`);
       const activeSeg = run ? { pts: run.trace, adi: run.sol.Q } : live || (history.length ? history[history.length - 1] : null);
       const activePts = activeSeg ? activeSeg.pts : null;
+      const cs = cycle && cycle.done ? cycleSummary() : null;
       const E = segEnergy(activePts, activeSeg && activeSeg.adi);
-      if (!E) {
+      if (cs) {
+        setHTML(api, 'pv-b3', `淨功 W = ${J(cs.W)} J<small>一圈回到原狀態，ΔU = 0；W = P-V 圖圍出的面積</small>`);
+        setHTML(api, 'pv-b4', `效率 η = ${(cs.eta * 100).toFixed(1)}%<small>η = W/Q吸，Q吸 = ${J(cs.Qin)} J；卡諾上限 ${(cs.carnot * 100).toFixed(1)}%</small>`);
+      } else if (!E) {
         setHTML(api, 'pv-b3', '功 W = P-V 圖下的面積<small>還沒有發生變化；膨脹時 W &gt; 0，壓縮時 W &lt; 0</small>');
         setHTML(api, 'pv-b4', '內能 U = (3/2)nRT<small>密閉時 Q = ΔU + W</small>');
       } else {
-        const label = run || live ? `這一段（${marks.length}→現在）` : `上一段（${marks.length - 1}→${marks.length}）`;
-        setHTML(api, 'pv-b3', `W = ${J(E.W)} J，ΔU = ${J(E.dU)} J<small>${label}：W = P-V 圖下的面積，ΔU = (3/2)(P₂V₂ − P₁V₁)</small>`);
+        const label = run || live ? '這一段（進行中）' : `上一段（${history[history.length - 1].label} ${history[history.length - 1].name}）`;
+        setHTML(api, 'pv-b3', `W = ${J(E.W)} J，ΔU = ${J(E.dU)} J<small>${label}：W = P-V 圖下的面積</small>`);
         setHTML(api, 'pv-b4', E.closed
-          ? `Q = ΔU + W = ${J(E.Q)} J<small>${cd.Q ? '絕熱：Q = 0，外界做的功全變成內能' : Math.abs(E.Q) < 0.5 ? '不吸熱也不放熱' : E.Q > 0 ? '氣體吸熱' : '氣體放熱'}</small>`
+          ? `Q = ΔU + W = ${J(E.Q)} J<small>${activeSeg.adi ? '絕熱：Q = 0，功與內能互換' : Math.abs(E.Q) < 0.5 ? '不吸熱也不放熱' : E.Q > 0 ? '氣體吸熱' : '氣體放熱'}</small>`
           : `n：${fmt(E.a.n, 'n')} → ${fmt(E.b.n, 'n')} mol<small>${E.b.n < E.a.n ? '氣體跑出去' : '灌入氣體'}；有物質進出，不用 Q = ΔU + W</small>`);
       }
+      const showTrail = api.$('pv-trail').checked;
+      setHTML(api, 'pv-list', listHTML(api, showTrail));
 
       // 版面
       const view = api.$('pv-graph').value;
-      api.$('pv-canvas').classList.toggle('all', view === 'all');
-      const { ctx, w, h } = api.resizeCanvas(api.$('pv-canvas'));
+      const cv = api.$('pv-canvas');
+      cv.classList.toggle('all', view === 'all');
+      cv.classList.toggle('d3', view === '3d');
+      const { ctx, w, h } = api.resizeCanvas(cv);
       api.clearCanvas(ctx, w, h);
       const compact = w < 680;
       stepMolecules(simDt, cur.V / VMAX * aspect, cur.T);
@@ -740,14 +1032,17 @@
         graph = { x: lw + 10, y: 8, w: w - lw - 18, h: h - 16 };
       }
       drawScene(ctx, scene, cur, cd, compact);
-      const target = sol.target && !sol.err ? sol.target : null;
-      const allPts = [cur, target, ...marks];
+      const target = sol.target && !sol.err && !run ? sol.target : null;
+      const allPts = [cur, target];
+      if (showTrail) { allPts.push(...marks); for (const hh of history) for (let i = 0; i < hh.pts.length; i += 3) allPts.push(hh.pts[i]); }
       if (live) allPts.push(...live.pts);
       if (run) allPts.push(...run.pts);
-      for (const hh of history) for (let i = 0; i < hh.pts.length; i += 3) allPts.push(hh.pts[i]);
+      if (cycle) allPts.push(...cycle.pts);
       growAxes(allPts);
-      const G = { cur, marks, history, live, run, target, showRef: api.$('pv-ref').checked, active: activePts, fixed: cd.fixed };
-      if (view === 'all') {
+      const G = { cur, marks, history, live, run, target, showRef: api.$('pv-ref').checked, showTrail, active: run || live || showTrail ? activePts : null,
+        loop: cs && showTrail ? { pts: history.slice(cycle.start).flatMap(sg => sg.pts), W: cs.W } : null };
+      if (view === '3d') draw3D(ctx, graph, G, compact);
+      else if (view === 'all') {
         const g = graph, gap = 8;
         let rects;
         if (compact) {
