@@ -45,6 +45,7 @@ window.SIM_LABS = {
     ["mirror","面鏡成像"],
     ["lens","透鏡成像"],
     ["aberration","球面與拋物面聚焦"],
+    ["planemirror","平面鏡成像：光路圖與最小鏡子"],
     ["reflection","鏡像文字"],
     ["optlever","光槓桿：放大微小的轉動"],
     ["trifold","多面鏡"],
