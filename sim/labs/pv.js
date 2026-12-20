@@ -229,10 +229,21 @@
     marks.push({ ...s });
     return marks.length;
   }
-  function pushSeg(pts, adi, color) {
-    const to = addMark(pts[pts.length - 1]);
-    history.push({ pts, adi, color, name: nameSeg(pts, adi), E: segEnergy(pts, adi), label: `${circled(markIdx)}→${circled(to)}` });
+  function pushSeg(pts, adi, color, extra = {}) {
+    const from = markIdx, to = addMark(pts[pts.length - 1]);
+    history.push({ pts, adi, color, from, name: nameSeg(pts, adi), E: segEnergy(pts, adi), label: `${circled(from)}→${circled(to)}`, ...extra });
     markIdx = to;
+  }
+  // 拖動滑桿：同樣條件下連續的小步（例如用方向鍵一格一格調）併成同一段
+  function beginLive(Q, key, from) {
+    const last = history[history.length - 1];
+    if (last && last.drag && last.key === key && last.adi === Q && performance.now() - last.at < 2500 && sameState(last.pts[last.pts.length - 1], from)) {
+      history.pop();
+      if (markIdx === marks.length && markIdx > last.from) marks.pop();
+      markIdx = last.from;
+      return { pts: last.pts, adi: Q, color: last.color, key };
+    }
+    return { pts: [{ ...from }], adi: Q, color: nextColor(), key };
   }
 
   function setSliders(api) {
@@ -246,7 +257,7 @@
     history = []; live = null; marks = [{ ...cur }]; markIdx = 1; axes = { P: 0, T: 0 };
   }
   function finishLive() {
-    if (live && live.pts.length > 1) pushSeg(live.pts, live.adi, live.color);
+    if (live && live.pts.length > 1) pushSeg(live.pts, live.adi, live.color, { drag: true, key: live.key, at: performance.now() });
     live = null;
   }
   function noteFlow(a, b) {
@@ -578,7 +589,7 @@
     const Tm = Math.max(axes.T, 600);
     const Pm = Math.max(axes.P, niceCeil(n * R * Tm / 10 / ATM) * ATM);
     text(ctx, 'P-V-T 立體圖：理想氣體曲面 PV = nRT', r.x + 10, r.y + 16, C.ink, 14, 'left', 'middle', 'bold ');
-    text(ctx, compact ? `拖曳旋轉；n = ${fmt(n, 'n')} mol` : `拖曳可旋轉；曲面以 n = ${fmt(n, 'n')} mol 畫。三個面上的淡線是軌跡在 P-V、P-T、V-T 面的投影。`, r.x + 10, r.y + 35, C.axis, 12);
+    text(ctx, compact ? `左右滑動旋轉；n = ${fmt(n, 'n')} mol` : `拖曳可旋轉；曲面以 n = ${fmt(n, 'n')} mol 畫。三個面上的淡線是軌跡在 P-V、P-T、V-T 面的投影。`, r.x + 10, r.y + 35, C.axis, 12);
     const cyw = Math.cos(view3.yaw), syw = Math.sin(view3.yaw), cp = Math.cos(view3.pitch), sp = Math.sin(view3.pitch);
     const unit = (x, y, z) => {
       const a = x - 0.5, b = y - 0.5, c = z - 0.5;
@@ -690,7 +701,8 @@
 
   // 過程列表（HTML，在畫布下方）
   function listHTML(api, showTrail) {
-    const rows = history.map(sg => {
+    const hidden = Math.max(0, history.length - 12);
+    const rows = history.slice(hidden).map(sg => {
       const E = sg.E;
       const q = E.closed ? `Q = ${J(E.Q)} J` : `n ${fmt(E.a.n, 'n')} → ${fmt(E.b.n, 'n')} mol`;
       return `<li><i style="background:${sg.color}"></i><b>${sg.label} ${sg.name}</b><span>W = ${J(E.W)} J</span><span>ΔU = ${J(E.dU)} J</span><span>${q}</span></li>`;
@@ -705,6 +717,7 @@
         + '</div>';
     }
     if (!rows.length && !sum) return `<p class="pv-empty">還沒有過程。${showTrail ? '' : '軌跡預設不保留；勾選「保留過程軌跡」可以把每段過程（每段一個顏色）留在圖上。'}</p>`;
+    if (hidden) rows.unshift(`<li class="now"><b>（前面還有 ${hidden} 段）</b></li>`);
     return `${sum}<ol>${rows.join('')}</ol>${showTrail ? '' : '<p class="pv-empty">目前不保留軌跡：完成的過程只列在這裡。勾選「保留過程軌跡」就會留在圖上。</p>'}`;
   }
 
@@ -808,7 +821,7 @@
 <style>
 #pv-canvas{height:min(72vh,600px);min-height:540px}
 #pv-canvas.all{height:min(86vh,760px);min-height:680px}
-#pv-canvas.d3{cursor:grab;touch-action:none}
+#pv-canvas.d3{cursor:grab;touch-action:pan-y}
 .pv-list{margin-top:8px;font-size:14px}
 .pv-list ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px}
 .pv-list li{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -852,7 +865,7 @@
             pts.push(s); cur = s;
           }
           if (pts.length) {
-            if (!live) live = { pts: [from], adi: Q, color: nextColor() };
+            if (!live) live = beginLive(Q, `${[...fixed].sort().join('')}${Q ? 'Q' : ''}:${v}`, from);
             live.pts.push(...pts);
             noteFlow(from, cur);
           }

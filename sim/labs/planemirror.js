@@ -315,7 +315,7 @@
     // 尺寸：鏡長與離地高度（畫在牆的左側）
     const dx = W0.X - (P.img ? 14 : 12);
     dimV(ctx, dx, a.Y, b.Y, `鏡長 ${cm(m1 - m0)}`, C.mirror, 'left');
-    dimV(ctx, dx - (compact ? 0 : 0), W0.Y, a.Y, '', C.muted, 'left');
+    dimV(ctx, dx, W0.Y, a.Y, '', C.muted, 'left');
     halo(ctx, `下緣離地 ${cm(m0)}`, dx - 8, (W0.Y + a.Y) / 2, C.muted, 12, 'right');
     // 距離
     for (const [k, p] of Object.entries(people)) {
@@ -476,6 +476,8 @@
         const px = `${Math.round(Math.max(300, Math.min(620, want)))}px`;
         if (cv.style.height !== px) { cv.style.height = px; cv.style.minHeight = '0'; }
       } else if (cv.style.height) { cv.style.height = ''; cv.style.minHeight = ''; }
+      // 人的模式只左右拖曳：手機上下滑動仍可捲動頁面
+      cv.style.touchAction = P.mode === 'ray' ? 'none' : 'pan-y';
       const { ctx, w, h } = api.resizeCanvas(cv);
       api.clearCanvas(ctx, w, h);
       const compact = w < 680;
