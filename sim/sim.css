@@ -94,6 +94,8 @@ h1 {
 .directory-search { width: min(310px, 100%); padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: white; color: var(--ink); }
 .directory-group { padding: 18px 0; border-top: 1px solid var(--line); }
 .directory-group h3 { font-size: 18px; margin: 0 0 10px; }
+.directory-group h4 { font-size: 14px; font-weight: 700; color: var(--muted); margin: 12px 0 6px; }
+.directory-group h3 + h4 { margin-top: 0; }
 .directory-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .directory-link { width: 100%; text-align: left; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 6px; font-weight: 400; min-height: 48px; }
 .directory-link::after { content: '›'; float: right; color: var(--accent); font-family: Arial, sans-serif; }

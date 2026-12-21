@@ -32,6 +32,7 @@
     let cyclotronView = 'follow';
     const categoryLabs = window.SIM_LABS;
     const categoryNames = window.SIM_CATEGORY_NAMES;
+    const labGroups = window.SIM_LAB_GROUPS;
     const lastLabByCategory = {};
     let activeCategory = 'wave';
     let mirrorLesson = 'image';
@@ -11226,25 +11227,34 @@
       const groups = $('directory-groups');
       groups.replaceChildren();
       let matches = 0;
-      Object.entries(categoryLabs).forEach(([category, labs]) => {
-        const visible = labs.filter(([, label]) => !needle || `${categoryNames[category]} ${label}`.toLocaleLowerCase().includes(needle));
-        if (!visible.length) return;
-        matches += visible.length;
+      Object.keys(categoryLabs).forEach(category => {
+        const visibleGroups = labGroups[category].map(([group, items]) => [group, items.filter(([, label]) =>
+          !needle || `${categoryNames[category]} ${group} ${label}`.toLocaleLowerCase().includes(needle))]).filter(([, items]) => items.length);
+        if (!visibleGroups.length) return;
         const section = document.createElement('section');
         section.className = 'directory-group';
         const title = document.createElement('h3');
         title.textContent = categoryNames[category];
-        const list = document.createElement('div');
-        list.className = 'directory-list';
-        visible.forEach(([id, label]) => {
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.className = 'directory-link';
-          button.textContent = label;
-          button.addEventListener('click', () => navigateLab(id));
-          list.append(button);
+        section.append(title);
+        visibleGroups.forEach(([group, items]) => {
+          matches += items.length;
+          if (group) {
+            const subtitle = document.createElement('h4');
+            subtitle.textContent = group;
+            section.append(subtitle);
+          }
+          const list = document.createElement('div');
+          list.className = 'directory-list';
+          items.forEach(([id, label]) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'directory-link';
+            button.textContent = label;
+            button.addEventListener('click', () => navigateLab(id));
+            list.append(button);
+          });
+          section.append(list);
         });
-        section.append(title, list);
         groups.append(section);
       });
       $('directory-empty').hidden = matches > 0;
@@ -11261,18 +11271,17 @@
         button.setAttribute('aria-selected', active ? 'true' : 'false');
       });
       const select = $('lab-select');
-      select.replaceChildren(...categoryLabs[category].map(([id, label]) => {
-        const option = document.createElement('option');
-        option.value = id;
-        option.textContent = label;
-        return option;
+      select.replaceChildren(...labGroups[category].flatMap(([group, items]) => {
+        const options = items.map(([id, label]) => new Option(label, id));
+        if (!group) return options;
+        const optgroup = document.createElement('optgroup');
+        optgroup.label = group;
+        optgroup.append(...options);
+        return [optgroup];
       }));
       select.value = lab;
       if (pluginLabs[lab]) setTab(lab);
-      else if (category === 'imaging') {
-        if (lab === 'aberration') setTab('aberration');
-        else { setTab('optics'); setOpticsMode(lab); }
-      }
+      else if (document.getElementById(`optics-view-${lab}`)) { setTab('optics'); setOpticsMode(lab); }
       else if (category === 'mechanics') { setTab('mechanics'); setMechanicsMode(lab); }
       else if (category === 'electromagnetism') { setTab('electromagnetism'); setElectromagnetismMode(lab); }
       else if (lab === 'refraction' || lab === 'atmosphere') { setTab('light'); setLightMode(lab === 'refraction' ? 'refraction' : 'scattering'); }
@@ -11489,6 +11498,17 @@
     $('directory-search').addEventListener('input', event => renderDirectory(event.target.value));
     renderDirectory();
 
+    // 大類分頁由 labs.js 產生
+    document.querySelector('.tabs').replaceChildren(...Object.entries(categoryNames).map(([category, name]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'tab';
+      button.dataset.category = category;
+      button.setAttribute('role', 'tab');
+      button.setAttribute('aria-selected', 'false');
+      button.textContent = name;
+      return button;
+    }));
     document.querySelectorAll('.tab').forEach(btn => {
       btn.addEventListener('click', () => {
         const category = btn.dataset.category;
