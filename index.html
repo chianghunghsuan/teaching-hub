@@ -39,6 +39,8 @@ header p{margin:6px 0 0;color:var(--ink-soft);font-size:.95rem}
 .search{font:inherit;font-size:.95rem;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:10px;padding:8px 12px;width:min(100%,260px)}
 .search:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
 
+.subject{margin:18px 0 10px;font-size:1.1rem;font-weight:800;color:var(--ink-soft)}
+.subject:first-child{margin-top:0}
 .groups{columns:230px 4;column-gap:14px}
 .group{break-inside:avoid;margin-bottom:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 14px 10px}
 .group h3{margin:0 0 8px;font-size:1.05rem;font-weight:800;color:var(--ink)}
@@ -70,7 +72,7 @@ footer{margin-top:48px;color:var(--ink-faint);font-size:.8rem}
         <h2 id="sim-title">互動實驗</h2>
         <input id="q" class="search" type="search" placeholder="搜尋實驗，例如：彩虹" aria-label="搜尋實驗">
       </div>
-      <div id="groups" class="groups"></div>
+      <div id="groups"></div>
       <p id="empty" class="empty" hidden>找不到符合的實驗。</p>
       <noscript><p><a href="sim/">開啟互動實驗</a></p></noscript>
     </section>
@@ -93,21 +95,25 @@ footer{margin-top:48px;color:var(--ink-faint);font-size:.8rem}
 <script src="sim/labs.js"></script>
 <script>
 (function(){
-  const labs = window.SIM_LAB_GROUPS || {}, names = window.SIM_CATEGORY_NAMES || {};
+  const labs = window.SIM_LAB_GROUPS || {}, names = window.SIM_CATEGORY_NAMES || {}, subjects = Object.values(window.SIM_SUBJECTS || {});
   const groupsEl = document.getElementById('groups'), emptyEl = document.getElementById('empty');
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   function render(q){
     q = q.trim().toLowerCase();
     let shown = 0;
-    groupsEl.innerHTML = Object.entries(labs).map(([cat, subgroups]) => {
+    const card = ([cat, subgroups], subject) => {
       const catName = names[cat] || cat;
       const body = subgroups.map(([sub, list]) => {
-        const items = list.filter(([, title]) => !q || `${catName} ${sub} ${title}`.toLowerCase().includes(q));
+        const items = list.filter(([, title]) => !q || `${subject} ${catName} ${sub} ${title}`.toLowerCase().includes(q));
         shown += items.length;
         return items.length ? `${sub ? `<h4>${esc(sub)}</h4>` : ''}<ul>${items.map(([id, title]) =>
           `<li><a href="sim/#lab=${encodeURIComponent(id)}">${esc(title)}</a></li>`).join('')}</ul>` : '';
       }).join('');
       return body && `<div class="group"><h3>${esc(catName)}</h3>${body}</div>`;
+    };
+    groupsEl.innerHTML = subjects.map(({ name, categories }) => {
+      const cards = Object.entries(labs).filter(([cat]) => categories.includes(cat)).map(entry => card(entry, name)).join('');
+      return cards && `<h3 class="subject">${esc(name)}</h3><div class="groups">${cards}</div>`;
     }).join('');
     emptyEl.hidden = shown > 0;
   }

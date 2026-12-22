@@ -39,7 +39,10 @@
     let mirrorParallelMode = 'single';
     let running = true;
     // ---- 效能：只在看得到、而且畫面會變的時候才重畫 ----
-    let siteViewName = 'catalog';          // 'catalog' | 'physics' | 'chemistry'
+    const subjects = window.SIM_SUBJECTS;
+    const subjectOf = category => Object.keys(subjects).find(key => subjects[key].categories.includes(category)) || 'physics';
+    const lastCategoryBySubject = {};
+    let siteViewName = 'catalog';          // 'catalog'（總覽）| 'lab'（正在看某個實驗）
     let lastInteraction = performance.now();
     const PAUSED_REDRAW_MS = 1500;          // 暫停時，操作後繼續重畫這麼久（讓拖曳、滑桿、動畫收尾都跟得上）
     let failedDrawKey = null;               // 出錯的實驗先停止重畫，其他實驗照常運作
@@ -11233,29 +11236,35 @@
 
     function setSiteView(view, updateUrl = true) {
       siteViewName = view;
-      const labOpen = view === 'physics';
+      const labOpen = view === 'lab';
       $('catalog').hidden = view !== 'catalog';
-      $('chemistry-view').hidden = view !== 'chemistry';
       document.querySelector('.topbar').hidden = !labOpen;
       document.querySelectorAll('.panel').forEach(panel => panel.classList.toggle('active', labOpen && panel.id === `panel-${activeModule}`));
       document.querySelectorAll('[data-site-view]').forEach(button => {
-        const active = button.dataset.siteView === view;
+        const active = button.dataset.siteView === (labOpen ? subjectOf(activeCategory) : view);
         button.classList.toggle('active', active);
         if (active) button.setAttribute('aria-current', 'page');
         else button.removeAttribute('aria-current');
       });
-      if (updateUrl) history.replaceState(null, '', `${location.pathname}${location.search}#${view === 'physics' ? `lab=${lastLabByCategory[activeCategory] || categoryLabs[activeCategory][0][0]}` : view}`);
+      if (updateUrl) history.replaceState(null, '', `${location.pathname}${location.search}#${labOpen ? `lab=${lastLabByCategory[activeCategory] || categoryLabs[activeCategory][0][0]}` : view}`);
     }
 
     function renderDirectory(query = '') {
       const needle = query.trim().toLocaleLowerCase();
       const groups = $('directory-groups');
       groups.replaceChildren();
-      let matches = 0;
+      let matches = 0, lastSubject = '';
       Object.keys(categoryLabs).forEach(category => {
         const visibleGroups = labGroups[category].map(([group, items]) => [group, items.filter(([, label]) =>
-          !needle || `${categoryNames[category]} ${group} ${label}`.toLocaleLowerCase().includes(needle))]).filter(([, items]) => items.length);
+          !needle || `${subjects[subjectOf(category)].name} ${categoryNames[category]} ${group} ${label}`.toLocaleLowerCase().includes(needle))]).filter(([, items]) => items.length);
         if (!visibleGroups.length) return;
+        const subject = subjects[subjectOf(category)].name;
+        if (subject !== lastSubject) {
+          const heading = document.createElement('h2');
+          heading.className = 'directory-subject';
+          heading.textContent = lastSubject = subject;
+          groups.append(heading);
+        }
         const section = document.createElement('section');
         section.className = 'directory-group';
         section.dataset.category = category;
@@ -11291,8 +11300,11 @@
       if (!category) return;
       activeCategory = category;
       lastLabByCategory[category] = lab;
+      const subject = subjectOf(category);
+      lastCategoryBySubject[subject] = category;
       document.querySelectorAll('.tab').forEach(button => {
         const active = button.dataset.category === category;
+        button.hidden = subjectOf(button.dataset.category) !== subject;
         button.classList.toggle('active', active);
         button.setAttribute('aria-selected', active ? 'true' : 'false');
       });
@@ -11312,7 +11324,7 @@
       else if (category === 'electromagnetism') { setTab('electromagnetism'); setElectromagnetismMode(lab); }
       else if (lab === 'refraction' || lab === 'atmosphere') { setTab('light'); setLightMode(lab === 'refraction' ? 'refraction' : 'scattering'); }
       else setTab(lab);
-      setSiteView('physics', false);
+      setSiteView('lab', false);
       if (updateUrl) history.replaceState(null, '', `${location.pathname}${location.search}#lab=${lab}`);
       renderLabExtras(lab);
     }
@@ -11515,10 +11527,16 @@
       requestAnimationFrame(drawActive);
     }
 
+    // 回到這個科目上次看的實驗；第一次就開第一個
+    function openSubject(subject, updateUrl = true) {
+      const category = lastCategoryBySubject[subject] || subjects[subject].categories[0];
+      navigateLab(lastLabByCategory[category] || categoryLabs[category][0][0], updateUrl);
+    }
     document.querySelectorAll('[data-site-view]').forEach(button => {
       button.addEventListener('click', () => {
-        if (button.dataset.siteView === 'physics') navigateLab(lastLabByCategory[activeCategory] || categoryLabs[activeCategory][0][0]);
-        else setSiteView(button.dataset.siteView);
+        const view = button.dataset.siteView;
+        if (subjects[view]) openSubject(view);
+        else setSiteView(view);
       });
     });
     $('directory-search').addEventListener('input', event => renderDirectory(event.target.value));
@@ -11544,7 +11562,8 @@
     $('lab-select').addEventListener('change', event => navigateLab(event.target.value));
     window.addEventListener('hashchange', () => {
       if (location.hash.startsWith('#lab=')) navigateLab(location.hash.slice(5), false);
-      else setSiteView(location.hash === '#chemistry' ? 'chemistry' : 'catalog', false);
+      else if (location.hash === '#chemistry') openSubject('chemistry');
+      else setSiteView('catalog', false);
     });
 
     document.querySelectorAll('.optics-mode').forEach(btn => {
@@ -12186,7 +12205,7 @@
       requestAnimationFrame(frame);
       const elapsed = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
-      if (siteViewName !== 'physics') return; // 總覽、化學頁：畫面上沒有實驗，不用畫
+      if (siteViewName !== 'lab') return; // 總覽頁：畫面上沒有實驗，不用畫
       if (activeModule === 'mechanics' && activeMechanics === 'skater') {
         skaterArmCurrent += (number('skater-arms') / 100 - skaterArmCurrent) * Math.min(1, elapsed * 3.5);
       }
@@ -12217,6 +12236,7 @@
     }
 
     if (location.hash.startsWith('#lab=')) navigateLab(location.hash.slice(5), false);
-    else setSiteView(location.hash === '#chemistry' ? 'chemistry' : 'catalog', false);
+    else if (location.hash === '#chemistry') openSubject('chemistry');
+      else setSiteView('catalog', false);
     drawActive();
     requestAnimationFrame(frame);

@@ -164,7 +164,7 @@ window.SIM_KIT = (() => {
         if (spec.drag) {
           let held = null; const pos = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
           const put = (k, v) => { const c = controls.find(q => q.id === k); el[k].value = String(Math.max(c.min, Math.min(c.max, v))); mark(-1); restart(); api.redraw(); };
-          cv.addEventListener('pointerdown', e => { held = spec.drag.pick(...pos(e), S.s, S.P); if (held) { cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; e.preventDefault(); } });
+          cv.addEventListener('pointerdown', e => { held = spec.drag.pick(...pos(e), S.s, S.P); if (held) { cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; e.preventDefault(); if (spec.drag.tap) spec.drag.tap(held, S.s, S.P, put); } });
           cv.addEventListener('pointermove', e => { const [x, y] = pos(e); if (held) spec.drag.move(held, x, y, S.s, S.P, put); else cv.style.cursor = spec.drag.pick(x, y, S.s, S.P) ? 'grab' : ''; });
           for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => { held = null; cv.style.cursor = ''; });
         }

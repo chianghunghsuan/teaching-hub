@@ -10,7 +10,17 @@ window.SIM_CATEGORY_NAMES = {
   "thermal": "熱學",
   "electromagnetism": "電磁",
   "astronomy": "天文",
-  "modern": "近代物理"
+  "modern": "近代物理",
+  "chematom": "原子與週期表",
+  "chembond": "化學鍵與分子",
+  "chemsolution": "溶解、水合與解離",
+  "chemreaction": "化學反應",
+  "chemelectro": "電化學與氣體製備"
+};
+// 科目 → 大類。沒有列在這裡的大類都算物理
+window.SIM_SUBJECTS = {
+  physics: { name: "物理", categories: ["wave", "geometric", "physical", "mechanics", "fluid", "thermal", "electromagnetism", "astronomy", "modern"] },
+  chemistry: { name: "化學", categories: ["chematom", "chembond", "chemsolution", "chemreaction", "chemelectro"] }
 };
 window.SIM_LAB_GROUPS = {
   wave: [
@@ -181,6 +191,51 @@ window.SIM_LAB_GROUPS = {
     ]],
     ["放射性", [
       ["decay","放射性衰變與半衰期"]
+    ]]
+  ],
+  chematom: [
+    ["", [
+      ["atom","原子結構：質子、中子與電子"],
+      ["orbital","原子軌域與電子組態"],
+      ["periodic","週期表與元素的週期性"]
+    ]]
+  ],
+  chembond: [
+    ["化學鍵", [
+      ["ionic","離子鍵與離子晶體"],
+      ["covalent","共價鍵、鍵長與極性"]
+    ]],
+    ["分子", [
+      ["vsepr","分子的立體形狀"],
+      ["imf","分子間作用力與氫鍵"]
+    ]]
+  ],
+  chemsolution: [
+    ["溶解與水合", [
+      ["dissolve","溶解：水分子怎麼拆開晶體"],
+      ["hydration","水合離子與結晶水"],
+      ["solubility","溶解度與動態平衡"]
+    ]],
+    ["解離與酸鹼", [
+      ["ionize","解離：強弱電解質與導電"],
+      ["titrate","酸鹼中和與滴定"]
+    ]]
+  ],
+  chemreaction: [
+    ["原子重新組合", [
+      ["synthesis","化合與分解：原子重新排列"],
+      ["precipitate","沉澱反應與離子方程式"]
+    ]],
+    ["快慢與限度", [
+      ["rate","反應速率與碰撞理論"],
+      ["equil","化學平衡與勒沙特列原理"]
+    ]]
+  ],
+  chemelectro: [
+    ["", [
+      ["galvanic","化學電池：鋅銅電池"],
+      ["electrolysis","電解與電鍍"],
+      ["gasprep","氣體的製備與收集"]
     ]]
   ]
 };

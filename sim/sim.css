@@ -100,10 +100,9 @@ h1 {
 .directory-link { width: 100%; text-align: left; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 6px; font-weight: 400; min-height: 48px; }
 .directory-link::after { content: '›'; float: right; color: var(--accent); font-family: Arial, sans-serif; }
 .directory-empty { color: var(--muted); }
-.chemistry-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.chemistry-list span { padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); }
-.chemistry-note { color: var(--muted); margin: 0; }
-.topbar[hidden], #catalog[hidden], #chemistry-view[hidden] { display: none; }
+.directory-subject { margin: 22px 0 10px; font-size: 20px; }
+.directory-subject:first-child { margin-top: 4px; }
+.topbar[hidden], #catalog[hidden], .tab[hidden] { display: none; }
 h2 {
   margin: 0;
   font-size: 22px;
@@ -725,6 +724,11 @@ button.nav-step:hover { border-color: var(--accent); background: var(--accent-so
 [data-category="electromagnetism"] { --accent: #4338ca; --accent-soft: #eef0fe; --accent-ink: #312e81; --accent-line: #d2d5fa; }
 [data-category="astronomy"] { --accent: #334b7d; --accent-soft: #ecf0f8; --accent-ink: #22325a; --accent-line: #ccd6e8; }
 [data-category="modern"] { --accent: #a21a57; --accent-soft: #fceef4; --accent-ink: #701a3f; --accent-line: #f3cddd; }
+[data-category="chematom"] { --accent: #1d5fa8; --accent-soft: #e9f2fb; --accent-ink: #17406f; --accent-line: #c6dcf1; }
+[data-category="chembond"] { --accent: #7a3fb0; --accent-soft: #f5effb; --accent-ink: #522a78; --accent-line: #e0d0ef; }
+[data-category="chemsolution"] { --accent: #0b7285; --accent-soft: #e5f5f8; --accent-ink: #0a4b58; --accent-line: #bde2e9; }
+[data-category="chemreaction"] { --accent: #b4431f; --accent-soft: #fdf0eb; --accent-ink: #792c13; --accent-line: #f4d2c5; }
+[data-category="chemelectro"] { --accent: #56701a; --accent-soft: #f2f6e6; --accent-ink: #3b4e11; --accent-line: #d8e3b9; }
 .badge:not(.warning), .teacher-note { color: var(--accent-ink); }
 .badge:not(.warning) small { color: var(--accent-ink); opacity: .82; }
 .related-chip strong, .law-step > strong { color: var(--accent); }
