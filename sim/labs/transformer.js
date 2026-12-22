@@ -276,7 +276,7 @@
       text(ctx, row.title, r.x + 8, r.y + 13, row.color, 13, 'left', 'middle', 'bold ');
       if (row.note) text(ctx, row.note, r.x + r.w - 8 - (idx === 0 ? cornerPad : 0), r.y + 13, C.axis, 13, 'right');
       if (idx === rows.length - 1) {
-        for (let v = Math.ceil(x0 / xStep) * xStep; v <= x1 + 1e-9; v += xStep) { const x = X(v); if (x < g.x + 6 || x > g.x + g.w - 84) continue; text(ctx, xFmt(v), x, g.y + g.h + 11, C.axis, 12, 'center'); }
+        for (let v = Math.ceil(x0 / xStep) * xStep; v <= x1 + 1e-9; v += xStep) { const x = X(v); if (x < g.x + 6 || x > g.x + g.w - 122) continue; text(ctx, xFmt(v), x, g.y + g.h + 11, C.axis, 12, 'center'); }
         text(ctx, xLabel, g.x + g.w, g.y + g.h + 11, C.axis, 12, 'right');
       }
     });

@@ -366,7 +366,7 @@
       api.strokeSegment(ctx, { x: toX(v), y: y + hh }, { x: toX(v), y: y + hh + 4 }, C.axis, 1);
       if (!compact || v % 2 === 1) text(ctx, `${v}`, toX(v), y + hh + 6, C.axis, 12, 'center', 'top');
     }
-    text(ctx, 'km/s', right, y + hh + 22, C.axis, 12, 'right', 'top');
+    if (toX(v0) < right - 95) text(ctx, 'km/s', right, y + hh + 22, C.axis, 12, 'right', 'top');
     // 圓與拋物線的標記
     for (const [v, lab] of [[info.vc, `圓 ${info.vc.toFixed(2)}`], [info.ve, `拋物線 ${info.ve.toFixed(2)}`]]) {
       api.strokeSegment(ctx, { x: toX(v), y: y - 6 }, { x: toX(v), y: y + hh }, C.ink, 1.5, [3, 3]);

@@ -351,7 +351,7 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
     ctx.textAlign = 'right'; ctx.fillText('西', sx + skyW - 8, my);
     ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('↑ 天頂方向', mx, sy + 5);
     // 文字
-    const sideTxt = k < 0.02 ? '亮面朝向地球背面，看不到' : k > 0.98 ? '面向地球的半面全亮' : waxing ? '右側（西側）亮 → 漸盈' : '左側（東側）亮 → 漸虧';
+    const sideTxt = k < 0.02 ? side ? '亮面朝向地球背面，看不到' : '亮面背對地球，看不到' : k > 0.98 ? '面向地球的半面全亮' : waxing ? '右側（西側）亮 → 漸盈' : '左側（東側）亮 → 漸虧';
     ctx.fillStyle = '#1f2933'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     if (side) {
       const tx = sx + skyW + 14;

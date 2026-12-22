@@ -171,7 +171,7 @@
     drawObject(ctx, kind, X(0), Y(-P.d), 1, 'obj');
     drawObject(ctx, kind, X(img.x), Y(img.y), 1, 'img');
     tag(ctx, `實際位置 d = ${fmt(P.d, 0)} cm`, X(0) + (compact ? -4 : 24), Y(-P.d) + 22, C.obj, compact ? 'left' : 'left');
-    tag(ctx, `看到的像 d' = ${fmt(P.app, 1)} cm`, X(img.x) + 22, Y(img.y) - 18, C.img, 'left');
+    tag(ctx, `看到的像 d' = ${fmt(P.app, 1)} cm`, X(img.x) + 22, Y(img.y) + (compact ? 8 : -18), C.img, 'left');
     drawEye(ctx, eye.x, eye.y, Math.atan2(surfY - eye.y, X(s0) - eye.x));
     // 深度尺
     const sx = r.x + r.w - (compact ? 20 : 30);
@@ -242,7 +242,7 @@
     // 1/n 參考線
     ctx.save(); ctx.strokeStyle = C.ref; ctx.lineWidth = 1.4; ctx.setLineDash([6, 4]);
     ctx.beginPath(); ctx.moveTo(XX(0), YY(1 / P.n)); ctx.lineTo(XX(90), YY(1 / P.n)); ctx.stroke(); ctx.restore();
-    tag(ctx, `1/n = ${(1 / P.n).toFixed(3)}（正上方看）`, XX(88), YY(1 / P.n) - 13, C.ref, 'right');
+    tag(ctx, `1/n = ${(1 / P.n).toFixed(3)}（正上方看）`, XX(88), YY(1 / P.n) + (P.n < 1.15 ? 14 : -13), C.ref, 'right');
     // 其他介質的淡曲線
     for (const n of [1.33, 1.5, 2.42]) {
       if (Math.abs(n - P.n) < 0.005) continue;

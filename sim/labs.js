@@ -87,12 +87,17 @@ window.SIM_LAB_GROUPS = {
     ["圓周運動與振動", [
       ["circular","圓周運動與投影"],
       ["banked","圓錐擺與傾斜彎道"],
+      ["vcircle","鉛直圓周運動"],
+      ["circlemix","圓周運動綜合題"],
       ["shm","單擺與簡諧運動"],
+      ["shmmix","簡諧運動綜合題"],
       ["resonance","受迫振動與共振"]
     ]],
     ["能量與動量", [
       ["coaster","雲霄飛車與能量守恆"],
-      ["collision","碰撞與動量守恆"]
+      ["collision","碰撞與動量守恆"],
+      ["collision2d","二維碰撞"],
+      ["momentum","動量守恆綜合題"]
     ]],
     ["力矩與轉動", [
       ["lever","力矩與槓桿平衡"],

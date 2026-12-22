@@ -313,6 +313,7 @@
     const lo = Math.floor((nRead - 2.6) * 10), hi = Math.ceil((nRead + 2.6) * 10);
     for (let mm = lo; mm <= hi; mm++) {
       const y = cy + (nRead - mm / 10) * pxCm;            // 讀數愈大愈上方
+      if (Math.abs(y - cy) > R - 7 && mm % 10 === 0) { line(ctx, { x: cx - R, y }, { x: cx - R + 30, y }, '#713f12', 1.6); continue; }
       const len = mm % 10 === 0 ? 30 : mm % 5 === 0 ? 20 : 12;
       line(ctx, { x: cx - R, y }, { x: cx - R + len, y }, '#713f12', mm % 10 === 0 ? 1.6 : 1);
       if (mm % 10 === 0) text(ctx, `${mm / 10}`, cx - R + 36, y, '#713f12', 14, 'left', 'middle', '700 ');

@@ -25,6 +25,12 @@
     ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y);
     ctx.fillStyle = color; ctx.fillText(s, x, y); ctx.restore();
   }
+  // 同 halo，但貼近畫布邊緣時整段文字往內移，不會被裁掉
+  function haloIn(ctx, W, s, x, y, color, size = 13, align = 'left') {
+    ctx.save(); ctx.font = `700 ${size}px ${FONT}`; const tw = ctx.measureText(s).width; ctx.restore();
+    const left = align === 'right' ? x - tw : align === 'center' ? x - tw / 2 : x;
+    halo(ctx, s, Math.max(8, Math.min(W - 8 - tw, left)), y, color, size, 'left');
+  }
   function line(ctx, a, b, color, w = 2, dash = null, alpha = 1) {
     ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round';
     if (dash) ctx.setLineDash(dash);
@@ -154,12 +160,13 @@
     };
     drawObj(-P.d, C.img, [6, 4]);
     drawObj(P.d, C.obj, null);
-    halo(ctx, '物', S(P.d, P.h).X + 10, S(P.d, P.h).Y - 4, C.obj, 14, 'left');
-    halo(ctx, compact ? '像' : '像（虛像）', S(-P.d, P.h).X - 10, S(-P.d, P.h).Y - 4, C.img, 14, 'right');
+    halo(ctx, '物', S(P.d, P.h).X, S(P.d, P.h).Y - 14, C.obj, 14, 'center');
+    haloIn(ctx, ctx.canvas.clientWidth, compact ? '像' : '像（虛像）', S(-P.d, P.h).X, S(-P.d, P.h).Y - 14, C.img, 14, 'center');
     // 物距＝像距
     const dy = S(0, 0).Y + 22;
-    dimH(ctx, S(-P.d, 0).X, S(0, 0).X, dy, compact ? '像距' : `像距 ${cm(P.d)}`, C.img);
-    dimH(ctx, S(0, 0).X, S(P.d, 0).X, dy, compact ? '物距' : `物距 ${cm(P.d)}`, C.obj);
+    const tight = S(P.d, 0).X - S(0, 0).X < 84;   // 太近時省略數字，免得兩個標籤疊在一起
+    dimH(ctx, S(-P.d, 0).X, S(0, 0).X, dy, compact || tight ? '像距' : `像距 ${cm(P.d)}`, C.img);
+    dimH(ctx, S(0, 0).X, S(P.d, 0).X, dy, compact || tight ? '物距' : `物距 ${cm(P.d)}`, C.obj);
 
     // 進入眼睛的光線
     const res = [];
@@ -208,7 +215,7 @@
     ctx.fillStyle = '#fff'; ctx.strokeStyle = C.ink; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.ellipse(EP.X, EP.Y, 13, 8, 0, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
     dot(ctx, { X: EP.X - 4, Y: EP.Y }, C.ink, 4);
-    halo(ctx, compact ? '眼' : '眼睛（可拖曳）', EP.X + 18, EP.Y, C.ink, 12, 'left');
+    haloIn(ctx, ctx.canvas.clientWidth, compact ? '眼' : '眼睛（可拖曳）', EP.X, EP.Y + 20, C.ink, 12, 'center');
     if (!compact) halo(ctx, P.obj === 'arrow' ? '拖曳箭頭頂端可移動物體' : '拖曳光點可移動', S(P.d, P.h).X + 10, S(P.d, P.h).Y + 14, C.muted, 11, 'left', 'middle', '');
     return { res, m0, m1 };
   }
@@ -270,7 +277,7 @@
       for (const [y, s2, dy] of [[(p.H + E) / 2, compact ? '中點' : '頭頂與眼睛的中點', -9], [E / 2, '眼高的一半', 0]]) {
         line(ctx, S(0, y), S(gx, y), C.need, 1, [4, 4], 0.8);
         if (compact) halo(ctx, s2, S(0, y).X + 12, S(0, y).Y + (dy ? -9 : 9), C.need, 12, 'left');
-        else halo(ctx, s2, S(gx, y).X + 6, S(gx, y).Y + dy, C.need, 12, 'left');
+        else haloIn(ctx, ctx.canvas.clientWidth, s2, S(gx, y).X + 6, S(gx, y).Y + dy, C.need, 12, 'left');
       }
       line(ctx, S(p.d - 18, p.H), S(0, p.H), C.muted, 1, [2, 4], 0.6);
       line(ctx, S(p.d - 18, E), S(0, E), C.muted, 1, [2, 4], 0.6);

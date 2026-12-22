@@ -167,7 +167,7 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
       const z0 = P.L + GAPX, z1 = z0 + LX, hh = Math.min(env(P, z0), DX / 2 + 0.3);
       ctx.fillStyle = 'rgba(13,148,136,.10)'; ctx.strokeStyle = 'rgba(13,148,136,.55)'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.rect(X(z0), Y(hh), (z1 - z0) * sx, 2 * hh * sy); ctx.fill(); ctx.stroke();
-      if (!compact) text(ctx, '水平偏向板（X）', (X(z0) + X(z1)) / 2, Y(env(P, z1)) - 14, C.Vx, { size: 13, bold: true, align: 'center', halo: '#f8fafc' });
+      if (!compact && tr.end.kind !== 'plate') text(ctx, '水平偏向板（X）', (X(z0) + X(z1)) / 2, Y(env(P, z1)) - 14, C.Vx, { size: 13, bold: true, align: 'center', halo: '#f8fafc' });
       else text(ctx, 'X 板', (X(z0) + X(z1)) / 2, Y(env(P, z1)) - 11, C.Vx, { size: 13, bold: true, align: 'center', halo: '#f8fafc' });
     }
 

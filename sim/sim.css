@@ -384,6 +384,10 @@ button.preset.active {
   opacity: .55;
 }
 .stage-expand:hover, .stage-expand:focus-visible { opacity: 1; }
+/* 3D 裝置自己的放大鈕沒有內嵌圖示，用背景圖補上 */
+.stage-expand:not([data-icon-open]) {
+  background: rgba(22, 39, 53, .72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E") center / 16px no-repeat;
+}
 .stage-views {
   position: absolute;
   z-index: 2;
@@ -480,8 +484,8 @@ canvas {
 .controls {
   margin-top: 16px;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  gap: 12px;
   align-items: stretch;
 }
 .boundary-setup {
@@ -664,3 +668,99 @@ select, input[type="text"] {
   color: #8f2d20;
   font-weight: 700;
 }
+
+/* ───────── 共用操作元件（搭配 ui.js） ───────── */
+/* 滑桿與微調鈕 */
+.slider-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) 28px; align-items: center; gap: 7px; }
+button.slider-step {
+  width: 28px; height: 28px; padding: 0;
+  border: 1px solid var(--line); border-radius: 50%;
+  background: #ffffff; color: var(--accent);
+  font: 700 17px/1 Arial, sans-serif;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  transition: background .12s, color .12s, border-color .12s;
+}
+button.slider-step:hover { border-color: var(--accent); background: var(--accent-soft); }
+button.slider-step:active { background: var(--accent); color: #ffffff; }
+input[type="range"] { height: 24px; margin: 0; cursor: pointer; }
+.control { transition: border-color .15s, box-shadow .15s; }
+.control:hover { border-color: #b8c4d1; }
+.control:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.control label > span:not([data-latex]) { color: var(--accent); font-variant-numeric: tabular-nums; }
+.badge { font-variant-numeric: tabular-nums; border: 1px solid var(--accent-line); }
+.badge.warning { border-color: #fed7aa; }
+
+/* 情境按鈕與勾選 */
+button.preset {
+  border: 1px solid #cdd6e0;
+  background: #ffffff;
+  padding: 7px 13px;
+  border-radius: 999px;
+  transition: background .12s, border-color .12s, color .12s, transform .06s;
+}
+button.preset:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+button.preset:active:not(:disabled) { transform: translateY(1px); }
+button.preset.active, button.preset.active:hover:not(:disabled) { border-color: var(--accent); background: var(--accent); color: #ffffff; }
+.checks { gap: 8px; }
+.check { margin: 0; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: #ffffff; cursor: pointer; }
+.check:hover { border-color: var(--accent); }
+.check:has(input:checked) { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent-ink); }
+button:not(:disabled):hover { filter: brightness(1.03); }
+button.tab { border: 1px solid transparent; }
+button.tab:not(.active):hover { border-color: var(--accent); background: var(--accent-soft); }
+
+/* 上一個／下一個實驗 */
+.lab-select-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; }
+button.nav-step { width: 38px; padding: 0; border: 1px solid var(--line); background: #ffffff; color: var(--accent); font: 700 22px/1 Arial, sans-serif; }
+button.nav-step:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+/* 分類主題色：只影響介面元件，不影響畫布裡的物理量配色 */
+:root { --accent-ink: #134e4a; --accent-line: #c5e3dd; }
+[data-category="wave"] { --accent: #1d4ed8; --accent-soft: #eaf1fe; --accent-ink: #1e3a8a; --accent-line: #c9dafb; }
+[data-category="geometric"] { --accent: #a3530a; --accent-soft: #fdf3e4; --accent-ink: #713b0a; --accent-line: #f2dcb9; }
+[data-category="physical"] { --accent: #6d28d9; --accent-soft: #f3eefe; --accent-ink: #4c1d95; --accent-line: #ddd0fa; }
+[data-category="mechanics"] { --accent: #0f766e; --accent-soft: #e7f5f2; --accent-ink: #134e4a; --accent-line: #c5e3dd; }
+[data-category="fluid"] { --accent: #0369a1; --accent-soft: #e6f4fb; --accent-ink: #0c4a6e; --accent-line: #c0e1f2; }
+[data-category="thermal"] { --accent: #b93815; --accent-soft: #fef0ea; --accent-ink: #7c2d12; --accent-line: #f8d3c4; }
+[data-category="electromagnetism"] { --accent: #4338ca; --accent-soft: #eef0fe; --accent-ink: #312e81; --accent-line: #d2d5fa; }
+[data-category="astronomy"] { --accent: #334b7d; --accent-soft: #ecf0f8; --accent-ink: #22325a; --accent-line: #ccd6e8; }
+[data-category="modern"] { --accent: #a21a57; --accent-soft: #fceef4; --accent-ink: #701a3f; --accent-line: #f3cddd; }
+.badge:not(.warning), .teacher-note { color: var(--accent-ink); }
+.badge:not(.warning) small { color: var(--accent-ink); opacity: .82; }
+.related-chip strong, .law-step > strong { color: var(--accent); }
+.directory-group h3 { display: flex; align-items: center; gap: 9px; color: var(--accent-ink); }
+.directory-group h3::before { content: ''; width: 5px; height: 20px; border-radius: 3px; background: var(--accent); }
+.directory-link { transition: background .12s, border-color .12s, transform .12s; }
+.directory-link:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); transform: translateY(-1px); }
+
+/* 放大畫面（投影用）：實驗畫面盡量大，數據與控制項留在上下 */
+.sim-full-open body { overflow: hidden; }
+.content.sim-full {
+  position: fixed; inset: 0; z-index: 60;
+  width: 100%; height: 100%; padding: 10px 18px 14px;
+  overflow: auto; background: #ffffff;
+}
+.sim-full .tabs, .sim-full .module-copy, .sim-full .teacher-note, .sim-full .lab-extras, .sim-full .lab-picker label { display: none !important; }
+.sim-full .topbar { margin-bottom: 6px; }
+.sim-full .module-head { margin-bottom: 6px; gap: 4px 18px; align-items: center; }
+.sim-full .module-head > .legend { flex: 1 1 auto; margin: 0; }
+.sim-full .values { margin: 6px 0 8px; }
+.sim-full .badge { padding: 5px 10px; min-height: 0 !important; }
+.sim-full .controls, .sim-full .presets, .sim-full .checks { margin-top: 8px; gap: 8px; }
+.sim-full .control { padding: 7px 10px; }
+.sim-full .control label { margin-bottom: 2px; }
+.sim-full .sim-stage > canvas, .sim-full .sim-stage.em-stage, .sim-full .sim-stage > .em-stage { height: var(--stage-height) !important; min-height: 0 !important; }
+.sim-full.hide-controls .controls, .sim-full.hide-controls .checks, .sim-full.hide-controls .presets { display: none !important; }
+@media (min-width: 1100px) { .sim-full .controls { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); } }
+
+@media (max-width: 980px) { .controls { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .controls { grid-template-columns: 1fr; gap: 8px; }
+  .control { padding: 9px 11px; }
+  .slider-row { grid-template-columns: 36px minmax(0, 1fr) 36px; gap: 9px; }
+  button.slider-step { width: 36px; height: 36px; font-size: 20px; }
+  input[type="range"] { height: 32px; }
+  button.nav-step { width: 44px; }
+  .content.sim-full { padding: 8px 10px 70px; }
+}
+@media (prefers-reduced-motion: reduce) { button, .control, .directory-link { transition: none !important; } }

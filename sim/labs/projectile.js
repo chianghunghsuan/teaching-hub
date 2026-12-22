@@ -311,7 +311,7 @@
     const cx = TX(Math.min(tl, P.Tmax));
     ctx.strokeStyle = C.ink; ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(cx, area.y); ctx.lineTo(cx, bottom); ctx.stroke();
-    for (let t = 0; t < TM - step * 0.4; t += step) text(ctx, `${+t.toFixed(2)}`, TX(t), bottom + 10, C.axis, 12, 'center');
+    for (let t = 0; t < TM - step * 0.4; t += step) if (TX(t) < gx + gw - 38) text(ctx, `${+t.toFixed(2)}`, TX(t), bottom + 10, C.axis, 12, 'center');
     text(ctx, 't（s）', gx + gw, bottom + 10, C.axis, 12, 'right');
   }
 

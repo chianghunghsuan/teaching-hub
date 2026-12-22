@@ -712,7 +712,7 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
       } else if (!terminal) {
         const q = P.V > 0 ? mMeas * G * D_PLATE / P.V : Infinity;
         const bal = balanced;
-        api.$('mk-b4').innerHTML = `${bal ? '平衡！' : '若平衡：'}q = mgd/V = ${sci(q)} C<small>${api.math('q=\\dfrac{mgd}{V}')}＝ ${(q / E0).toFixed(2)} e${bal ? '：按「記錄」' : '（尚未懸停，數值不準）'}</small>`;
+        api.$('mk-b4').innerHTML = `${bal ? '平衡！' : '若平衡：'}q = mgd/V = ${P.V > 0 ? `${sci(q)} C` : '—'}<small>${api.math('q=\\dfrac{mgd}{V}')}${P.V > 0 ? `＝ ${(q / E0).toFixed(2)} e${bal ? '：按「記錄」' : '（尚未懸停，數值不準）'}` : '：電壓為 0，油滴只會下落'}</small>`;
       } else {
         const v1 = d.v1 ? mms(d.v1) : '?', v2 = d.v2 !== null ? `${mms(d.v2)}${d.v2 < 0 ? '（向下）' : ''}` : '?';
         let qs = '';

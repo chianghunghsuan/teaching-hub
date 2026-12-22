@@ -133,11 +133,14 @@
       const len = (compact ? 34 : 50) * Math.sign(P.F);
       const side = P.F > 0 ? 1 : -1;     // 向上推：畫在木塊下坡側，指向上坡（箭頭頂到木塊）
       const o = { x: c.x + d.x * side * (bw / 2 + Math.abs(len) + 4), y: c.y + d.y * side * (bw / 2 + Math.abs(len) + 4) };
-      vec(api, ctx, o, d, -len, C.F, `F = ${Math.abs(P.F).toFixed(0)} N`, { width: 1.4, tail: true });
+      vec(api, ctx, o, d, -len, C.F, '', { width: 1.4 });
+      // 標籤放在箭頭上方，並限制在畫面內
+      const m = { x: o.x - d.x * len / 2 + n.x * 20, y: o.y - d.y * len / 2 + n.y * 20 };
+      text(ctx, `F = ${Math.abs(P.F).toFixed(0)} N`, Math.max(r.x + 34, Math.min(r.x + r.w - 34, m.x)), Math.max(r.y + 12, m.y), C.F, 14, 'center', 'middle', 'bold ');
     }
     // 運動：加速度、速度（畫在木塊上方）
     if (showMotion && !P.static) {
-      const off = bh / 2 + (compact ? 22 : 30);
+      const off = bh / 2 + (compact ? 22 : 30) + (Math.abs(P.F) > 0.05 ? 16 : 0);   // 有外力時讓出標籤的位置
       const above = { x: c.x + n.x * off, y: c.y + n.y * off };
       const ka = (compact ? 40 : 60) / G;
       vec(api, ctx, above, d, P.a * ka, C.a, `a = ${Math.abs(P.a).toFixed(2)} m/s²`, { width: 1.3, tail: true });
@@ -276,7 +279,7 @@
     // 標註
     const yTxt = Math.max(FY(band) - 12, r.y + 34);
     text(ctx, `${compact ? '' : '最大靜摩擦 '}μsN = ${band.toFixed(1)}`, FX(xLo) + 4, yTxt, C.f, 13, 'left');
-    text(ctx, `${compact ? '' : '動摩擦 '}μkN = ${(P.uk * P.N).toFixed(1)}`, FX(xHi) - 4, FY(P.uk * P.N) + 12, C.f, 13, 'right');
+    text(ctx, `${compact ? '' : '動摩擦 '}μkN = ${(P.uk * P.N).toFixed(1)}`, FX(xHi) - 4, FY(P.uk * P.N) + (FY(0) - FY(P.uk * P.N) < 24 ? -12 : 12), C.f, 13, 'right');
     if (!compact && band > 0) {
       text(ctx, '靜止區', FX(F0), FY(band * 0.5) , C.axis, 13, 'center');
     }

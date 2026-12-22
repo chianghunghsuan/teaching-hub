@@ -203,7 +203,7 @@
       if (Math.abs(k - n) < 0.005 || rk < 6 || rk > Math.hypot(box.w, box.h) / 2) continue;
       ctx.save(); ctx.strokeStyle = '#cbd5e1'; ctx.setLineDash([4, 5]); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(cx, cy, rk, 0, TAU); ctx.stroke(); ctx.restore();
-      if (rk > 16 && cy - rk > box.y + 30) haloText(ctx, `n=${k}`, cx, cy - rk, '#64748b', 12, 'center', 'middle', '');
+      if (rk > 16 && cy - rk > box.y + (compact ? 50 : 30)) haloText(ctx, `n=${k}`, cx, cy - rk, '#64748b', 12, 'center', 'middle', '');
     }
     // 目前軌道
     ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.2;
@@ -338,7 +338,7 @@
       });
       const nameY = toY(En(l)) + 6;
       if (l === 1) text(ctx, `${SERIES[l]}（紫外）`, gx - 4, nameY, C.axis, 13, 'left', 'top', '700 ');
-      else if (!compact || l < 4) text(ctx, SERIES[l], gx - 4, nameY, C.axis, 13, 'left', 'top', '700 ');
+      else if (!compact || l < 3) text(ctx, SERIES[l], gx - 4, nameY, C.axis, 13, 'left', 'top', '700 ');
     }
     // 選定躍遷的大箭頭標籤
     {
@@ -348,7 +348,7 @@
       const x = x0 + gw * gi + 10 + (sel.up - sel.low - 1) * Math.min(12, (gw - 20) / (NMAX - sel.low));
       const ym = (toY(En(sel.up)) + toY(En(sel.low))) / 2;
       const label = `${lineName(sel.up, sel.low)} ${nm.toFixed(0)} nm`;
-      const tag = sel.low === 1 ? { y: toY(-6.5) } : sel.low >= 3 ? { y: toY(-2.45) } : { y: ym };
+      const tag = sel.low === 1 ? { y: toY(compact ? -12.6 : -4.45) } : sel.low >= 3 ? { y: toY(-2.45) } : { y: ym };
       ctx.font = `700 13px ${FONT}`;
       const tw = ctx.measureText(label).width + 20;
       let lx = x + 12;

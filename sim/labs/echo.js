@@ -259,7 +259,7 @@
     text(ctx, 't（s）', box.x + box.w, box.y + box.h + 27, '#475569', 12, 'right');
     // 0.1 s 分辨門檻（拍手後）
     ctx.save(); ctx.fillStyle = 'rgba(190,18,60,.08)'; ctx.fillRect(T(0), box.y - 4, T(HEAR_GAP) - T(0), box.h + 4); ctx.restore();
-    if (T(HEAR_GAP) - T(0) > 26) text(ctx, '0.1 s', (T(0) + T(HEAR_GAP)) / 2, box.y + box.h - 8, '#be123c', 11, 'center');
+    if (T(HEAR_GAP) - T(0) > 26 && !(events[0]?.t < HEAR_GAP)) text(ctx, '0.1 s', (T(0) + T(HEAR_GAP)) / 2, box.y + box.h - 8, '#be123c', 11, 'center');
     // 波形：每個像素欄加總各脈衝
     const maxAmp = Math.max(...events.map(e => e.amp), 1e-9);
     const pulses = [{ t: 0, a: 1.3, direct: true }, ...events.map(e => ({ t: e.t, a: e.amp / maxAmp }))];
@@ -305,7 +305,7 @@
         ctx.save(); ctx.strokeStyle = '#be123c'; ctx.lineWidth = 1.5;
         const by = mid + amp * .6;
         ctx.beginPath(); ctx.moveTo(a, by - 6); ctx.lineTo(a, by); ctx.lineTo(b, by); ctx.lineTo(b, by - 6); ctx.stroke(); ctx.restore();
-        text(ctx, '< 0.1 s 聽不出分開', b + 4, by, '#be123c', 11, 'left');
+        { const lab = '< 0.1 s 聽不出分開', roomy = b + 118 < x + w - 4; text(ctx, lab, roomy ? b + 4 : a - 4, by, '#be123c', 11, roomy ? 'left' : 'right'); }
       }
     }
     // 時間游標

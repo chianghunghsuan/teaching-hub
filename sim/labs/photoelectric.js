@@ -129,7 +129,7 @@
     ctx.restore();
     ctx.save(); ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.roundRect(lampX - 26, lampY - 16, 52, 28, 6); ctx.fill();
     ctx.fillStyle = beamColor; ctx.fillRect(lampX - 12, lampY + 6, 24, 6); ctx.restore();
-    const lightLabel = s.nm < 380 ? `紫外光（看不見） λ = ${s.nm} nm` : `${bandName(s.nm)}  λ = ${s.nm} nm`;
+    const lightLabel = s.nm < 380 ? `紫外光${compact ? '' : '（看不見）'} λ = ${s.nm} nm` : `${bandName(s.nm)}  λ = ${s.nm} nm`;
     if (compact) text(ctx, lightLabel, lampX + 32, lampY - 2, s.nm < 380 ? UV_COLOR : api.wavelengthColor(s.nm, 40), 12, 'left', 'bold');
     else text(ctx, lightLabel, lampX + 34, lampY - 2, s.nm < 380 ? UV_COLOR : api.wavelengthColor(s.nm, 40), 14, 'left', 'bold');
     // 光子（波包）：數量 ∝ 強度，波包上畫的波長 ∝ λ

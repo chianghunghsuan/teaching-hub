@@ -287,7 +287,7 @@
       ctx.beginPath(); ctx.arc(cx, cy, P.d0 * s, 0, TAU); ctx.stroke(); ctx.restore();
       if (P.d0 * s > 14) {
         const lx = cx - P.d0 * s * Math.cos(0.5), ly = cy + P.d0 * s * Math.sin(0.5);
-        haloText(ctx, `d₀ = ${P.d0.toFixed(0)} fm`, lx - 6, ly + 4, C.d0, 13, 'right', 'top');
+        haloText(ctx, `d₀ = ${P.d0.toFixed(0)} fm`, Math.max(box.x + 86, lx - 6), Math.min(box.y + box.h - 22, ly + 4), C.d0, 13, 'right', 'top');
       }
     }
 
@@ -522,7 +522,7 @@
     // 說明文字（放在右上：曲線在右邊最低）
     ctx.save();
     const lx = right - 8;
-    haloText(ctx, P.model === 'thomson' ? '拉塞福預測 ∝ 1/sin⁴(θ/2)（湯姆森模型的資料全在 5° 內）' : '拉塞福公式 ∝ 1/sin⁴(θ/2)',
+    haloText(ctx, P.model === 'thomson' && !compact ? '拉塞福預測 ∝ 1/sin⁴(θ/2)（湯姆森模型的資料全在 5° 內）' : '拉塞福公式 ∝ 1/sin⁴(θ/2)',
       lx, top + 8, C.theory, 13, 'right', 'top');
     haloText(ctx, `θ < 5°（灰區，圖外）：${(100 * hist[0] / Math.max(1, total)).toFixed(compact ? 1 : 2)}%`, lx, top + 28, C.axis, 13, 'right', 'top', '');
     haloText(ctx, '藍柱：模擬計數', lx, top + 48, C.alpha, 13, 'right', 'top');

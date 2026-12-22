@@ -322,7 +322,7 @@
           api.$(id).innerHTML = i ? '—<small>圓柱浮不起來</small>' : `會沉下去<small>m = ${P.m.toFixed(1)} kg ≥ ρAH = ${(P.rho * P.A * P.H).toFixed(1)} kg</small>`;
         });
         ctx.fillStyle = '#f8fafc'; ctx.fillRect(8, 8, w - 16, h - 16);
-        api.drawSceneLabel(ctx, 16, 16, `m ≥ ρAH = ${(P.rho * P.A * P.H).toFixed(1)} kg：圓柱完全沒入也浮不起來，請減小質量或加大 A、H`);
+        api.drawSceneLabel(ctx, 16, 16, `m ≥ ρAH = ${(P.rho * P.A * P.H).toFixed(1)} kg：${w < 560 ? '浮不起來' : '圓柱完全沒入也浮不起來，請減小質量或加大 A、H'}`);
         return;
       }
       const S = simulate(P);

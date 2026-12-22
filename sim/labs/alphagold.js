@@ -261,7 +261,7 @@
     }
     text(ctx, '0°', fx + Rs + 12, fy + 14, C.axis, 12, 'left', 'middle');
     text(ctx, '180°', fx - Rs - 10, fy + 16, C.axis, 12, 'right', 'middle');
-    if (!compact) halo(ctx, '硫化鋅螢光幕（α 打到會閃一下）', fx, fy + Rs + 24, '#15803d', 13, 'center', 'top');
+    if (!compact) halo(ctx, '硫化鋅螢光幕（α 打到會閃一下）', fx, Math.min(fy + Rs + 24, r.y + r.h - 18), '#15803d', 13, 'center', 'top');
     // 放射源與準直
     ctx.fillStyle = '#64748b'; ctx.fillRect(sx - 26, fy - 16, 30, 32);
     ctx.fillStyle = '#fde68a'; ctx.fillRect(sx - 6, fy - 4, 9, 8);

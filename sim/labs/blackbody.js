@@ -290,7 +290,7 @@
       text(ctx, name, mx, sy + sh + 14 + row * 18, '#cbd5e1', 13, 'center');
     }
     for (const T of [1000, 3000, 10000, 15000]) text(ctx, `${T / 1000}k`, xOfT(T), sy + sh + 56, '#94a3b8', 12, 'center');
-    text(ctx, 'K', sx1 + 4, sy + sh + 56, '#94a3b8', 12, 'left');
+    text(ctx, 'K', Math.max(sx1 + 4, xOfT(15000) + 16), sy + sh + 56, '#94a3b8', 12, 'left');
     // 目前溫度的指標（三角形）
     const pointers = [[s.T, ORANGE]];
     if (s.compare) pointers.push([s.T2, '#60a5fa']);

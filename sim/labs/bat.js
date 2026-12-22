@@ -262,7 +262,7 @@
     if (P.overlap) {
       ctx.fillStyle = 'rgba(190,18,60,.12)';
       ctx.fillRect(X(P.te), r.y + pad.t, X(P.tau) - X(P.te), r.h - pad.t - pad.b);
-      tag(ctx, '重疊', (X(P.te) + X(P.tau)) / 2, (rows[0] + rows[1]) / 2, C.over);
+      tag(ctx, '重疊', (X(P.te) + X(P.tau)) / 2, rows[1] + amp + 12, C.over);
     }
     // 兩列：基準線 + 波包
     const names = [['發出', C.out], ['聽到', C.echo]];

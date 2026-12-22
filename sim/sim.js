@@ -91,6 +91,22 @@
       element.innerHTML = math(element.dataset.latex);
     });
 
+    // 窄螢幕：文字快超出畫布左右邊界時往內移；比畫布還寬時壓縮字寬。旋轉或縮放中的文字不處理。
+    function keepTextInside(ctx, dpr) {
+      ['fillText', 'strokeText'].forEach(name => {
+        const draw = CanvasRenderingContext2D.prototype[name];
+        ctx[name] = function (text, x, y, maxWidth) {
+          const width = ctx.canvas.width / dpr, m = ctx.getTransform();
+          if (width >= 700 || m.b || m.c || Math.abs(m.a - dpr) > .01) return maxWidth === undefined ? draw.call(ctx, text, x, y) : draw.call(ctx, text, x, y, maxWidth);
+          const textWidth = Math.min(ctx.measureText(text).width, width - 8), align = ctx.textAlign, offset = m.e / dpr;
+          const left = x + offset - (align === 'center' ? textWidth / 2 : align === 'right' || align === 'end' ? textWidth : 0);
+          const center = left + textWidth / 2;
+          const shift = center < 0 || center > width ? 0 : Math.max(4, Math.min(width - 4 - textWidth, left)) - left;
+          return draw.call(ctx, text, x + shift, y, width - 8);
+        };
+      });
+    }
+
     function resizeCanvas(canvas) {
       const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
       const rect = canvas.getBoundingClientRect();
@@ -99,6 +115,7 @@
       const pixelWidth = Math.floor(width * dpr);
       const pixelHeight = Math.floor(height * dpr);
       const ctx = canvas.getContext('2d');
+      if (ctx.keepInsideDpr !== dpr) { ctx.keepInsideDpr = dpr; keepTextInside(ctx, dpr); }
       if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
         canvas.width = pixelWidth;
         canvas.height = pixelHeight;
@@ -657,7 +674,7 @@
 
       [
         [
-          `左端${s.leftFixed ? '固定' : '自由'}（${s.leftKindLabel}${s.boundaryStable ? '' : '，目前不符'}）`,
+          `左端${s.leftFixed ? '固定' : '自由'}（${s.leftKindLabel}${s.boundaryStable ? '' : w < 560 ? '，不符' : '，目前不符'}）`,
           padX,
           'left'
         ],
@@ -1616,7 +1633,7 @@
           ctx.moveTo(barrierX, centerY);
           ctx.lineTo(screenX, y);
           ctx.stroke();
-          drawSceneLabel(ctx, screenX - 8, y - 14, `${order > 0 ? '+' : ''}${order} 暗紋`, 'right');
+          if (!(y < 72 + 5 * 6 && y - 14 < 30 + 34 + 30)) drawSceneLabel(ctx, screenX - 8, y - 14, `${order > 0 ? '+' : ''}${order} 暗紋`, 'right');
         });
         ctx.restore();
       }
@@ -1889,7 +1906,7 @@
         if (view === 'sum') curve((u1, u2) => u1 + u2, '#d71f4e', 2.4);
         ctx.fillStyle = '#d71f4e'; ctx.beginPath(); ctx.arc(px0 + pw, mid - displacement(probeX, probeY) / amp * ph / 2, 4, 0, 2 * Math.PI); ctx.fill();
         ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-        ctx.fillStyle = '#334155'; ctx.fillText('觀測點位移–時間（最近 6 s）', gx + 12, gy + 18);
+        ctx.fillStyle = '#334155'; ctx.fillText(gw < 300 ? '觀測點位移' : '觀測點位移–時間（最近 6 s）', gx + 12, gy + 18);
         ctx.font = '600 11px "Times New Roman", "Tinos", "DFKai-SB", serif';
         ctx.fillStyle = '#135f75'; ctx.fillText('S1', gx + gw - 92, gy + 18);
         ctx.fillStyle = '#a45229'; ctx.fillText('S2', gx + gw - 70, gy + 18);
@@ -1973,6 +1990,10 @@
       ctx.save();
       ctx.font = '700 13px "Times New Roman", "Tinos", "DFKai-SB", serif';
       const width = ctx.measureText(text).width + 20;
+      const canvasWidth = ctx.canvas.width / (ctx.keepInsideDpr || 1), plain = Math.abs(ctx.getTransform().a - (ctx.keepInsideDpr || 1)) < .01;
+      if (plain && canvasWidth < 700) {      // 窄螢幕：標籤整塊留在畫面內
+        if (align === 'right') x = Math.min(canvasWidth - 4, Math.max(width + 4, x)); else x = Math.max(4, Math.min(canvasWidth - 4 - width, x));
+      }
       const left = align === 'right' ? x - width : x;
       ctx.fillStyle = 'rgba(255,255,255,.86)';
       ctx.strokeStyle = 'rgba(148,163,184,.42)';
@@ -2866,9 +2887,9 @@
       }
 
       drawMirrorShape(ctx, mirrorX, axis, h, type);
-      drawOpticalArrow(ctx, objectX, axis, objectHeight * scaleY, css('--orange'), '物體');
+      drawOpticalArrow(ctx, objectX, axis, objectHeight * scaleY, css('--orange'), imageInView && Math.abs(imageX - objectX) < 40 && imageHeight * objectHeight > 0 ? '物、像重疊' : '物體');
       if (imageInView) {
-        drawOpticalArrow(ctx, imageX, axis, imageHeight * scaleY, css('--image'), realImage ? '實像' : '虛像', virtualImage);
+        drawOpticalArrow(ctx, imageX, axis, imageHeight * scaleY, css('--image'), Math.abs(imageX - objectX) < 40 && imageHeight * objectHeight > 0 ? '' : realImage ? '實像' : '虛像', virtualImage);
       } else if (finiteImage) {
         drawOutOfView(
           ctx,
@@ -3220,9 +3241,9 @@
       }
 
       drawLensShape(ctx, lensX, axis, h, type);
-      drawOpticalArrow(ctx, objectX, axis, objectHeight * scaleY, css('--orange'), '物體');
+      drawOpticalArrow(ctx, objectX, axis, objectHeight * scaleY, css('--orange'), imageInView && Math.abs(imageX - objectX) < 40 && imageHeight * objectHeight > 0 ? '物、像重疊' : '物體');
       if (imageInView) {
-        drawOpticalArrow(ctx, imageX, axis, imageHeight * scaleY, css('--image'), realImage ? '實像' : '虛像', virtualImage);
+        drawOpticalArrow(ctx, imageX, axis, imageHeight * scaleY, css('--image'), Math.abs(imageX - objectX) < 40 && imageHeight * objectHeight > 0 ? '' : realImage ? '實像' : '虛像', virtualImage);
       } else if (finiteImage) {
         drawOutOfView(
           ctx,
@@ -3938,7 +3959,11 @@
       ctx.textAlign = 'center';
       screenMirrors.forEach(mirror => {
         const midpoint = { x: (mirror.a.x + mirror.b.x) / 2, y: (mirror.a.y + mirror.b.y) / 2 };
-        ctx.fillText(`${w < 500 ? 'M' : '鏡'}${mirror.index + 1}`, midpoint.x, midpoint.y - 12);
+        // 標籤放在鏡子背面（遠離人物的一側），鏡子多時才不會擠在一起
+        const gap = Math.hypot(midpoint.x - screenPerson.x, midpoint.y - screenPerson.y) || 1;
+        const away = { x: (midpoint.x - screenPerson.x) / gap, y: (midpoint.y - screenPerson.y) / gap };
+        const reach = w < 500 ? -13 : 27;   // 手機上鏡後空間小，改放在鏡子內側
+        ctx.fillText(`${w < 500 ? 'M' : '鏡'}${mirror.index + 1}`, midpoint.x + away.x * reach, midpoint.y + away.y * reach + 4);
       });
       if ($('tri-color-depth').checked) {
         const legendOrders = Math.min(maxOrder, 6);
@@ -4145,7 +4170,7 @@
       }
       ctx.font = `${compact ? 10 : 12}px ${font}`; ctx.textAlign = 'center'; ctx.fillStyle = '#4b5563';
       ctx.fillText('標本', Math.max(22, objectX), axis + (compact ? 31 : 39));
-      if (secondValid) ctx.fillText('中間像', image1X, axis + (compact ? 45 : 52));
+      if (secondValid) ctx.fillText('中間像', image1X, axis + (compact ? 45 : 52) + (finalFinite && di2 < 0 && Math.abs(eyepieceX + di2 * scale - image1X) < 110 ? 18 : 0));
 
       const previewTop = diagramBottom + 13;
       const column = w / 3;
@@ -5866,7 +5891,7 @@
       ctx.fill();
       ctx.restore();
       drawCenteredText(ctx, '太陽（焦點）', orbitCenter.x, orbitCenter.y + 23, css('--orange'), compact ? 10 : 13);
-      drawCenteredText(ctx, '地球', earthPoint.x - (compact ? 15 : 10), earthPoint.y + 23, css('--blue'), compact ? 11 : 14);
+      drawCenteredText(ctx, '地球', earthPoint.x - (compact ? 15 : 10), earthPoint.y + (Math.hypot(earthPoint.x - orbitCenter.x, earthPoint.y - orbitCenter.y) < 60 ? -20 : 23), css('--blue'), compact ? 11 : 14);
       drawCenteredText(ctx, planet.name, planetPoint.x + (compact ? 15 : 10), planetPoint.y - 15, planet.color, compact ? 11 : 14);
       if ($('retro-show-sight').checked) {
         drawLabeledArrow(ctx, earthPoint, planetPoint, css('--green'), '');
@@ -6007,13 +6032,13 @@
       ctx.stroke();
       ctx.restore();
       ctx.restore();
-      drawCenteredText(ctx, `固定星空上的${planet.name}軌跡（面向南方：左東右西；上下黃緯已放大）`, w / 2, skyTop - 12, '#334155', compact ? 11 : 14);
+      drawCenteredText(ctx, compact ? `星空上的${planet.name}軌跡（左東右西，黃緯放大）` : `固定星空上的${planet.name}軌跡（面向南方：左東右西；上下黃緯已放大）`, w / 2, skyTop - 12, '#334155', compact ? 11 : 14);
       ctx.save();
       ctx.fillStyle = 'rgba(3, 16, 30, .85)';
       ctx.fillRect(skyLeft + 2, skyPlotBottom, skyRight - skyLeft - 4, skyBottom - skyPlotBottom - 2);
       ctx.font = `700 ${compact ? 10 : 13}px "Times New Roman", "Tinos", "DFKai-SB", serif`;
       ctx.textAlign = 'center';
-      [['綠：順行（向東）←', '#86efac'], ['紅：逆行（向西）→', '#fb7185'], ['○ 現在', '#ffffff']].forEach(([label, color], index) => {
+      [[compact ? '← 順行' : '綠：順行（向東）←', '#86efac'], [compact ? '逆行 →' : '紅：逆行（向西）→', '#fb7185'], ['○ 現在', '#ffffff']].forEach(([label, color], index) => {
         ctx.fillStyle = color;
         ctx.fillText(label, skyLeft + (skyRight - skyLeft) * (.17 + index * .33), skyBottom - 9);
       });
@@ -8468,7 +8493,7 @@
         }
       }
       ctx.fillStyle = '#5e747d'; ctx.font = `12px "Times New Roman", "Tinos", "DFKai-SB", serif`;
-      ctx.fillText('電流表', meterX, h - 13); ctx.fillText('燈泡', lampX, h - 13);
+      ctx.fillText('電流表', meterX, bottomY - 25); ctx.fillText('燈泡', lampX, bottomY - 25);
     }
 
     function drawGeneratorPhase(theta, flux, fluxMax, emf, emfMax, rpm) {
@@ -9075,7 +9100,7 @@
       drawSceneLabel(ctx, scene.x + 15, scene.y + scene.h - 34, `n₂ = ${n2.toFixed(2)}`);
       if (!compact) {
         drawSceneLabel(ctx, start.x + 12, start.y - 15, '入射光');
-        drawSceneLabel(ctx, reflect.x + 8, reflect.y - 14, '反射光');
+        if (Math.abs(reflect.x - start.x) > 80) drawSceneLabel(ctx, reflect.x + 8, reflect.y - 14, '反射光');
         if (transmit) drawSceneLabel(ctx, transmit.x + 7, transmit.y + 10, '折射光');
       }
       drawSceneLabel(ctx, scene.x + 15, scene.y + scene.h - 78,
@@ -10077,8 +10102,8 @@
       }
       instrumentParticle(ctx, particleX, particleY, '#147f75', (compact ? 6 : 8) / zoom);
       ctx.fillStyle = '#345965'; ctx.font = `700 ${(compact ? 12 : 15) / zoom}px "Times New Roman", "Tinos", "DFKai-SB", serif`; ctx.textAlign = 'center';
-      ctx.fillText('D', cx - outer * .5, cy - outer * .48);
-      ctx.fillText('D', cx + outer * .5, cy - outer * .48);
+      ctx.fillText('D', cx - outer * .62, cy - outer * .3);
+      ctx.fillText('D', cx + outer * .62, cy - outer * .3);
       ctx.fillStyle = '#637e85'; ctx.font = `${12 / zoom}px "Times New Roman", "Tinos", "DFKai-SB", serif`;
       ctx.fillText('磁場朝向紙外：點記號', cx, cy + outer + 31);
       ctx.fillText($('cyc-show-intervals').checked ? '每個半圈內：小點等時間間隔' : '綠色箭頭：切線速度', cx, cy + outer + 48);
@@ -11233,6 +11258,7 @@
         if (!visibleGroups.length) return;
         const section = document.createElement('section');
         section.className = 'directory-group';
+        section.dataset.category = category;
         const title = document.createElement('h3');
         title.textContent = categoryNames[category];
         section.append(title);
@@ -12040,7 +12066,7 @@
       stage.appendChild(button);
     });
     document.addEventListener('fullscreenchange', () => {
-      document.querySelectorAll('.stage-expand').forEach(button => {
+      document.querySelectorAll('.stage-expand[data-icon-open]').forEach(button => {
         const full = button.parentElement === document.fullscreenElement;
         button.innerHTML = full ? button.dataset.iconClose : button.dataset.iconOpen;
         button.title = full ? '離開全螢幕' : '全螢幕';

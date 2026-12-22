@@ -354,7 +354,7 @@
     }
     const yT = rows[1].y + bh + 14;
     const eqOK = Math.abs(rows[0].total - rows[1].total) < 0.01 * Math.max(1, rows[0].total);
-    text(ctx, `放熱 ${kJ(rows[0].total)} kJ　${eqOK ? '=' : '≠'}　吸熱 ${kJ(rows[1].total)} kJ${loss ? '（含散失／環境供熱）' : ''}`, x0, yT, C.ink, 13, 'left', 'middle', 'bold ');
+    text(ctx, `放熱 ${kJ(rows[0].total)} kJ　${eqOK ? '=' : '≠'}　吸熱 ${kJ(rows[1].total)} kJ${loss ? (compact ? '（含散失）' : '（含散失／環境供熱）') : ''}`, x0, yT, C.ink, 13, 'left', 'middle', 'bold ');
     if (!compact && bodies.some(b => b.M.ice)) text(ctx, '斜線 = 冰熔化吸收的潛熱 mL', x1, yT, C.axis, 13, 'right');
   }
 

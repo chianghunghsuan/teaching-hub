@@ -174,7 +174,7 @@
       ctx.strokeStyle = 'rgba(148,163,184,.45)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(r.x, yy); ctx.lineTo(r.x + 18, yy); ctx.moveTo(r.x + r.w - 18, yy); ctx.lineTo(r.x + r.w, yy); ctx.stroke();
       ctx.setLineDash([2, 6]); ctx.beginPath(); ctx.moveTo(r.x + 18, yy); ctx.lineTo(r.x + r.w - 18, yy); ctx.stroke(); ctx.setLineDash([]);
-      text(ctx, `${+(k * step).toPrecision(3)} m`, r.x + 22, yy - 9, C.axis, 12, 'left');
+      if (yy > r.y + 20 && yy < r.y + r.h - 2 && !(compact && yy - 9 > oy + 40 && yy - 9 < oy + 92)) text(ctx, `${+(k * step).toPrecision(3)} m`, r.x + 22, yy - 9, C.axis, 12, 'left');
     }
     // 自由落體對照
     if (P.showFree) {
@@ -198,10 +198,10 @@
     const dMax = compact ? 1.8 : 2.4;
     const dLen = Math.min(dMax, Dn / W) * L0;
     arrowV(api, ctx, ox - 6, oy + 4, L0, C.W, `mg = ${fmtF(W)}`, 'left');
-    arrowV(api, ctx, ox + 6, oy - 4, -dLen, C.D, `阻力 ${fmtF(Dn)}${Dn / W > dMax ? '（超出比例）' : ''}`, 'right');
+    arrowV(api, ctx, ox + 6, oy - 4, -dLen, C.D, `${compact ? '' : '阻力 '}${fmtF(Dn)}${Dn / W > dMax ? '（超出比例）' : ''}`, 'right');
     // 速度、加速度（畫在左右兩側）
     // 速度、加速度：畫在物體右側（向下為正）
-    const vx = ox + r.w * 0.25, axx = ox + r.w * 0.37, y1 = oy + 6;
+    const vx = ox + r.w * 0.29, axx = ox + r.w * 0.39, y1 = oy + 6;
     const vLen = Math.min(1, v / Math.max(P.vt, 1e-9)) * (compact ? 70 : 100);
     arrowV(api, ctx, vx, y1, vLen, C.v, '', 'right');
     text(ctx, 'v', vx, y1 - 12, C.v, 14, 'center', 'middle', 'bold ');
@@ -211,7 +211,7 @@
     // 標籤
     api.drawSceneLabel(ctx, r.x + 6, r.y + 6, `t = ${t.toFixed(t < 10 ? 2 : 1)} s`);
     const statusTxt = chuteFrac > 0 && chuteFrac < 1 ? '開傘中：阻力 > 重量，減速' : Math.abs(a) < 0.02 * G ? '幾乎等速：阻力 ≈ 重量' : a > 0 ? '加速中：重量 > 阻力' : '減速中：阻力 > 重量';
-    text(ctx, statusTxt, r.x + r.w / 2, r.y + r.h - (P.showFree ? 44 : 18), C.ink, 13, 'center', 'middle', 'bold ');
+    tag(ctx, statusTxt, r.x + r.w / 2, r.y + r.h - (P.showFree ? 44 : 18), C.ink);
     if (compact) text(ctx, `畫面 1 s = 實際 ${sig(kTime)} s`, r.x + 8, r.y + 46, C.axis, 12, 'left');
     else text(ctx, `畫面 1 s = 實際 ${sig(kTime)} s`, r.x + r.w - 8, r.y + 20, C.axis, 12, 'right');
   }
@@ -266,7 +266,8 @@
     if (P.showFree) {
       api.strokeSegment(ctx, { x: X(0), y: Y(0) }, { x: X(P.T), y: Y(G * P.T) }, C.ghost, 1.6, [3, 4]);
       const tl = Math.min(P.T * 0.9, vMax * 0.62 / G);   // 標在虛線左上方（那裡沒有其他曲線）
-      tag(ctx, '無阻力 v = gt', X(tl) - 10, Y(G * tl), C.axis, 'right');
+      if (X(tl) - X(0) > 108) tag(ctx, '無阻力 v = gt', X(tl) - 10, Y(G * tl), C.axis, 'right');
+      else tag(ctx, '無阻力', X(tl) - 6, Y(G * tl) - 12, C.axis, X(tl) - X(0) > 60 ? 'right' : 'left');
     }
     if (P.chute) api.strokeSegment(ctx, { x: X(P.tOpen), y: Y(0) }, { x: X(P.tOpen), y: Y(vMax) }, C.D, 1, [3, 3], 0.7);
     trace(ctx, S.main, 'v', 1e9, X, Y, C.v, 2.6, null, 0.18);

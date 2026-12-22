@@ -217,8 +217,8 @@
     api.drawArrow(ctx, O.x, O.y, Pp.x, Pp.y, C.v, 1.3);
     if (P.Wd > 0.01) tag(ctx, `w = ${fmtV(P, P.Wd)}`, (O.x + Wt.x) / 2, oy + 13, C.w);
     const cen = { x: (O.x + Wt.x + Pp.x) / 3, y: (O.y + Wt.y + Pp.y) / 3 };
-    vecLabel(ctx, Wt, Pp, `u = ${fmtV(P, P.U)}`, C.u, cen);
-    vecLabel(ctx, O, Pp, `v = ${fmtV(P, P.v)}`, C.v, cen);
+    if (P.Wd > 0.01) { vecLabel(ctx, Wt, Pp, `u = ${fmtV(P, P.U)}`, C.u, cen); vecLabel(ctx, O, Pp, `v = ${fmtV(P, P.v)}`, C.v, cen); }
+    else vecLabel(ctx, O, Pp, `v = u = ${fmtV(P, P.v)}`, C.v, { x: cen.x + 40, y: cen.y });
     // θ：u⃗ 與上游方向（−x）的夾角，畫在 w⃗ 末端
     const ra = Math.min(28, P.U * k * 0.4);
     ctx.strokeStyle = C.axis; ctx.lineWidth = 1.2;

@@ -260,7 +260,7 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
     // 質心
     api.strokeSegment(ctx, { x: cx - 6, y: cy - 6 }, { x: cx + 6, y: cy + 6 }, '#1f2933', 2);
     api.strokeSegment(ctx, { x: cx - 6, y: cy + 6 }, { x: cx + 6, y: cy - 6 }, '#1f2933', 2);
-    text(ctx, planet ? '質心' : '圓心', cx + 9, cy + 12, '#475569', { size: 12 });
+    text(ctx, planet ? '質心' : '圓心', cx + 9, cy + (star.y > cy ? -13 : 13), '#475569', { size: 12, halo: '#fff' });
     if (planet) {
       const pl = { x: cx - Rp * Math.cos(phi), y: cy + Rp * Math.sin(phi) };
       api.strokeSegment(ctx, star, pl, '#cbd5e1', 1, [3, 4]);
@@ -303,7 +303,7 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
         api.drawArrow(ctx, star.x, star.y, star.x, star.y - radialLen, radColor, 1);
         const tag = (radialLen > 0 ? '視向分量（遠離）' : '視向分量（接近）') + (m.incl < 1.55 ? '×sin i' : '');
         ctx.save(); ctx.font = `700 13px ${FONT}`; const tagW = ctx.measureText(tag).width; ctx.restore();
-        const tagLeft = star.x - 8 - tagW < box.x + 6;   // 靠左邊時改放右側，免得被裁掉
+        const tagLeft = planet && star.x >= cx ? star.x + 8 + tagW < box.x + box.w - 6 : star.x - 8 - tagW < box.x + 6;   // 放在遠離圓心的一側；放不下時改放另一側
         text(ctx, tag, tagLeft ? star.x + 8 : star.x - 8, star.y - radialLen * 0.6, radColor, { size: 13, bold: true, align: tagLeft ? 'left' : 'right', halo: '#fff' });
       }
       if (Math.abs(vx * L) > 4) {

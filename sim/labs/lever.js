@@ -272,7 +272,7 @@
       for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; const p = { x: hinge.x + 12 * Math.cos(a), y: hinge.y + 12 * Math.sin(a) }; if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y); }
       ctx.closePath(); ctx.fill();
       text(ctx, '螺帽（轉軸）', hinge.x - 4, hinge.y + 38, C.axis, 13, 'left');
-      text(ctx, '扳手', hinge.x + Lp * 0.5, hinge.y + 24, C.axis, 13, 'center', 'middle', 'bold ');
+      text(ctx, '扳手', hinge.x + Lp * 0.3, hinge.y - 22, C.axis, 13, 'center', 'middle', 'bold ');
     }
     // 刻度
     for (let c = 0; c <= 100; c += 10) { const x = hinge.x + k * c / 100; api.strokeSegment(ctx, { x, y: hinge.y + 10 }, { x, y: hinge.y + 14 }, '#64748b', 1); }
