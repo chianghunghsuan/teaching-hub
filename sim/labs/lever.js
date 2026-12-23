@@ -40,6 +40,7 @@
   function labelBox(ctx, s, x, y, color, align = 'center') {
     ctx.font = `bold 13px ${FONT}`;
     const tw = ctx.measureText(s).width;
+    if (ctx.canvas.clientWidth < 700) x = SIM_KIT.fitX(ctx, s, x, align, 12, ctx.canvas.clientWidth - 12);   // 窄螢幕：留在框內
     const left = align === 'left' ? x : align === 'right' ? x - tw : x - tw / 2;
     ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillRect(left - 3, y - 9, tw + 6, 18);
     text(ctx, s, x, y, color, 13, align, 'middle', 'bold ');

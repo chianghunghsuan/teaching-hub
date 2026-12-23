@@ -103,18 +103,18 @@
           if (width >= 700 || m.b || m.c || Math.abs(m.a - dpr) > .01) return maxWidth === undefined ? draw.call(ctx, text, x, y) : draw.call(ctx, text, x, y, maxWidth);
           const textWidth = Math.min(ctx.measureText(text).width, width - 8), align = ctx.textAlign, offset = m.e / dpr;
           const left = x + offset - (align === 'center' ? textWidth / 2 : align === 'right' || align === 'end' ? textWidth : 0);
-          const center = left + textWidth / 2;
-          const shift = center < 0 || center > width ? 0 : Math.max(4, Math.min(width - 4 - textWidth, left)) - left;
+          // 箭頭尖端剛出界時，標籤留在邊緣；離畫布 24 px 以上（物體真的離開畫面）才跟著消失
+          const shift = left + textWidth < -24 || left > width + 24 ? 0 : Math.max(4, Math.min(width - 4 - textWidth, left)) - left;
           return draw.call(ctx, text, x + shift, y, width - 8);
         };
       });
     }
 
-    function resizeCanvas(canvas) {
+    function resizeCanvas(canvas, minHeight = 280) {
       const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
       const rect = canvas.getBoundingClientRect();
       const width = Math.max(320, Math.round(rect.width));
-      const height = Math.max(280, Math.round(rect.height || 360));
+      const height = Math.max(minHeight, Math.round(rect.height || 360));
       const pixelWidth = Math.floor(width * dpr);
       const pixelHeight = Math.floor(height * dpr);
       const ctx = canvas.getContext('2d');
@@ -4716,14 +4716,15 @@
       }
     }
 
-    function drawLabeledArrow(ctx, from, to, color, label, width = 2.4) {
+    function drawLabeledArrow(ctx, from, to, color, label, width = 2.4, align = 'left') {
       drawArrow(ctx, from.x, from.y, to.x, to.y, color);
       ctx.save();
       ctx.fillStyle = color;
       ctx.font = `700 ${width > 2.5 ? 15 : 13}px "Times New Roman", "Tinos", "DFKai-SB", serif`;
-      ctx.textAlign = 'left';
+      ctx.textAlign = align;
       ctx.textBaseline = 'bottom';
-      ctx.fillText(label, to.x + 5, to.y - 4);
+      const topEdge = -ctx.getTransform().f / ctx.getTransform().d;
+      ctx.fillText(label, to.x + (align === 'right' ? -5 : 5), Math.max(topEdge + 20, to.y - 4));
       ctx.restore();
     }
 
@@ -4990,7 +4991,7 @@
       const pivot = { x: sceneRight * .45, y: h * .78 };
       // The axis keeps its tilt α from the vertical: the tip circles at radius A·sinα,
       // a height A·cosα above the pivot. Seen obliquely, the far side is drawn higher.
-      const axisReach = Math.min(h * .58, sceneRight * .34 / Math.max(Math.sin(tilt), .35));
+      const axisReach = Math.min(h * (compact ? .5 : .58), sceneRight * .34 / Math.max(Math.sin(tilt), .35));
       const coneRx = axisReach * Math.sin(tilt);
       const coneRy = coneRx * .32;
       const orbitY = pivot.y - axisReach * Math.cos(tilt) - coneRy * .2;
@@ -5077,7 +5078,7 @@
           x: lEnd.x + tangent.x / tangentNorm * tangentLength,
           y: lEnd.y + tangent.y / tangentNorm * tangentLength
         };
-        drawLabeledArrow(ctx, lEnd, deltaEnd, css('--red'), 'τ ∥ ΔL', 3);
+        drawLabeledArrow(ctx, lEnd, deltaEnd, css('--red'), 'τ ∥ ΔL', 3, tangent.x < 0 ? 'right' : 'left');
         drawLabeledArrow(ctx, wheel, { x: wheel.x, y: wheel.y + 66 }, css('--orange'), 'mg');
       }
 
@@ -8444,7 +8445,7 @@
     }
 
     function drawGeneratorCircuit(current) {
-      const { ctx, w, h } = resizeCanvas($('generator-circuit-canvas'));
+      const { ctx, w, h } = resizeCanvas($('generator-circuit-canvas'), 120);
       if (!w || !h) return;
       const ax = w * .15, bx = w * .85, meterX = w * .39, lampX = w * .66;
       const topY = h * .34, bottomY = h * .69;
@@ -10104,12 +10105,20 @@
           particleX + tangent.x * length, particleY + tangent.y * length, css('--green'), 1 / zoom);
       }
       instrumentParticle(ctx, particleX, particleY, '#147f75', (compact ? 6 : 8) / zoom);
-      ctx.fillStyle = '#345965'; ctx.font = `700 ${(compact ? 12 : 15) / zoom}px "Times New Roman", "Tinos", "DFKai-SB", serif`; ctx.textAlign = 'center';
-      ctx.fillText('D', cx - outer * .62, cy - outer * .3);
-      ctx.fillText('D', cx + outer * .62, cy - outer * .3);
-      ctx.fillStyle = '#637e85'; ctx.font = `${12 / zoom}px "Times New Roman", "Tinos", "DFKai-SB", serif`;
-      ctx.fillText('磁場朝向紙外：點記號', cx, cy + outer + 31);
-      ctx.fillText($('cyc-show-intervals').checked ? '每個半圈內：小點等時間間隔' : '綠色箭頭：切線速度', cx, cy + outer + 48);
+      ctx.restore();
+      // 文字用畫面座標畫：跟隨放大時字級不變，也不會跑出畫面
+      ctx.save();
+      const dx = Math.min(outer * .62 * zoom, cx - 24, (compact ? w : w * .64) - cx - 24), dy = Math.min(outer * .3 * zoom, cy - 60);
+      ctx.fillStyle = '#345965'; ctx.font = `700 ${compact ? 14 : 16}px "Times New Roman", "Tinos", "DFKai-SB", serif`; ctx.textAlign = 'center';
+      ctx.fillText('D', cx - dx, cy - dy);
+      ctx.fillText('D', cx + dx, cy - dy);
+      const lift = compact && zoom > 1 ? 12 : 0;   // 手機放大時往上讓開下方圖表的標題
+      if (zoom > 1) { ctx.fillStyle = 'rgba(255,255,255,.86)'; ctx.beginPath(); ctx.roundRect(cx - 92, cy + outer + 16 - lift, 184, 40, 6); ctx.fill(); }
+      ctx.font = '12px "Times New Roman", "Tinos", "DFKai-SB", serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(255,255,255,.88)'; ctx.lineWidth = 4; ctx.fillStyle = '#4f6a72';
+      [['磁場朝向紙外：點記號', 31], [$('cyc-show-intervals').checked ? '每個半圈內：小點等時間間隔' : '綠色箭頭：切線速度', 48]].forEach(([line, down]) => {
+        ctx.strokeText(line, cx, cy + outer + down - lift); ctx.fillText(line, cx, cy + outer + down - lift);
+      });
       ctx.restore();
       const chart = compact
         ? { x: w * .08, y: h * .74, width: w * .84, height: h * .17 }

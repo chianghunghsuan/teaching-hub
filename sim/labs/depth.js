@@ -25,6 +25,7 @@
   function tag(ctx, s, x, y, color, align = 'center', size = 13) {
     ctx.font = `bold ${size}px ${FONT}`;
     const tw = ctx.measureText(s).width;
+    x = SIM_KIT.fitX(ctx, s, x, align, 12, ctx.canvas.clientWidth - 12);
     const left = align === 'left' ? x : align === 'right' ? x - tw : x - tw / 2;
     ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.fillRect(left - 3, y - 9, tw + 6, 18);
     text(ctx, s, x, y, color, size, align, 'middle', 'bold ');

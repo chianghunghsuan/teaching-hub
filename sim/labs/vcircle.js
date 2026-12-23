@@ -76,7 +76,7 @@
       ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.3; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.arc(cx, cy, rad, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
       K.line(ctx, [[cx, cy], bot], '#cbd5e1', 1, [3, 4]);
       if (P.trail) S.trail.forEach((q, i) => { const z = X(q); K.disc(ctx, z[0], z[1], r, C.b, { alpha: .05 + .14 * i / S.trail.length, flat: true }); });
-      const lv = leave(P); if (lv !== null) { const z = X([P.R * Math.sin(lv), -P.R * Math.cos(lv)]); ctx.strokeStyle = C.f; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(z[0], z[1], r + 5, 0, TAU); ctx.stroke(); K.text(ctx, '在這裡脫離', z[0] + 18, z[1] - 20, C.f, { bold: true, halo: true }); }
+      const lv = leave(P); if (lv !== null) { const z = X([P.R * Math.sin(lv), -P.R * Math.cos(lv)]); ctx.strokeStyle = C.f; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(z[0], z[1], r + 5, 0, TAU); ctx.stroke(); ctx.font = `700 13px ${K.FONT}`; K.text(ctx, '在這裡脫離', K.fitX(ctx, '在這裡脫離', z[0] + 18, 'left', A.x + 8, A.x + A.w - 8), z[1] - 20, C.f, { bold: true, halo: true }); }
       if (S.free) K.line(ctx, S.free.path.map(X), C.f, 2.4);
       if (P.type === 'rope') {
         const d = Math.hypot(...pos) / P.R; if (!S.free || d > .995) K.line(ctx, [[cx, cy], p], '#475569', 2);

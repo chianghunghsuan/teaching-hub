@@ -12,16 +12,26 @@ window.SIM_KIT = (() => {
   };
   const TAU = Math.PI * 2;
 
+  // 文字會超出範圍 [lo, hi] 時往內移，回傳新的 x（請先設好 ctx.font）
+  function fitX(ctx, str, x, align, lo, hi) {
+    const w = ctx.measureText(str).width, left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
+    return x + Math.max(lo, Math.min(hi - w, left)) - left;
+  }
   function text(ctx, str, x, y, color = C.ink, o = {}) {
     ctx.save();
     ctx.font = `${o.italic ? 'italic ' : ''}${o.bold ? '700 ' : ''}${o.size || 13}px ${FONT}`;
+    const s = ctx.simStage;   // 主畫面裡的標籤（有白邊或 fit）：貼近邊界時留在框內
+    if (s && (o.halo || o.fit) && x > s.x - 30 && x < s.x + s.w + 30) {
+      x = fitX(ctx, str, x, o.align, s.x + 6, s.x + s.w - 6);
+      if (y > s.y - 20 && y < s.y + s.h + 20) y = Math.max(s.y + 10, Math.min(s.y + s.h - 10, y));
+    }
     ctx.textAlign = o.align || 'left'; ctx.textBaseline = 'middle';
     if (o.halo) { ctx.strokeStyle = o.halo === true ? '#ffffff' : o.halo; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.strokeText(str, x, y); }
     ctx.fillStyle = color; ctx.fillText(str, x, y);
     ctx.restore();
   }
   // 主畫面的裁切區：stage() 開始裁切，下一次畫 panel（旁邊的圖表）或 endStage() 時自動解除
-  function stage(ctx, r) { endStage(ctx); ctx.save(); ctx.beginPath(); ctx.roundRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, 8); ctx.clip(); ctx.simStage = true; }
+  function stage(ctx, r) { endStage(ctx); ctx.save(); ctx.beginPath(); ctx.roundRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2, 8); ctx.clip(); ctx.simStage = r; }
   function endStage(ctx) { if (ctx.simStage) { ctx.simStage = false; ctx.restore(); } }
   function panel(ctx, r, title, fill = '#ffffff', color = C.ink) {
     endStage(ctx);
@@ -193,5 +203,5 @@ window.SIM_KIT = (() => {
       }
     };
   }
-  return { define, text, stage, endStage, panel, line, disc, block, spring, wall, vec, plot, keys, bars, num, minus, nice, mix, C, TAU, FONT };
+  return { define, text, fitX, stage, endStage, panel, line, disc, block, spring, wall, vec, plot, keys, bars, num, minus, nice, mix, C, TAU, FONT };
 })();

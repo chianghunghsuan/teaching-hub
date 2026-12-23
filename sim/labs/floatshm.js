@@ -146,7 +146,7 @@
     const lx = cx - halfW - 18;
     api.drawArrow(ctx, lx, mid, lx, mid + Wf * kf, C.W, 1);
     tag(ctx, `mg`, lx - 6, mid + Wf * kf - 4, C.W, 'right');
-    if (Bf * kf > 3) { api.drawArrow(ctx, lx - 34, mid, lx - 34, mid - Bf * kf, C.B, 1); tag(ctx, 'B', lx - 40, mid - Bf * kf + 6, C.B, 'right'); }
+    if (Bf * kf > 3) { api.drawArrow(ctx, lx - 34, mid, lx - 34, mid - Bf * kf, C.B, 1); tag(ctx, 'B', lx - 40, Math.max(18, mid - Bf * kf + 6), C.B, 'right'); }
     const a = force(P, st.y, st.v) / P.m;
     if (Math.abs(a) / G * (compact ? 50 : 70) > 4) {
       const ax = cx + halfW + 70;

@@ -206,7 +206,8 @@
     line(ctx, a, b, C.mirror, 4);
     ctx.strokeStyle = C.mirror; ctx.lineWidth = 1;
     for (let y = b.Y + 4; y < a.Y; y += 8) { ctx.beginPath(); ctx.moveTo(a.X - 4, y); ctx.lineTo(a.X - 10, y + 6); ctx.stroke(); }
-    halo(ctx, '平面鏡', b.X, b.Y - 12, C.mirror, 13, 'center');
+    if (b.Y > 34) halo(ctx, '平面鏡', b.X, b.Y - 12, C.mirror, 13, 'center');
+    else halo(ctx, '平面鏡', b.X + 9, 36, C.mirror, 13, 'left');   // 鏡子頂到上緣：標籤移到鏡子右側，避開「鏡前」
     line(ctx, S(0, ymin + 2), a, C.mirror, 1, [2, 4], 0.6);
     line(ctx, b, S(0, ymax - 4), C.mirror, 1, [2, 4], 0.6);
 

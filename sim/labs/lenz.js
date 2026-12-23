@@ -666,7 +666,8 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
         const v = arr[k];
         if (Math.abs(v) < 0.05 * it.ref) return;
         const px = toX(sim.t[k]), py = toY(v);
-        text(ctx, `${name} ${withUnit(v, it.ref, it.unit, 2)}`, px + side * 7, py + (v > 0 ? 6 : -6), '#475569', { size: 11, halo: '#ffffff', align: side < 0 ? 'right' : 'left' });
+        const label = `${name} ${withUnit(v, it.ref, it.unit, 2)}`; ctx.font = `11px ${FONT}`;
+        text(ctx, label, SIM_KIT.fitX(ctx, label, px + side * 7, side < 0 ? 'right' : 'left', toX(0) + 3, toX(span) - 3), py + (v > 0 ? 6 : -6), '#475569', { size: 11, halo: '#ffffff', align: side < 0 ? 'right' : 'left' });
       });
     }
     const i = Math.min(sim.t.length - 1, Math.round(t / sim.dt));

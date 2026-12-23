@@ -313,7 +313,8 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
       }
     }
     api.drawArrow(ctx, star.x, star.y, tip.x, tip.y, '#15803d', 1.15);
-    text(ctx, planet ? 'v（恆星）' : 'v', tip.x + (vx >= 0 ? 6 : -6), tip.y + (vy >= 0 ? 10 : -8), '#15803d', { bold: true, size: 15, align: vx >= 0 ? 'left' : 'right', halo: '#fff' });
+    const vName = planet ? 'v（恆星）' : 'v'; ctx.font = `700 15px ${FONT}`;
+    text(ctx, vName, SIM_KIT.fitX(ctx, vName, tip.x + (vx >= 0 ? 6 : -6), vx >= 0 ? 'left' : 'right', 18, ctx.canvas.clientWidth - 18), tip.y + (vy >= 0 ? 10 : -8), '#15803d', { bold: true, size: 15, align: vx >= 0 ? 'left' : 'right', halo: '#fff' });
 
     // 傾角示意（側視）
     const ib = { x: box.x + box.w - insetW - 10, y: box.y + 34, w: insetW, h: insetH };

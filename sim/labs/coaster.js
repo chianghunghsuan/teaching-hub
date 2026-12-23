@@ -296,7 +296,8 @@
       const c = T.loopCenter;
       const yc = 2.5 * T.r;
       api.strokeSegment(ctx, { x: X(c.x - T.r - 3), y: Y(yc) }, { x: X(c.x + T.r + 3), y: Y(yc) }, '#7c3aed', 1.2, [3, 4]);
-      text(ctx, '2.5r', X(c.x + T.r + 3) + 4, Y(yc), '#7c3aed', 13, 'left', 'middle', 'bold ');
+      const lineEnd = X(c.x + T.r + 3) + 4, cut = lineEnd > r.x + r.w - 80;   // 圓環靠近右邊界時，標籤改放線的上方
+      if (X(c.x - T.r) < r.x + r.w - 80) text(ctx, '2.5r', cut ? r.x + r.w - 80 : lineEnd, Y(yc) - (cut ? 10 : 0), '#7c3aed', 13, 'left', 'middle', 'bold ');
       api.strokeSegment(ctx, { x: X(c.x), y: Y(c.y) }, { x: X(c.x + T.r * Math.cos(-0.5)), y: Y(c.y + T.r * Math.sin(-0.5)) }, C.axis, 1, [3, 3]);
       ctx.fillStyle = C.axis; ctx.beginPath(); ctx.arc(X(c.x), Y(c.y), 2.5, 0, 2 * Math.PI); ctx.fill();
       if (!compact) text(ctx, `r = ${T.r.toFixed(1)} m`, X(c.x) + 6, Y(c.y) - 12, C.axis, 13);

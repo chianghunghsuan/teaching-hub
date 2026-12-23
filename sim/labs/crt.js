@@ -151,7 +151,8 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
       ctx.strokeStyle = C.ink; ctx.lineWidth = 2.2;
       ctx.beginPath(); ctx.moveTo(bx + 5, yb - 11); ctx.lineTo(bx + 5, yb + 11); ctx.stroke();   // 長線（+）接陽極
       ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(bx - 4, yb - 6); ctx.lineTo(bx - 4, yb + 6); ctx.stroke();
-      text(ctx, `V_a = ${P.Va} V`, bx, yb + (compact ? 22 : 24), C.ink, { size: 13, bold: true, align: 'center', halo: '#f8fafc' });
+      ctx.font = `700 13px ${FONT}`;
+      text(ctx, `V_a = ${P.Va} V`, SIM_KIT.fitX(ctx, `V_a = ${P.Va} V`, bx, 'center', r.x + 6, r.x + r.w - 6), yb + (compact ? 22 : 24), C.ink, { size: 13, bold: true, align: 'center', halo: '#f8fafc' });
       if (!compact) {
         text(ctx, 'K（陰極）', kx - 4, Y(NECK) - 14, C.ink, { size: 13, bold: true, align: 'center' });
         text(ctx, 'A（陽極）', ax, Y(NECK) - 14, C.ink, { size: 13, bold: true, align: 'center' });
@@ -477,7 +478,7 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
           api.drawArrow(ctx, px + Lx, py, px + Lx, py + Ly, C.v, 0.7);
         }
         api.drawArrow(ctx, px, py, px + Lx, py + Ly, C.v, 1);
-        text(ctx, 'v', px + Lx + 6, py + Ly + (Ly < 0 ? -6 : 6), C.v, { size: 14, bold: true });
+        text(ctx, 'v', Math.min(px + Lx + 6, r.x + r.w - 20), Math.max(r.y + 14, Math.min(r.y + r.h - 14, py + Ly + (Ly < 0 ? -6 : 6))), C.v, { size: 14, bold: true });
         if (z > 0 && z < P.L && Math.abs(vy) > 0.5) {
           const dir = vy > 0 ? -1 : 1, Lf = compact ? 18 : 24;
           api.drawArrow(ctx, px, py, px, py + dir * Lf, C.F, 1.1);

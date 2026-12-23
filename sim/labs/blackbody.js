@@ -277,7 +277,7 @@
     const sx0 = x + 18, sx1 = x + w - 18, sy = y + h - stripH + 30, sh = 20;
     const tMin = 1000, tMax = 15000;
     const xOfT = T => sx0 + Math.log(T / tMin) / Math.log(tMax / tMin) * (sx1 - sx0);
-    text(ctx, '表面溫度 → 顏色（溫度軸為對數刻度）', sx0, sy - 22, '#cbd5e1', 13);
+    text(ctx, '表面溫度（K）→ 顏色（對數刻度）', sx0, sy - 22, '#cbd5e1', 13);
     for (let px = sx0; px < sx1; px += 2) {
       const T = tMin * Math.pow(tMax / tMin, (px - sx0) / (sx1 - sx0));
       ctx.fillStyle = rgbCss(blackbodyRgb(T)); ctx.fillRect(px, sy, 2.4, sh);
@@ -290,7 +290,6 @@
       text(ctx, name, mx, sy + sh + 14 + row * 18, '#cbd5e1', 13, 'center');
     }
     for (const T of [1000, 3000, 10000, 15000]) text(ctx, `${T / 1000}k`, xOfT(T), sy + sh + 56, '#94a3b8', 12, 'center');
-    text(ctx, 'K', Math.max(sx1 + 4, xOfT(15000) + 16), sy + sh + 56, '#94a3b8', 12, 'left');
     // 目前溫度的指標（三角形）
     const pointers = [[s.T, ORANGE]];
     if (s.compare) pointers.push([s.T2, '#60a5fa']);

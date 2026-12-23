@@ -259,7 +259,7 @@
         if (sgn > 0 && d > 0 && d < 180) text(ctx, `${d}°`, fx + ox * (Rs + 20), fy + oy * (Rs + 16), C.axis, 12, 'center', 'middle');
       }
     }
-    text(ctx, '0°', fx + Rs + 12, fy + 14, C.axis, 12, 'left', 'middle');
+    text(ctx, '0°', Math.min(fx + Rs + 12, r.x + r.w - 18), fy + 14, C.axis, 12, 'left', 'middle');
     text(ctx, '180°', fx - Rs - 10, fy + 16, C.axis, 12, 'right', 'middle');
     if (!compact) halo(ctx, '硫化鋅螢光幕（α 打到會閃一下）', fx, Math.min(fy + Rs + 24, r.y + r.h - 18), '#15803d', 13, 'center', 'top');
     // 放射源與準直

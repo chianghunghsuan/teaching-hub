@@ -140,13 +140,20 @@
     }
     // 運動：加速度、速度（畫在木塊上方）
     if (showMotion && !P.static) {
-      const off = bh / 2 + (compact ? 22 : 30) + (Math.abs(P.F) > 0.05 ? 16 : 0);   // 有外力時讓出標籤的位置
+      const off = bh / 2 + (compact ? 22 : 30) + (Math.abs(P.F) > 0.05 ? (compact ? 28 : 20) : 0);   // 有外力時讓出標籤的位置
       const above = { x: c.x + n.x * off, y: c.y + n.y * off };
+      // 箭頭尖端會超出場景時，整支箭頭沿斜面往回移
+      const stay = (o, len) => {
+        const tx = o.x + d.x * len, ty = o.y + d.y * len, outX = tx > r.x + r.w - 12 ? tx - (r.x + r.w - 12) : tx < r.x + 12 ? tx - (r.x + 12) : 0;
+        const k = d.x > 0.2 && outX ? outX / d.x : d.y > 0.2 && ty < r.y + 44 ? (ty - r.y - 44) / d.y : 0, back = d.x > 0.2 && d.y > 0.2 && k < 0 ? Math.min(k, (ty - r.y - 44) / d.y) : k;
+        return { x: o.x - d.x * back, y: o.y - d.y * back };
+      };
       const ka = (compact ? 40 : 60) / G;
-      vec(api, ctx, above, d, P.a * ka, C.a, `a = ${Math.abs(P.a).toFixed(2)} m/s²`, { width: 1.3, tail: true });
+      const la = Math.max(-1, Math.min(1, P.a * ka / (compact ? 80 : 130))) * (compact ? 80 : 130);   // 加速度很大時箭頭不再加長
+      vec(api, ctx, stay(above, la), d, la, C.a, `a = ${Math.abs(P.a).toFixed(2)} m/s²`, { width: 1.3, tail: true });
       const kv = (compact ? 50 : 80) / Math.max(1e-6, Math.abs(P.vEnd));
       const above2 = { x: above.x + n.x * 26, y: above.y + n.y * 26 };
-      vec(api, ctx, above2, d, vNow * kv, C.v, `v = ${Math.abs(vNow).toFixed(2)} m/s`, { width: 1.3, tail: true });
+      vec(api, ctx, stay(above2, vNow * kv), d, vNow * kv, C.v, `v = ${Math.abs(vNow).toFixed(2)} m/s`, { width: 1.3, tail: true });
     }
     const status = P.static
       ? (P.fsMax > 0 && Math.abs(P.D) >= P.fsMax * 0.999 ? '靜止：剛好達最大靜摩擦' : '靜止：靜摩擦力與其他力平衡')

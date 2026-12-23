@@ -219,7 +219,7 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
         ctx.restore();
         if (scale > 26) {
           ctx.save(); ctx.fillStyle = 'rgba(37,99,235,.7)'; ctx.font = `12px ${FONT}`; ctx.textAlign = 'center';
-          ctx.fillText('地球軌道 1 AU', sun.x, sun.y - scale - 6); ctx.restore();
+          ctx.fillText('地球軌道 1 AU', SIM_KIT.fitX(ctx, '地球軌道 1 AU', sun.x, 'center', box.x + 6, box.x + box.w - 6), sun.y - scale - 6); ctx.restore();
         }
       }
     }

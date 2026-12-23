@@ -87,6 +87,7 @@
   function labelBox(ctx, s, x, y, color, align = 'center') {
     ctx.font = `bold 13px ${FONT}`;
     const tw = ctx.measureText(s).width;
+    if (ctx.canvas.clientWidth < 700) x = SIM_KIT.fitX(ctx, s, x, align, 12, ctx.canvas.clientWidth - 12);   // 窄螢幕：留在框內
     const left = align === 'left' ? x : align === 'right' ? x - tw : x - tw / 2;
     ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.fillRect(left - 3, y - 9, tw + 6, 18);
     text(ctx, s, x, y, color, 13, align, 'middle', 'bold ');
@@ -167,11 +168,12 @@
         const floor = r.y + r.h * 0.66;
         ctx.fillStyle = '#e2e8f0'; ctx.fillRect(r.x, floor, r.w, r.y + r.h - floor);
         ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(r.x, floor); ctx.lineTo(r.x + r.w, floor); ctx.stroke();
-        const big = compact ? 1.35 : 1.6;
+        const edge = compact ? 60 : 96, tail = compact ? 74 : 92;   // 左邊留給 F、右邊留給加速度箭頭
+        const big = Math.min(compact ? 1.35 : 1.6, (r.w - edge - tail - 20) / (b1.w + b2.w));
         b1.w *= big; b1.h *= big; b2.w *= big; b2.h *= big;
         const hMax = Math.max(b1.h, b2.h);
-        const room = Math.max(20, r.w - b1.w - b2.w - (compact ? 90 : 160));
-        const x0 = r.x + (compact ? 60 : 96) + (S.st ? 0 : frac * room);
+        const room = Math.max(20, r.w - b1.w - b2.w - edge - tail);
+        const x0 = r.x + edge + (S.st ? 0 : frac * room);
         m1c = { x: x0 + b1.w / 2, y: floor - b1.h / 2 };
         m2c = { x: x0 + b1.w + b2.w / 2, y: floor - b2.h / 2 };
         box(ctx, m1c, b1.w, b1.h, 0, FILL1, STROKE1, 'm₁');

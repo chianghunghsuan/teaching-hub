@@ -472,7 +472,8 @@ window.SIM_PLUGINS = window.SIM_PLUGINS || {};
         const lx = tp.x + ux * (l + 16), ly = tp.y + uy * (l + 16);
         text(ctx, cut ? 'E（截斷）' : 'E', lx - nx * 1.4, ly - ny * 1.4, C.E, { size: 15, bold: true, halo: '#ffffff', align: 'center' });
         const fx = tp.x + nx + ux * (fl.l + 14) + nx * 1.6, fy = tp.y + ny + uy * (fl.l + 14) + ny * 1.6;
-        text(ctx, fl.cut ? 'F（截斷）' : 'F', fx, fy, C.F, { size: 15, bold: true, halo: '#ffffff', align: 'center' });
+        ctx.font = `700 15px ${FONT}`;
+        text(ctx, fl.cut ? 'F（截斷）' : 'F', SIM_KIT.fitX(ctx, fl.cut ? 'F（截斷）' : 'F', fx, 'center', 16, ctx.canvas.clientWidth - 16), fy, C.F, { size: 15, bold: true, halo: '#ffffff', align: 'center' });
       }
       ctx.save();
       ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;

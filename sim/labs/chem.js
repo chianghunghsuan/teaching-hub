@@ -148,7 +148,7 @@ window.SIM_CHEM = (() => {
     const want = Math.atan2(uy, ux) + (i.q > 0 ? 0 : Math.PI); w.ft -= 260 * Math.sin(w.a - want);
   }
   // 把粒子世界放進畫面區塊 r（標題下方），回傳換算
-  function fit(W, r, top = 30) { const x = r.x + 5, y = r.y + top, w = r.w - 10, h = r.h - top - 5, s = Math.min(w / W.w, h / W.h), ox = x + (w - W.w * s) / 2, oy = y + (h - W.h * s) / 2; return { s, ox, oy, X: v => ox + v * s, Y: v => oy + v * s, A: 1.9 * s }; }
+  function fit(W, r, top = 30) { const x = r.x + 11, y = r.y + top, w = r.w - 22, h = r.h - top - 11, s = Math.min(w / W.w, h / W.h), ox = x + (w - W.w * s) / 2, oy = y + (h - W.h * s) / 2; return { s, ox, oy, X: v => ox + v * s, Y: v => oy + v * s, A: 1.9 * s }; }
   // 一般三塊版面：主畫面、右上、右下；手機改成由上往下排
   function areas(g, a = 420, b = 260, wide = .6, up = .55) {
     const { w, h, compact } = g, p = 10; if (compact) return [{ x: p, y: p, w: w - 20, h: a }, { x: p, y: a + 20, w: w - 20, h: b }, { x: p, y: a + b + 30, w: w - 20, h: h - a - b - 40 }];
