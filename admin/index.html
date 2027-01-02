@@ -102,6 +102,10 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .report .tri{transition:transform .15s}.report[open] .tri{transform:rotate(90deg)}
 .report .rbody{padding:0 16px 14px}
 .report pre{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:11px 13px;font-family:var(--font);font-size:.8rem;line-height:1.7;white-space:pre-wrap;margin:0 0 8px}
+.month-report{margin-top:14px}.month-report .mc-h{align-items:center;flex-wrap:wrap}
+.month-report .mc-h h3{font-size:1rem}.month-report .mc-h .mc-tot{margin-left:auto;font-size:1.05rem}
+.month-report pre{font-family:var(--font);font-size:.88rem;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:12px 16px}
+.month-report .empty{margin:0;padding:12px 16px;font-size:.88rem;color:var(--ink-faint)}
 .copy-btn{appearance:none;font-family:inherit;cursor:pointer;background:transparent;border:1.5px solid var(--accent);color:var(--accent);border-radius:7px;padding:5px 13px;font-weight:700;font-size:.8rem}
 
 .grid-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:13px}
@@ -117,6 +121,25 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .next .nd{font-weight:800;color:var(--accent);white-space:nowrap}
 .next .ntx{flex:1}
 .pbody{padding:0 16px 14px}
+/* 課程進度（依計畫） */
+.pbar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:13px;font-size:.84rem;color:var(--ink-soft)}
+.pbar .lk,.pl-more .lk{appearance:none;font-family:inherit;cursor:pointer;background:transparent;border:1px solid var(--line-strong);color:var(--accent);border-radius:8px;padding:7px 12px;font-weight:700;font-size:.8rem}
+.grid-cards.plans{align-items:start}.pl{padding:14px 16px}.pl .pc-head{padding-right:0}.pl .pc-when{margin-left:auto}
+.pl-track{height:5px;border-radius:3px;background:var(--line);margin:9px 0 12px;overflow:hidden}.pl-track i{display:block;height:100%;background:var(--sc)}
+.pl-day{display:flex;align-items:center;gap:8px;font-weight:800;font-size:.95rem;margin-bottom:5px}
+.pl-tag{font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:20px;color:var(--ink-soft);background:var(--surface-2);border:1px solid var(--line)}
+.pl-tag.due{color:var(--crit);border-color:currentColor;background:transparent}
+.pl dl{display:grid;grid-template-columns:3em minmax(0,1fr);gap:4px 8px;margin:0;font-size:.89rem;line-height:1.6}
+.pl dt{color:var(--ink-faint);font-weight:600}.pl dd{margin:0;white-space:pre-line;overflow-wrap:anywhere}.pl dd small{color:var(--ink-soft);font-size:.78rem}
+.pl-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pl-act button{flex:1 1 30%;min-height:44px;appearance:none;font-family:inherit;cursor:pointer;border-radius:9px;padding:9px 8px;font-weight:700;font-size:.85rem;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink)}
+.pl-act .primary{flex-basis:100%;background:var(--accent);border-color:var(--accent);color:#fff;font-size:.95rem}
+.pl-warn{margin-top:11px;font-size:.82rem;line-height:1.55;padding:8px 11px;border-radius:8px;background:color-mix(in srgb,var(--holiday) 12%,var(--surface));color:color-mix(in srgb,var(--holiday) 55%,var(--ink))}
+.pl-more{margin-top:12px;border-top:1px solid var(--line);padding-top:4px}.pcard .pl-more>summary{cursor:pointer;font-weight:700;font-size:.84rem;color:var(--accent);padding:10px 0}.pl-more>summary::before{content:"▸";display:inline-block;margin-right:7px;transition:transform .15s}.pl-more[open]>summary::before{transform:rotate(90deg)}
+.pl-more h4{margin:12px 0 0;font-size:.78rem;color:var(--ink-faint)}.pl-more .foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pl-more .log li.ex{color:var(--crit);font-weight:700;font-size:.8rem}.pl-more .log .wk{min-width:42px}.pl-more .log small{display:block;color:var(--ink-soft);font-size:.76rem}.pl-more .log .tx{white-space:pre-line;overflow-wrap:anywhere}
+.field .hint{font-size:.76rem;color:var(--ink-faint);margin-top:4px;line-height:1.5}
+.field label.chk{display:flex;gap:9px;align-items:flex-start;font-size:.92rem;color:var(--ink);cursor:pointer;padding:4px 0;margin:0}.field .chk input{width:20px;height:20px;flex:none;margin:1px 0 0;padding:0}
 .log{list-style:none;margin:8px 0 0;padding:0}
 .log li{display:flex;gap:9px;padding:7px 0;border-top:1px dashed var(--line);align-items:baseline}
 .log li:first-child{border-top:none}
@@ -308,6 +331,7 @@ footer{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);color:v
       <div id="calBody"></div>
     </div></div>
     <div class="legend" id="legend"></div>
+    <div class="moneycard month-report" id="calReport"></div>
   </section>
 
   <section class="panel" id="p-salary" role="tabpanel">
@@ -316,6 +340,7 @@ footer{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);color:v
   </section>
 
   <section class="panel" id="p-progress" role="tabpanel">
+    <div class="pbar" id="planBar"></div>
     <div class="grid-cards" id="progressBody"></div>
   </section>
 
@@ -378,6 +403,9 @@ async function loadAll(){
   const tables=["schools","semesters","classes","recurring","sessions","progress","exams","holidays","news","recordings"];
   const res=await Promise.all(tables.map(t=>sb.from(t).select("*")));
   res.forEach((r,i)=>{ if(r.error) throw new Error(tables[i]+": "+r.error.message); DB[tables[i]]=r.data; });
+  // 進度計畫的兩張表要先執行 supabase/progress_plan.sql；還沒有時沿用舊的進度頁
+  const [pl,tp]=await Promise.all([sb.from("lesson_plan").select("*").neq("status","removed"),sb.from("lesson_templates").select("*")]);
+  DB.planReady=!pl.error&&!tp.error; DB.plan=pl.data||[]; DB.templates=tp.data||[];
   DB.schools.sort((a,b)=>a.sort_order-b.sort_order);
   DB.semesters.sort((a,b)=>a.sort_order-b.sort_order);
   DB.classes.sort((a,b)=>a.sort_order-b.sort_order);
@@ -389,8 +417,11 @@ function sessionsOn(ds){ return DB.sessions.filter(s=>s.date===ds).sort((a,b)=>P
 function examOn(ds){ return DB.exams.find(e=>ds>=e.start_date&&ds<=e.end_date); }
 function holidayOn(ds){ return DB.holidays.find(h=>h.date===ds&&h.kind==="holiday"); }
 function markerOn(ds){ return DB.holidays.find(h=>h.date===ds&&h.kind==="marker"); }
+// 月份以「年*12+月」表示；可翻的範圍跟著學期設定走
+function monthRange(){ const k=ds=>{const [y,m]=ds.split("-").map(Number);return y*12+m;}; return [Math.min(...DB.semesters.map(s=>k(s.start_date))),Math.max(...DB.semesters.map(s=>k(s.end_date)))]; }
+function goThisMonth(){ const t=new Date(), [MIN,MAX]=monthRange(), i=Math.max(MIN,Math.min(MAX,t.getFullYear()*12+t.getMonth()+1)); viewY=Math.floor((i-1)/12); viewM=((i-1)%12)+1; }
 function renderCalendar(){
-  const MIN=2026*12+7,MAX=2027*12+6,idx=viewY*12+viewM;
+  const [MIN,MAX]=monthRange(), idx=viewY*12+viewM;
   document.getElementById("prevM").disabled=idx<=MIN;
   document.getElementById("nextM").disabled=idx>=MAX;
   document.getElementById("calTitle").textContent=`${viewY} 年 ${viewM} 月`;
@@ -423,7 +454,7 @@ function renderCalendar(){
     }
     body.appendChild(row);
   }
-  renderHeadStats();
+  renderHeadStats(); renderCalReport();
 }
 function monthSessions(y,m){ const p=`${y}-${pad(m)}`; return DB.sessions.filter(s=>s.date.startsWith(p)&&s.status!=="cancelled"); }
 function renderHeadStats(){
@@ -437,17 +468,29 @@ function renderLegend(el,names){ el.innerHTML=names.map(n=>`<span><i class="dot"
 /* ===== 月薪 ===== */
 function semMonths(sem){ const out=[]; let [y,m]=sem.start_date.split("-").map(Number); const [ey,em]=sem.end_date.split("-").map(Number);
   while(y<ey||(y===ey&&m<=em)){ out.push([y,m]); m++; if(m>12){m=1;y++;} } return out; }
+// 一個月的課依班別彙整；月曆下方和月薪統計共用，兩邊的數字與文字一定相同
+function monthSummary(y,m){
+  const g={}; monthSessions(y,m).forEach(s=>{ const key=`${s.school}|${s.class_name}|${s.location||""}|${s.hours}|${s.price}`;
+    (g[key]??={school:s.school,class_name:s.class_name,location:s.location,hours:s.hours,price:s.price,n:0,days:[]});
+    g[key].n++; g[key].days.push(Number(s.date.split("-")[2])); });
+  const rows=Object.values(g).sort((a,b)=>DB.schools.findIndex(x=>x.name===a.school)-DB.schools.findIndex(x=>x.name===b.school)||b.price-a.price);
+  rows.forEach(r=>r.days.sort((a,b)=>a-b));
+  return { rows, tot:rows.reduce((a,r)=>a+r.n*r.price,0), cnt:rows.reduce((a,r)=>a+r.n,0),
+    text:rows.map(r=>`${reportLabel(r)} ${r.hours}hr，${m}/${r.days.join("、")}，共${r.n}堂`).join("\n") };
+}
+function bindCopy(root){ root.querySelectorAll(".copy-btn").forEach(b=>b.onclick=()=>{const t=document.getElementById(b.dataset.c).textContent;
+  navigator.clipboard?.writeText(t).then(()=>{b.textContent="已複製 ✓";setTimeout(()=>b.textContent="複製文字",1500);}).catch(()=>toast("無法複製，請手動選取文字"));}); }
+function renderCalReport(){
+  const el=document.getElementById("calReport"), {tot,cnt,text}=monthSummary(viewY,viewM);
+  el.innerHTML=`<div class="mc-h"><h3>${viewM} 月薪資文字</h3><div class="mc-tot tnum">$${money(tot)} <small>· ${cnt}堂</small></div>${cnt?'<button class="copy-btn" data-c="calRep">複製文字</button>':""}</div>`
+    +(cnt?`<pre id="calRep">${esc(text)}</pre>`:'<p class="empty">這個月沒有排課。</p>');
+  bindCopy(el);
+}
 function renderSalary(){
   const wrap=document.getElementById("salaryBody"); wrap.innerHTML=""; let sc=0,sp=0;
   semMonths(curSem).forEach(([y,m])=>{
-    const list=monthSessions(y,m); if(!list.length)return;
-    const g={}; list.forEach(s=>{ const key=`${s.school}|${s.class_name}|${s.location||""}|${s.hours}|${s.price}`;
-      (g[key]??={school:s.school,class_name:s.class_name,location:s.location,hours:s.hours,price:s.price,n:0,days:[]});
-      g[key].n++; g[key].days.push(Number(s.date.split("-")[2])); });
-    const rows=Object.values(g).sort((a,b)=>DB.schools.findIndex(x=>x.name===a.school)-DB.schools.findIndex(x=>x.name===b.school)||b.price-a.price);
-    rows.forEach(r=>r.days.sort((a,b)=>a-b));
-    const tot=rows.reduce((a,r)=>a+r.n*r.price,0), cnt=rows.reduce((a,r)=>a+r.n,0); sc+=cnt; sp+=tot;
-    const rid=`rep-${y}-${m}`, rep=rows.map(r=>`${reportLabel(r)} ${r.hours}hr，${m}/${r.days.join("、")}，共${r.n}堂`).join("\n");
+    const {rows,tot,cnt,text:rep}=monthSummary(y,m); if(!cnt)return; sc+=cnt; sp+=tot;
+    const rid=`rep-${y}-${m}`;
     const card=document.createElement("div"); card.className="moneycard";
     card.innerHTML=`<div class="mc-h"><h3>${y} 年 ${m} 月</h3><div class="mc-tot tnum">$${money(tot)} <small>· ${cnt}堂</small></div></div>
       <div class="tbl-scroll"><table><thead><tr><th>補習班 / 班別</th><th class="num">時數</th><th class="num">堂數</th><th class="num">單價</th><th class="num">小計</th></tr></thead>
@@ -458,13 +501,14 @@ function renderSalary(){
   document.getElementById("salSummary").innerHTML=
     `<div class="s-item"><div class="k">${curSem.code} 總堂數</div><div class="v tnum">${sc} 堂</div></div>
      <div class="s-item"><div class="k">${curSem.code} 總鐘點</div><div class="v tnum">$${money(sp)}</div></div>`;
-  wrap.querySelectorAll(".copy-btn").forEach(b=>b.onclick=()=>{const t=document.getElementById(b.dataset.c).textContent;
-    navigator.clipboard?.writeText(t).then(()=>{b.textContent="已複製 ✓";setTimeout(()=>b.textContent="複製文字",1500);});});
+  bindCopy(wrap);
 }
 
 /* ===== 課程進度 ===== */
 function progOf(c){ return DB.progress.filter(p=>p.school===c.school&&p.class_name===c.class_name&&((p.track||null)===(c.track||null))); }
 function renderProgress(){
+  if(usePlan()) return renderPlans();
+  document.getElementById("progressBody").className="grid-cards"; document.getElementById("planBar").innerHTML="";
   document.getElementById("progressBody").innerHTML=DB.classes.map(c=>{
     const entries=progOf(c);
     const done=entries.filter(e=>e.kind==="done").sort((a,b)=>(b.session_date||"").localeCompare(a.session_date||"")).slice(0,4);
@@ -478,6 +522,213 @@ function renderProgress(){
       <div class="pbody">${log}<div class="addrow"><button onclick="addLesson('${c.school}','${c.class_name}','${c.track||""}','done')">＋ 新增已上課內容</button></div></div>
     </details>`;
   }).join("");
+}
+
+/* ===== 課程進度：依計畫排課（115 下學期起） =====
+   計畫（lesson_plan）只記順序，不記日期；日期每次都由課表算出來，所以停課、改期、加課會自動順延。 */
+const PLAN_FROM="2027-02-01", openPlans=new Set();
+const WD="日一二三四五六", KINDS={lesson:"新進度",review:"段考複習",other:"其他"};
+const usePlan=()=>DB.planReady&&curSem.start_date>=PLAN_FROM;
+const dayLabel=ds=>`${mdLabel(ds)}（${WD[new Date(ds+"T00:00").getDay()]}）`;
+const className=c=>c.school+" "+c.class_name+(c.track?`（${c.track}）`:"");
+const classById=id=>DB.classes.find(c=>c.id===id);
+const planItem=id=>DB.plan.find(p=>p.id===id);
+const quizNo=q=>(String(q||"").match(/^\d+/)||[q])[0];
+const semExams=()=>DB.exams.filter(e=>e.start_date>=curSem.start_date&&e.start_date<=curSem.end_date).sort((a,b)=>a.start_date.localeCompare(b.start_date));
+const planOf=c=>DB.plan.filter(p=>p.class_id===c.id&&p.semester===curSem.code&&p.status!=="removed").sort((a,b)=>a.pos-b.pos);
+const bySession=(a,b)=>a.date.localeCompare(b.date)||PD_ORDER[a.period]-PD_ORDER[b.period];
+
+function project(c){
+  const plan=planOf(c), exams=semExams();
+  const done=plan.filter(p=>p.status==="done").sort((a,b)=>(a.done_date||"").localeCompare(b.done_date||"")||a.pos-b.pos);
+  const all=DB.sessions.filter(s=>s.school===c.school&&s.class_name===c.class_name&&s.status!=="cancelled"&&s.date>=curSem.start_date&&s.date<=curSem.end_date).sort(bySession);
+  const used=new Set(done.map(p=>p.session_id)), usedDate=new Set(done.filter(p=>!p.session_id).map(p=>p.done_date));
+  const open=all.filter(s=>!used.has(s.id)&&!usedDate.has(s.date));
+  // 第 k 個複習週固定排在第 k 次段考前的最後一堂；沒設段考日期就照計畫順序
+  const pins=new Map(), pinned=new Set(), skipped=new Set();
+  plan.filter(p=>p.kind==="review").forEach((r,k)=>{
+    if(r.status!=="todo"||!exams[k])return;
+    const s=all.filter(x=>x.date<exams[k].start_date&&(!k||x.date>exams[k-1].end_date)).at(-1);
+    if(s&&open.includes(s)){ pins.set(s.id,r); pinned.add(r.id); } else skipped.add(r.id);
+  });
+  const queue=plan.filter(p=>p.status==="todo"&&!pinned.has(p.id)&&!skipped.has(p.id));
+  const quizQ=done.filter(p=>p.quiz&&!p.quiz_date), next=exams.find(e=>e.start_date>todayISO());
+  let missed=null;
+  const rows=open.map(s=>{
+    if(next&&missed===null&&s.date>=next.start_date) missed=quizQ.slice();
+    const item=pins.get(s.id)||queue.shift()||null;
+    const quiz=item&&item.kind==="review"&&!item.quiz_in_review?null:(quizQ.shift()||null);
+    if(item&&item.quiz) quizQ.push(item);
+    return {s,item,quiz};
+  });
+  if(next&&missed===null) missed=quizQ.slice();
+  return {plan,done,all,open,rows,pinned,skipped,exams,next,missed:missed||[],overflow:queue};
+}
+
+function itemDL(item,quiz){
+  const L=[];
+  if(quiz) L.push(["先考",`${esc(quiz.quiz)}${quiz.focus?`\n<small>${esc(quiz.focus)}</small>`:""}`]);
+  L.push(["上課",item?`${item.cont_of?"（接著上次）":""}${esc(item.topics)}${item.pages?` <small>${item.pages} 頁</small>`:""}`:"計畫已經上完，還沒排內容"]);
+  if(item?.board) L.push(["板書",esc(item.board)]);
+  if(item?.quiz) L.push(["作業","上完後發 "+esc(quizNo(item.quiz))]);
+  if(item?.note) L.push(["備註",esc(item.note)]);
+  return `<dl>${L.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+}
+function renderPlans(){
+  const today=todayISO(), list=DB.classes.filter(c=>c.active!==false).map(c=>({c,P:project(c)})).filter(x=>x.P.all.length||x.P.plan.length);
+  const due=x=>x.P.plan.length?x.P.rows.filter(r=>r.s.date<=today).length:0, nDue=list.reduce((a,x)=>a+due(x),0), ex=semExams();
+  document.getElementById("planBar").innerHTML=`<span><b>${nDue?`${nDue} 堂等你確認`:"沒有待確認的課"}</b></span>
+    <span>段考：${ex.length?ex.map(e=>`${esc(e.label)} ${mdLabel(e.start_date)}–${mdLabel(e.end_date)}`).join("、"):"還沒設定，複習週先照對照表的順序"}</span><button class="lk" onclick="editExams()">設定段考日期</button>`;
+  list.sort((a,b)=>(due(b)>0)-(due(a)>0)||(a.P.rows[0]?.s.date||"9").localeCompare(b.P.rows[0]?.s.date||"9"));
+  const body=document.getElementById("progressBody"); body.className="grid-cards plans";
+  body.innerHTML=list.map(({c,P})=>planCard(c,P,today)).join("")||`<div class="empty">這個學期還沒有排課。</div>`;
+  body.querySelectorAll(".pl-more").forEach(d=>d.ontoggle=()=>d.open?openPlans.add(+d.dataset.c):openPlans.delete(+d.dataset.c));
+}
+function planCard(c,P,today){
+  const head=`<div class="pc-head"><h3>${esc(className(c))}</h3><span class="pc-when">${P.plan.length?`已上 ${P.done.length}／共 ${P.all.length} 堂`:`${P.all.length} 堂課`}</span></div>`;
+  const wrap=h=>`<div class="pcard" style="--sc:${schoolColor(c.school)}"><div class="pl">${h}</div></div>`;
+  if(!P.plan.length) return wrap(`${head}<p class="log-empty">這個班還沒有計畫。套用範本，或貼上自己的進度，之後就會自動帶出每堂要上什麼。</p><div class="pl-act"><button class="primary" onclick="addPlan(${c.id})">建立計畫</button></div>`);
+  const r=P.rows[0], nDue=P.rows.filter(x=>x.s.date<=today).length, can=nDue>0;
+  let h=head+`<div class="pl-track"><i style="width:${P.all.length?Math.round(P.done.length/P.all.length*100):0}%"></i></div>`;
+  if(r){
+    h+=`<div class="pl-day">${dayLabel(r.s.date)}${r.s.period}<span class="pl-tag ${can?"due":""}">${!can?"下一堂":nDue>1?`待確認，共 ${nDue} 堂`:r.s.date===today?"今天":"待確認"}</span></div>${itemDL(r.item,r.quiz)}<div class="pl-act">`;
+    if(can) h+=(r.item?`<button class="primary" onclick="confirmPlan(${c.id},${r.s.id})">✓ 照計畫上完</button>`:"")+`<button onclick="confirmEdit(${c.id},${r.s.id})">${r.item?"改內容／沒上完":"填寫這堂內容"}</button>${r.item?`<button onclick="confirmNone(${c.id},${r.s.id})">沒上新進度</button>`:""}`;
+    else h+=r.item?`<button onclick="editItem('${r.item.id}')">修改這堂</button>`:`<button onclick="addPlan(${c.id})">排下一堂</button>`;
+    h+=`</div>`;
+  } else h+=`<p class="log-empty">這學期的課都確認完了。</p>`;
+  const w=[];
+  if(P.next&&P.missed.length) w.push(`${esc(P.next.label)}（${mdLabel(P.next.start_date)}）前考不到：${P.missed.map(p=>esc(p.quiz)).join("、")}`);
+  if(P.overflow.length) w.push(`課不夠，有 ${P.overflow.length} 次排不進這學期`);
+  if(w.length) h+=`<div class="pl-warn">${w.join("<br>")}</div>`;
+  const li=(d,it,sub)=>`<li><span class="wk">${d}</span><span class="tx">${it?esc(it.topics):"（還沒排）"}${sub?`<small>${sub}</small>`:""}</span>${it?`<button class="ib" aria-label="修改" onclick="editItem('${it.id}')">${IC_PEN}</button>`:""}</li>`;
+  let exI=P.exams.filter(e=>!P.rows[0]||e.start_date>=P.rows[0].s.date), up="";
+  P.rows.forEach(x=>{ while(exI.length&&exI[0].start_date<=x.s.date){ const e=exI.shift(); up+=`<li class="ex">${esc(e.label)} ${mdLabel(e.start_date)}–${mdLabel(e.end_date)}</li>`; }
+    up+=li(mdLabel(x.s.date),x.item,x.quiz?"小考 "+esc(x.quiz.quiz):""); });
+  up+=exI.map(e=>`<li class="ex">${esc(e.label)} ${mdLabel(e.start_date)}–${mdLabel(e.end_date)}</li>`).join("")+P.overflow.map(it=>li("未排",it,"")).join("")+[...P.skipped].map(id=>li("已過",planItem(id),"段考已過，可以刪除")).join("");
+  const past=P.done.slice().reverse().map(it=>{ const q=P.plan.filter(p=>p.quiz_date&&(p.quiz_session_id?p.quiz_session_id===it.session_id:p.quiz_date===it.done_date)); return li(mdLabel(it.done_date),it,[q.length?"考了 "+q.map(p=>esc(p.quiz)).join("、"):"",esc(it.note||"")].filter(Boolean).join("｜")); }).join("");
+  h+=`<details class="pl-more" data-c="${c.id}" ${openPlans.has(c.id)?"open":""}><summary>全部進度</summary>
+    <h4>接下來</h4><ul class="log">${up||"<li>沒有了</li>"}</ul>${past?`<h4>已上課</h4><ul class="log">${past}</ul>`:""}
+    <div class="foot"><button class="lk" onclick="addPlan(${c.id})">＋ 加入內容</button>${P.done.length?`<button class="lk" onclick="undoLast(${c.id})">↩ 復原上次確認</button>`:""}</div></details>`;
+  return wrap(h);
+}
+
+/* 寫入：一次送出所有異動的列，要嘛全部成功、要嘛全部不變 */
+const PLAN_COLS=["id","class_id","semester","pos","kind","topics","pages","quiz","focus","board","note","quiz_in_review","status","session_id","done_date","quiz_session_id","quiz_date","cont_of","adhoc"];
+const newItem=(c,o)=>({id:crypto.randomUUID(),class_id:c.id,semester:curSem.code,pos:0,kind:"lesson",topics:"",pages:null,quiz:null,focus:null,board:null,note:null,quiz_in_review:false,status:"todo",session_id:null,done_date:null,quiz_session_id:null,quiz_date:null,cont_of:null,adhoc:false,...o});
+let planBusy=false;
+async function savePlan(rows,msg){
+  if(planBusy)return; planBusy=true;
+  try{
+    const {error}=await sb.from("lesson_plan").upsert(rows.map(r=>Object.fromEntries(PLAN_COLS.map(k=>[k,r[k]??null]))));
+    if(error) throw new Error(error.code==="23505"?"這堂已經確認過了，請重新整理":error.message);
+    await reload(); toast(msg);
+  } finally { planBusy=false; }
+}
+const tryPlan=f=>f().catch(e=>toast("錯誤:"+e.message));
+function rowFor(cid,sid){ const c=classById(cid), P=project(c), i=P.rows.findIndex(r=>r.s.id===sid); if(i!==0)throw new Error("進度已經變動，請重新整理"); return {c,P,...P.rows[0]}; }
+const quizDone=(quiz,s)=>({...quiz,quiz_session_id:s.id,quiz_date:s.date});
+function posAfter(plan,pos){ const n=plan.find(p=>p.pos>pos); return n?(pos+n.pos)/2:pos+1; }
+function posBefore(plan,pos){ const n=plan.filter(p=>p.pos<pos).at(-1); return n?(pos+n.pos)/2:pos-1; }
+
+function confirmPlan(cid,sid){ tryPlan(async()=>{
+  const {item,quiz,s}=rowFor(cid,sid), rows=[{...item,status:"done",session_id:s.id,done_date:s.date}];
+  if(quiz) rows.push(quizDone(quiz,s));
+  await savePlan(rows,"已確認 ✓ 下一堂已帶入"); }); }
+function confirmEdit(cid,sid){
+  let R; try{ R=rowFor(cid,sid); }catch(e){ return toast(e.message); }
+  const {c,P,item,quiz,s}=R;
+  formSheet(`${dayLabel(s.date)} ${className(c)}`,[
+    ...(quiz?[{key:"q",type:"check",label:`有考小考 ${esc(quiz.quiz)}`,value:true}]:[]),
+    {key:"did",label:"今天上了什麼",type:"textarea",rows:4,value:item?.topics||""},
+    ...(item?[{key:"rest",label:"沒上完的部分，下次接著上",type:"textarea",rows:2,value:"",hint:"全部上完就留空。有填的話，這份小考和作業會跟著延到下一次。"}]:[]),
+    {key:"note",label:"備註（可留空）",type:"text",value:item?.note||""},
+  ],async v=>{
+    const did=v.did.trim(), rest=(v.rest||"").trim(); if(!did) throw new Error(item?"請填今天上了什麼；沒上新進度請用另一個按鈕":"請填今天上了什麼");
+    const rows=[];
+    if(!item) rows.push(newItem(c,{pos:(P.plan.at(-1)?.pos||0)+1,topics:did,note:v.note.trim()||null,status:"done",session_id:s.id,done_date:s.date,adhoc:true}));
+    else {
+      const d={...item,topics:did,note:v.note.trim()||null,status:"done",session_id:s.id,done_date:s.date};
+      if(rest){ Object.assign(d,{quiz:null,focus:null}); rows.push(newItem(c,{pos:posAfter(P.plan,item.pos),kind:item.kind,topics:rest,quiz:item.quiz,focus:item.focus,board:item.board,quiz_in_review:item.quiz_in_review,cont_of:item.id})); }
+      rows.unshift(d);
+    }
+    if(quiz&&v.q) rows.push(quizDone(quiz,s));
+    await savePlan(rows,rest?"已確認，沒上完的排到下一堂":"已確認 ✓ 下一堂已帶入");
+  });
+}
+function confirmNone(cid,sid){
+  let R; try{ R=rowFor(cid,sid); }catch(e){ return toast(e.message); }
+  const {c,P,item,quiz,s}=R;
+  formSheet(`${dayLabel(s.date)} 沒上新進度`,[
+    ...(quiz?[{key:"q",type:"check",label:`有考小考 ${esc(quiz.quiz)}`,value:true}]:[]),
+    {key:"did",label:"今天做了什麼",type:"text",value:"檢討考卷",hint:"原本的內容會自動移到下一堂。"},
+  ],async v=>{
+    const rows=[newItem(c,{pos:posBefore(P.plan,item.pos),kind:"other",topics:v.did.trim()||"沒上新進度",status:"done",session_id:s.id,done_date:s.date,adhoc:true})];
+    if(quiz&&v.q) rows.push(quizDone(quiz,s));
+    await savePlan(rows,"已記錄，進度往後移一堂");
+  });
+}
+function undoLast(cid){ tryPlan(async()=>{
+  const P=project(classById(cid)), last=P.done.at(-1); if(!last||!confirm(`復原 ${mdLabel(last.done_date)} 的確認？`))return;
+  const back={session_id:null,done_date:null}, rows=[], cont=P.plan.find(p=>p.cont_of===last.id&&p.status==="todo");
+  if(last.adhoc) rows.push({...last,...back,status:"removed"});
+  else if(cont) rows.push({...last,...back,status:"todo",topics:last.topics+"\n"+cont.topics,quiz:cont.quiz,focus:cont.focus},{...cont,status:"removed"});
+  else rows.push({...last,...back,status:"todo"});
+  P.plan.filter(p=>p.quiz_date&&p.id!==last.id&&(p.quiz_session_id?p.quiz_session_id===last.session_id:p.quiz_date===last.done_date)).forEach(p=>rows.push({...p,quiz_session_id:null,quiz_date:null}));
+  await savePlan(rows,"已復原"); }); }
+
+/* 修改計畫 */
+function editItem(id){
+  const it=planItem(id), c=classById(it.class_id), P=project(c), todo=it.status==="todo", fixed=P.pinned.has(id);
+  formSheet(todo?"修改這堂":`修改 ${mdLabel(it.done_date)} 的紀錄`,[
+    {key:"topics",label:"上課內容",type:"textarea",rows:4,value:it.topics},
+    {key:"quiz",label:"對應小考（下一堂考；可留空）",type:"text",value:it.quiz||"",hint:it.quiz_date?`已在 ${mdLabel(it.quiz_date)} 考過`:""},
+    {key:"focus",label:"小考重點",type:"text",value:it.focus||""},
+    {key:"board",label:"板書",type:"text",value:it.board||""},
+    {key:"pages",label:"頁數",type:"number",value:it.pages??""},
+    {key:"note",label:"備註",type:"text",value:it.note||""},
+    {key:"kind",label:"類型",type:"select",options:Object.keys(KINDS),labels:KINDS,value:it.kind},
+    {key:"rq",type:"check",label:"段考複習這堂也考小考",value:it.quiz_in_review},
+  ],async v=>{ const t=v.topics.trim(); if(!t)throw new Error("請填上課內容");
+    await savePlan([{...it,topics:t,quiz:v.quiz.trim()||null,focus:v.focus.trim()||null,board:v.board.trim()||null,pages:v.pages===""?null:Math.round(Number(v.pages)),note:v.note.trim()||null,kind:v.kind,quiz_in_review:v.rq}],"已儲存"); },
+  todo?async()=>{ await savePlan([{...it,status:"removed"}],"已刪除"); }:null);
+  if(!todo)return;
+  const bar=document.createElement("div"); bar.className="pl-act"; bar.style.margin="0 0 14px";
+  bar.innerHTML=(fixed?"":`<button data-m="-1">↑ 提前一堂</button><button data-m="1">↓ 延後一堂</button>`)+`<button data-m="0">＋ 後面插入一堂</button>`;
+  sheet.querySelector("h3").after(bar);
+  if(fixed){ const n=document.createElement("div"); n.className="field"; n.innerHTML=`<div class="hint">這堂複習依段考日期，排在段考前最後一次上課。</div>`; bar.after(n); }
+  bar.querySelectorAll("button").forEach(b=>b.onclick=()=>{ const m=+b.dataset.m; closeSheet(); m?moveItem(id,m):insertAfter(id); });
+}
+function moveItem(id,dir){ tryPlan(async()=>{
+  const it=planItem(id), P=project(classById(it.class_id)), q=P.plan.filter(p=>p.status==="todo"&&!P.pinned.has(p.id)&&!P.skipped.has(p.id)), i=q.findIndex(p=>p.id===id), o=q[i+dir];
+  if(!o) return toast(dir<0?"已經是最前面":"已經是最後面");
+  await savePlan([{...it,pos:o.pos},{...o,pos:it.pos}],"已調整順序"); }); }
+function insertAfter(id){
+  const it=planItem(id), c=classById(it.class_id);
+  formSheet("插入一堂",[{key:"topics",label:"上課內容",type:"textarea",rows:3,value:""},{key:"quiz",label:"對應小考（可留空）",type:"text",value:""}],
+    async v=>{ if(!v.topics.trim())throw new Error("請填上課內容"); await savePlan([newItem(c,{pos:posAfter(planOf(c),it.pos),topics:v.topics.trim(),quiz:v.quiz.trim()||null})],"已插入"); });
+}
+function addPlan(cid){
+  const c=classById(cid), plan=planOf(c), names=[...new Set(DB.templates.map(t=>t.template))], opt=["",...names];
+  formSheet(`${className(c)}：加入內容`,[
+    {key:"tpl",label:"套用對照表",type:"select",options:opt,labels:Object.fromEntries(opt.map(n=>[n,n?`${n}（${DB.templates.filter(t=>t.template===n).length} 次）`:"不套用，自己填"])),value:""},
+    {key:"lines",label:"或自己填，一行是一堂課",type:"textarea",rows:6,value:"",hint:"需要小考時，寫成「上課內容｜小考名稱」。內容會接在現有計畫後面。"},
+  ],async v=>{
+    let pos=Math.floor(plan.at(-1)?.pos||0), rows=[];
+    if(v.tpl) rows=DB.templates.filter(t=>t.template===v.tpl).sort((a,b)=>a.no-b.no).map(t=>newItem(c,{pos:++pos,kind:t.kind,topics:t.topics,pages:t.pages,quiz:t.quiz,focus:t.focus,board:t.board,note:t.note}));
+    rows.push(...v.lines.split("\n").map(l=>l.trim()).filter(Boolean).map(l=>{ const [a,b]=l.split(/[｜|]/); return newItem(c,{pos:++pos,topics:a.trim(),quiz:(b||"").trim()||null,kind:/段考複習|複習週/.test(a)?"review":"lesson"}); }));
+    if(!rows.length) throw new Error("請選範本或填內容");
+    await savePlan(rows,`已加入 ${rows.length} 堂`);
+  });
+}
+/* 段考日期 */
+function editExams(){
+  openSheet(`${curSem.code} 段考日期`,semExams().map(e=>`<div class="sess-row"><div class="info"><b>${esc(e.label)}</b><small>${mdLabel(e.start_date)}–${mdLabel(e.end_date)}</small></div><button class="ib" aria-label="修改" onclick="examForm(${e.id})">${IC_PEN}</button></div>`).join("")+`<div class="addrow" style="margin-top:14px"><button onclick="examForm()">＋ 新增段考</button></div>`);
+}
+function examForm(id){
+  const e=DB.exams.find(x=>x.id===id), run=async q=>{ const {error}=await q; if(error)throw error; await reload(); toast("已更新"); editExams(); };
+  formSheet(e?"修改段考":"新增段考",[{key:"label",label:"名稱",type:"text",value:e?.label||["一段","二段","三段"][semExams().length]||"段考"},{key:"start_date",label:"開始",type:"date",value:e?.start_date||""},{key:"end_date",label:"結束",type:"date",value:e?.end_date||""}],
+    async v=>{ if(!v.label.trim()||!v.start_date||!v.end_date)throw new Error("名稱和日期都要填"); if(v.end_date<v.start_date)throw new Error("結束日期不能早於開始日期"); if(!e&&(v.start_date<curSem.start_date||v.start_date>curSem.end_date))throw new Error("日期不在這個學期"); await run(e?sb.from("exams").update(v).eq("id",id):sb.from("exams").insert(v)); },
+    e?async()=>run(sb.from("exams").delete().eq("id",id)):null);
 }
 
 /* ===== 固定課表 ===== */
@@ -690,12 +941,13 @@ backdrop.onclick=closeSheet;
 function formSheet(title,fields,onSave,onDelete){
   const body=fields.map(f=>{
     if(f.type==="select"){ const o=f.options.map(op=>`<option value="${op}" ${op===f.value?"selected":""}>${f.labels?f.labels[op]:op}</option>`).join(""); return `<div class="field"><label>${f.label}</label><select data-k="${f.key}">${o}</select></div>`; }
-    if(f.type==="textarea"){ return `<div class="field"><label>${f.label}</label><textarea data-k="${f.key}">${f.value||""}</textarea></div>`; }
-    return `<div class="field"><label>${f.label}</label><input type="${f.type}" data-k="${f.key}" value="${f.value??""}"></div>`;
+    if(f.type==="textarea"){ return `<div class="field"><label>${f.label}</label><textarea data-k="${f.key}" ${f.rows?`rows="${f.rows}"`:""}>${esc(f.value||"")}</textarea>${f.hint?`<div class="hint">${f.hint}</div>`:""}</div>`; }
+    if(f.type==="check"){ return `<div class="field"><label class="chk"><input type="checkbox" data-k="${f.key}" ${f.value?"checked":""}><span>${f.label}</span></label></div>`; }
+    return `<div class="field"><label>${f.label}</label><input type="${f.type}" data-k="${f.key}" value="${esc(f.value??"")}">${f.hint?`<div class="hint">${f.hint}</div>`:""}</div>`;
   }).join("");
   openSheet(title, body+`<div class="sheet-actions">${onDelete?'<button class="danger" id="fDel">刪除</button>':''}<button id="fCancel">取消</button><button class="primary" id="fSave">儲存</button></div>`);
   document.getElementById("fCancel").onclick=closeSheet;
-  document.getElementById("fSave").onclick=async()=>{ const v={}; sheet.querySelectorAll("[data-k]").forEach(el=>v[el.dataset.k]=el.value); closeSheet(); try{ await onSave(v); }catch(e){ toast("錯誤:"+e.message); } };
+  document.getElementById("fSave").onclick=async()=>{ const v={}; sheet.querySelectorAll("[data-k]").forEach(el=>v[el.dataset.k]=el.type==="checkbox"?el.checked:el.value); closeSheet(); try{ await onSave(v); }catch(e){ toast("錯誤:"+e.message); backdrop.classList.add("on"); sheet.classList.add("on"); } };   // 失敗時重新打開，填的內容還在
   if(onDelete)document.getElementById("fDel").onclick=async()=>{ if(!confirm("確定刪除?"))return; closeSheet(); try{ await onDelete(); }catch(e){ toast("錯誤:"+e.message); } };
 }
 let toastT; function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("on"),1800); }
@@ -705,9 +957,9 @@ function switchTab(p){ curTab=p; document.querySelectorAll(".tab").forEach(t=>t.
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>switchTab(t.dataset.p));
 document.getElementById("prevM").onclick=()=>{const i=viewY*12+viewM-1;viewY=Math.floor((i-1)/12);viewM=((i-1)%12)+1;renderCalendar();};
 document.getElementById("nextM").onclick=()=>{const i=viewY*12+viewM+1;viewY=Math.floor((i-1)/12);viewM=((i-1)%12)+1;renderCalendar();};
-document.getElementById("todayM").onclick=()=>{const t=new Date();let i=t.getFullYear()*12+t.getMonth()+1;const MIN=2026*12+7,MAX=2027*12+6;i=Math.max(MIN,Math.min(MAX,i));viewY=Math.floor((i-1)/12);viewM=((i-1)%12)+1;renderCalendar();};
+document.getElementById("todayM").onclick=()=>{goThisMonth();renderCalendar();};
 const semSel=document.getElementById("semSel");
-semSel.onchange=()=>{ curSem=DB.semesters.find(s=>s.code===semSel.value); renderSalary(); const [y,m]=curSem.start_date.split("-").map(Number); viewY=y;viewM=m; renderCalendar(); };
+semSel.onchange=()=>{ curSem=DB.semesters.find(s=>s.code===semSel.value); renderSalary(); renderProgress(); const [y,m]=curSem.start_date.split("-").map(Number); viewY=y;viewM=m; renderCalendar(); };
 
 /* ===== 全部重繪 + 啟動 ===== */
 /* ===== 上課錄音 ===== */
@@ -853,10 +1105,11 @@ async function start(){
       $id("loading").innerHTML=`<div style="max-width:420px">這個帳號登入成功，但沒有讀取資料的權限。<br><br><button class="signout" onclick="sb.auth.signOut().then(()=>location.reload())">登出，換一個帳號</button></div>`;
       return;
     }
-    curSem=DB.semesters[0];
+    goThisMonth();
+    const mk=`${viewY}-${pad(viewM)}`; curSem=DB.semesters.find(s=>s.start_date.slice(0,7)<=mk&&mk<=s.end_date.slice(0,7))||DB.semesters[0];
     semSel.innerHTML=DB.semesters.map(s=>`<option value="${s.code}">${s.label}</option>`).join("");
-    const now=new Date(); if(now.getFullYear()===2026&&now.getMonth()+1>=7){viewY=2026;viewM=now.getMonth()+1;}
-    renderAll(); switchTab("cal");
+    semSel.value=curSem.code;
+    renderAll(); switchTab(location.hash==="#progress"?"progress":"cal");   // 提醒連結 …/admin/#progress 直接開進度頁
     document.getElementById("loading").style.display="none";
     document.getElementById("app").style.display="block";
   }catch(e){
